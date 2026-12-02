@@ -5,15 +5,27 @@ import { createPortal } from "react-dom";
 import { Check, Play } from "lucide-react";
 import { formatDuration, type TutorialVideo } from "@/lib/tutorial-videos";
 import { cn } from "@/lib/utils";
+import { ownerStorageKey } from "@/lib/browser-owner";
+import { getBrowserOwner, useBrowserOwner } from "@/components/session/browser-owner";
 import { TutorialVideoPlayer } from "./tutorial-video-player";
 
-/** Solo para marcar «Visto» en este navegador: no es un dato del sistema. */
+/**
+ * Solo para marcar «Visto» en este navegador: no es un dato del sistema. Cada
+ * usuario tiene su lista (`<base>:<dueño>`); la vieja sin dueño se descarta.
+ */
 const WATCHED_KEY = "soundtec.portal.tutoriales.vistos";
+
+function watchedKey(): string | null {
+  return ownerStorageKey(WATCHED_KEY, getBrowserOwner());
+}
 const VIDEO_PARAM = "video";
 
 function readWatched(): string[] {
+  const key = watchedKey();
+  if (!key) return [];
   try {
-    const raw = window.localStorage.getItem(WATCHED_KEY);
+    window.localStorage.removeItem(WATCHED_KEY);
+    const raw = window.localStorage.getItem(key);
     const list: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
   } catch {
@@ -22,8 +34,10 @@ function readWatched(): string[] {
 }
 
 function writeWatched(list: string[]) {
+  const key = watchedKey();
+  if (!key) return;
   try {
-    window.localStorage.setItem(WATCHED_KEY, JSON.stringify(list));
+    window.localStorage.setItem(key, JSON.stringify(list));
   } catch {
     /* modo privado o almacenamiento bloqueado: el «Visto» queda solo en esta visita */
   }
@@ -45,10 +59,14 @@ export function TutorialVideosGallery({ videos }: TutorialVideosGalleryProps) {
   const [current, setCurrent] = useState<number | null>(null);
   const [watched, setWatched] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
+  const owner = useBrowserOwner();
+
+  useEffect(() => {
+    setWatched(readWatched());
+  }, [owner]);
 
   useEffect(() => {
     setMounted(true);
-    setWatched(readWatched());
     const slug = new URL(window.location.href).searchParams.get(VIDEO_PARAM);
     const index = slug ? videos.findIndex((v) => v.slug === slug) : -1;
     if (index >= 0) setCurrent(index);

@@ -7,7 +7,10 @@
 
 export const COMPARE_MIN = 2;
 export const COMPARE_MAX = 4;
-export const COMPARE_STORAGE_KEY = "soundtec:compare:v1";
+/** Base de la clave: cada usuario guarda en `<base>:<dueño>` (ver src/lib/browser-owner.ts). */
+export const COMPARE_STORAGE_BASE = "soundtec:compare:v2";
+/** Clave vieja, sin dueño: se borra y no se le pasa a nadie. */
+export const COMPARE_LEGACY_STORAGE_KEY = "soundtec:compare:v1";
 
 export interface CompareItem {
   id: string;

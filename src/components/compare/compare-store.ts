@@ -1,8 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ownerStorageKey, sameOwner, type BrowserOwner } from "@/lib/browser-owner";
 import {
-  COMPARE_STORAGE_KEY,
+  COMPARE_LEGACY_STORAGE_KEY,
+  COMPARE_STORAGE_BASE,
   mergeSelections,
   parseStoredSelection,
   removeFromSelection,
@@ -11,34 +13,49 @@ import {
   type CompareItem,
   type ToggleResult,
 } from "@/lib/compare/selection";
+import { getBrowserOwner, subscribeBrowserOwner } from "@/components/session/browser-owner";
 
 /**
  * Selección para comparar, compartida por todas las tarjetas, la barra
- * flotante y la página de comparación. Vive en localStorage: sobrevive a
- * búsquedas, cambios de marca o rubro, recargas y se ve igual en otra pestaña.
- * Si el navegador no deja guardar (modo privado estricto) funciona igual
- * mientras la página siga abierta.
+ * flotante y la página de comparación. Vive en localStorage con la clave del
+ * usuario de la sesión (o la de visitante): sobrevive a búsquedas, cambios de
+ * marca o rubro, recargas y se ve igual en otra pestaña, pero otro usuario en
+ * el mismo navegador no la ve. Con «Ver como» arranca vacía y queda solo en
+ * memoria. Si el navegador no deja guardar funciona igual mientras la página
+ * siga abierta.
  */
 
 type Listener = () => void;
+type Op = (items: CompareItem[]) => CompareItem[];
 
+let owner: BrowserOwner | null = null;
 let items: CompareItem[] = [];
-let hydrated = false;
+/** Lo que se tocó antes de saber de quién es la sesión: se aplica sobre lo guardado de ese usuario. */
+let pending: Op[] = [];
+let listening = false;
 const listeners = new Set<Listener>();
 const EMPTY: CompareItem[] = [];
 
+function storageKey(): string | null {
+  return ownerStorageKey(COMPARE_STORAGE_BASE, owner);
+}
+
 function readStorage(): CompareItem[] {
+  const key = storageKey();
+  if (!key) return [];
   try {
-    return parseStoredSelection(window.localStorage.getItem(COMPARE_STORAGE_KEY));
+    return parseStoredSelection(window.localStorage.getItem(key));
   } catch {
     return [];
   }
 }
 
 function writeStorage(next: CompareItem[]) {
+  const key = storageKey();
+  if (!key) return;
   try {
-    if (next.length) window.localStorage.setItem(COMPARE_STORAGE_KEY, serializeSelection(next));
-    else window.localStorage.removeItem(COMPARE_STORAGE_KEY);
+    if (next.length) window.localStorage.setItem(key, serializeSelection(next));
+    else window.localStorage.removeItem(key);
   } catch {
     // Sin almacenamiento: la selección queda solo en esta página.
   }
@@ -48,56 +65,99 @@ function emit() {
   for (const l of listeners) l();
 }
 
-function hydrate() {
-  if (hydrated || typeof window === "undefined") return;
-  hydrated = true;
-  // Lo guardado manda; si se tocó algo antes de cargar, se suma detrás.
-  items = mergeSelections(readStorage(), items);
-  window.addEventListener("storage", (event) => {
-    if (event.key !== COMPARE_STORAGE_KEY) return;
-    items = parseStoredSelection(event.newValue);
-    emit();
-  });
+function onStorage(event: StorageEvent) {
+  const key = storageKey();
+  if (!key || event.key !== key) return;
+  items = parseStoredSelection(event.newValue);
+  emit();
 }
 
-function set(next: CompareItem[]) {
-  items = next;
-  writeStorage(next);
+/** Cambió el dueño (entró, salió o cambió de usuario): se carga lo suyo y nada del anterior. */
+function adoptOwner(next: BrowserOwner | null) {
+  if (!next || sameOwner(owner, next)) return;
+  const first = owner === null;
+  owner = next;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(COMPARE_LEGACY_STORAGE_KEY);
+  } catch {
+    // sin almacenamiento
+  }
+  if (!listening) {
+    listening = true;
+    window.addEventListener("storage", onStorage);
+  }
+  let loaded = readStorage();
+  if (first && pending.length) {
+    for (const op of pending) loaded = op(loaded);
+    writeStorage(loaded);
+  }
+  pending = [];
+  items = loaded;
+  emit();
+}
+
+function ensureOwner() {
+  adoptOwner(getBrowserOwner());
+}
+
+let ownerSubscribed = false;
+function watchOwner() {
+  if (ownerSubscribed || typeof window === "undefined") return;
+  ownerSubscribed = true;
+  subscribeBrowserOwner(ensureOwner);
+}
+
+function apply(op: Op) {
+  ensureOwner();
+  items = op(items);
+  if (owner) writeStorage(items);
+  else pending.push(op);
   emit();
 }
 
 function subscribe(listener: Listener) {
-  hydrate();
+  watchOwner();
+  ensureOwner();
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export const compareStore = {
   toggle(item: CompareItem): ToggleResult {
-    hydrate();
+    ensureOwner();
     const result = toggleInSelection(items, item);
-    if (result.status !== "full") set(result.items);
+    // Se guarda la intención (sumar o sacar), no el «cambiar»: si se tocó antes de
+    // cargar lo guardado, no da vuelta algo que el usuario ya tenía elegido.
+    if (result.status === "added") apply((list) => mergeSelections(list, [item]));
+    else if (result.status === "removed") apply((list) => removeFromSelection(list, item.id));
     return result;
   },
   remove(id: string) {
-    hydrate();
-    set(removeFromSelection(items, id));
+    apply((list) => removeFromSelection(list, id));
   },
   clear() {
-    set([]);
+    apply(() => []);
   },
   /** La página de comparación fija la selección a lo que se está comparando. */
   replace(next: CompareItem[]) {
-    hydrate();
-    set(mergeSelections(next, []));
+    const fixed = mergeSelections(next, []);
+    apply(() => fixed);
   },
   get(): CompareItem[] {
-    hydrate();
+    ensureOwner();
     return items;
   },
 };
 
-/** Lista actual (vacía en el servidor y en el primer render, para no desfasar la hidratación). */
+/** Si la sesión ya es de otro usuario y todavía no se cargó lo suyo, no se muestra nada del anterior. */
+function snapshot(): CompareItem[] {
+  return sameOwner(owner, getBrowserOwner()) || owner === null ? items : EMPTY;
+}
+
+/** Lista actual (vacía en el servidor, en el primer render y hasta saber de quién es la sesión). */
 export function useCompareSelection(): CompareItem[] {
-  return useSyncExternalStore(subscribe, () => items, () => EMPTY);
+  return useSyncExternalStore(subscribe, snapshot, () => EMPTY);
 }

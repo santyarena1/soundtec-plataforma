@@ -3387,4 +3387,16 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Nueva página /pruebas/modo-oscuro.html para probar en un Samsung real si se puede detectar y compensar su modo oscuro. No cambia nada del resto del sitio ni guarda nada en el navegador." },
     ],
   },
+  {
+    id: "ship-2026-12-02-comparar-por-usuario",
+    version: "2.68.5",
+    releasedAt: "2026-12-02T15:00:00.000Z",
+    summary: "Lo elegido para comparar es de cada usuario: otro que entre en la misma computadora no lo ve.",
+    items: [
+      { kind: "FIX", text: "La barra «Comparar 2 de 4» mostraba los productos elegidos por el usuario anterior del mismo navegador. Ahora cada usuario tiene su propia selección: al salir y entrar con otro no aparece nada del anterior, y al volver cada uno recupera la suya. Sin sesión, el visitante tiene la suya aparte." },
+      { kind: "FIX", text: "La selección que había quedado guardada de antes, sin usuario, se descartó (no se le pasa a nadie): quien estaba comparando tiene que volver a elegir." },
+      { kind: "FIX", text: "Con «Ver como» la comparación arranca vacía y no guarda nada: no aparece lo que eligió el admin ni le queda nada al cliente. Al salir de la vista, el admin tiene la suya." },
+      { kind: "FIX", text: "Lo mismo para otras cosas que se recordaban en el navegador: el «Volver al catálogo» con la última búsqueda, los videos marcados como vistos en el portal y las novedades del panel ya vistas son ahora de cada usuario. La primera vez, cada admin ve solo la última novedad." },
+    ],
+  },
 ];

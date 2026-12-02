@@ -4,14 +4,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ScrollText } from "lucide-react";
 import { CHANGELOG_SEEN_EVENT, unreadChangelogEntries } from "@/lib/changelog-seen";
+import { useBrowserOwner } from "@/components/session/browser-owner";
 import { displayChangelogVersion, latestChangelogVersion, type ChangelogIndexEntry } from "@/lib/changelog";
 
 export function ChangelogSidebarButton({ entries }: { entries: ChangelogIndexEntry[] }) {
   const [unreadCount, setUnreadCount] = useState(0);
+  const owner = useBrowserOwner();
 
   useEffect(() => {
     function sync() {
-      setUnreadCount(unreadChangelogEntries(entries).length);
+      // Hasta saber quién es (o con «Ver como», que no guarda nada) no se cuenta nada.
+      setUnreadCount(owner?.persist ? unreadChangelogEntries(entries, owner).length : 0);
     }
     sync();
     window.addEventListener(CHANGELOG_SEEN_EVENT, sync);
@@ -20,7 +23,7 @@ export function ChangelogSidebarButton({ entries }: { entries: ChangelogIndexEnt
       window.removeEventListener(CHANGELOG_SEEN_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [entries]);
+  }, [entries, owner]);
 
   return (
     <Link

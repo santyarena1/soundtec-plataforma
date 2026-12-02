@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/lib/auth";
-import { getImpersonation, getSessionUser } from "@/lib/auth-helpers";
+import { getImpersonation, getSessionBrowserOwner, getSessionUser } from "@/lib/auth-helpers";
+import { BrowserOwnerSync } from "@/components/session/browser-owner";
 import { ImpersonationBanner } from "@/components/impersonation/impersonation-banner";
 import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
   if (!sessionUser) redirect("/login?callbackUrl=/portal");
   const session = { user: sessionUser };
   const viewing = await getImpersonation();
+  const browserOwner = await getSessionBrowserOwner();
   const [appName, draftSummary, onboardingState] = await Promise.all([
     getSetting("app.name", "Soundtec"),
     // Pedidos apagados (src/lib/customer-orders.ts): sin borrador ni flotante.
@@ -48,6 +50,8 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh min-w-0 max-w-full flex-col">
+      {/* Primero: lo guardado en el navegador (comparar, último catálogo…) es de este usuario. */}
+      <BrowserOwnerSync owner={browserOwner} />
       <ImpersonationBanner />
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="container-page 2xl:max-w-[96rem] flex h-14 min-w-0 items-center justify-between gap-1.5 sm:h-16 sm:gap-2">

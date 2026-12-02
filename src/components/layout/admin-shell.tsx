@@ -10,7 +10,8 @@ import { AdminMobileNav } from "@/components/layout/admin-mobile-nav";
 import { DolarTicker } from "@/components/layout/dolar-ticker";
 import { ChangelogSidebarButton } from "@/components/layout/changelog-sidebar-button";
 import { ChangelogPopup } from "@/components/layout/changelog-popup";
-import { getCurrentPermissions, getImpersonation, getSessionUser } from "@/lib/auth-helpers";
+import { getCurrentPermissions, getImpersonation, getSessionBrowserOwner, getSessionUser } from "@/lib/auth-helpers";
+import { BrowserOwnerSync } from "@/components/session/browser-owner";
 import { ImpersonationBanner } from "@/components/impersonation/impersonation-banner";
 import { canSeeCosts, canSeeSalePrices, isPanelRole, permissionsHave } from "@/lib/permissions";
 import { CatalogModeButton } from "@/components/catalog-mode/catalog-mode-controls";
@@ -25,6 +26,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const sessionUser = await getSessionUser();
   if (!sessionUser) redirect("/login?callbackUrl=/admin");
   const viewing = await getImpersonation();
+  const browserOwner = await getSessionBrowserOwner();
 
   // Valida la sesión contra la base (desactivado, clave reseteada, tipo cambiado).
   const { user, permissions } = await getCurrentPermissions();
@@ -114,6 +116,8 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-secondary/30">
+      {/* Primero: lo guardado en el navegador (último catálogo, novedades vistas) es de este usuario. */}
+      <BrowserOwnerSync owner={browserOwner} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-64 flex-col border-r border-border bg-card print:hidden xl:flex">
         <SidebarBody />
       </aside>

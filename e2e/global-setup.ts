@@ -1,7 +1,9 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { SHIPPED_ADMIN_CHANGELOG } from "../src/data/admin-changelog";
+import { PrismaClient } from "@prisma/client";
 import { CHANGELOG_SEEN_KEY } from "../src/lib/changelog-seen";
+import { ownerStorageKey, resolveBrowserOwner } from "../src/lib/browser-owner";
 
 /** Inicia sesión una vez por rol y guarda la sesión para los tests. */
 export const AUTH_FILES = { admin: "e2e/.auth/admin.json", seller: "e2e/.auth/seller.json" } as const;
@@ -22,10 +24,13 @@ async function login(baseURL: string, email: string, password: string, file: str
     await skip.click();
     await page.waitForLoadState("networkidle");
   }
-  // Las novedades ya vistas: el aviso no tapa la pantalla en los tests.
+  // Las novedades ya vistas (son de cada usuario): el aviso no tapa la pantalla en los tests.
+  const prisma = new PrismaClient();
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } }).finally(() => prisma.$disconnect());
+  const seenKey = ownerStorageKey(CHANGELOG_SEEN_KEY, resolveBrowserOwner({ userId: user?.id }));
   await page.evaluate(
     ([key, ids]) => window.localStorage.setItem(key as string, JSON.stringify(ids)),
-    [CHANGELOG_SEEN_KEY, SHIPPED_ADMIN_CHANGELOG.map((entry) => entry.id)] as const
+    [seenKey, SHIPPED_ADMIN_CHANGELOG.map((entry) => entry.id)] as const
   );
   await page.context().storageState({ path: file });
   await browser.close();

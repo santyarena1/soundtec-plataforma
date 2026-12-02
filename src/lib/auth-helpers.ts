@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { UserRole } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveBrowserOwner, type BrowserOwner } from "@/lib/browser-owner";
 import { resolveImpersonation, type ActiveImpersonation } from "@/lib/impersonation/server";
 import { IMPERSONATION_EXIT_PATH } from "@/lib/impersonation/token";
 import { CLIENT_PAUSED_REASON, isClientAccessPaused } from "@/lib/client-access";
@@ -127,6 +128,21 @@ export async function getImpersonation(): Promise<ActiveImpersonation | null> {
 export async function getViewerSession(): Promise<{ user: CurrentUser } | null> {
   const loaded = await loadSessionUser().catch(() => null);
   return loaded && "user" in loaded ? { user: loaded.user } : null;
+}
+
+/**
+ * Dueño de lo que se guarda en el navegador (comparar, último catálogo, vistos):
+ * el usuario de la sesión, «visitante» sin sesión, o una vista «Ver como» que no
+ * guarda nada. Ver src/lib/browser-owner.ts.
+ */
+export async function getSessionBrowserOwner(): Promise<BrowserOwner> {
+  const loaded = await loadSessionUser().catch(() => null);
+  if (!loaded || !("user" in loaded)) return resolveBrowserOwner({ userId: null });
+  const viewing = loaded.impersonation;
+  return resolveBrowserOwner({
+    userId: loaded.user.id,
+    viewing: viewing ? { actorId: viewing.actor.id, targetId: viewing.target.id } : null,
+  });
 }
 
 /** Usuario logueado y vigente, o null (sin redirigir). Para pantallas públicas que cambian si hay sesión. */

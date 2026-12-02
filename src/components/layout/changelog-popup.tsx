@@ -12,6 +12,7 @@ import {
   markChangelogIdsSeen,
   unreadChangelogEntries,
 } from "@/lib/changelog-seen";
+import { useBrowserOwner } from "@/components/session/browser-owner";
 import type { ChangelogEntryView, ChangelogIndexEntry } from "@/lib/changelog";
 import { loadChangelogEntries } from "@/server/actions/changelog";
 import {
@@ -39,6 +40,7 @@ export function ChangelogPopup({
   const [unread, setUnread] = useState<ChangelogIndexEntry[] | null>(null);
   const [details, setDetails] = useState<{ key: string; entries: ChangelogEntryView[] } | null>(null);
   const [open, setOpen] = useState(false);
+  const owner = useBrowserOwner();
   const [onboardingBlocks, setOnboardingBlocks] = useState(() => {
     const status = onboardingState?.admin?.status;
     return status === "pending" || status === "in_progress";
@@ -46,7 +48,8 @@ export function ChangelogPopup({
 
   useEffect(() => {
     function sync() {
-      setUnread(unreadChangelogEntries(entries));
+      // Las vistas son de cada usuario: hasta saber quién es, no se muestra nada.
+      setUnread(owner?.persist ? unreadChangelogEntries(entries, owner) : null);
     }
     sync();
     window.addEventListener(CHANGELOG_SEEN_EVENT, sync);
@@ -55,7 +58,7 @@ export function ChangelogPopup({
       window.removeEventListener(CHANGELOG_SEEN_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [entries]);
+  }, [entries, owner]);
 
   useEffect(() => {
     function block() {
@@ -109,7 +112,7 @@ export function ChangelogPopup({
   }, [shouldShow, unreadKey, details?.key]);
 
   function dismiss() {
-    markChangelogIdsSeen((unread || []).map((entry) => entry.id));
+    markChangelogIdsSeen((unread || []).map((entry) => entry.id), owner);
     setOpen(false);
   }
 
@@ -122,7 +125,7 @@ export function ChangelogPopup({
       onClose={dismiss}
       size="lg"
       title="Novedades del sistema"
-      description="Hay cambios nuevos en el panel admin. Esto no se muestra a los clientes. En esta computadora no vuelve a salir hasta que haya otra novedad."
+      description="Hay cambios nuevos en el panel admin. Esto no se muestra a los clientes. Con tu usuario, en esta computadora, no vuelve a salir hasta que haya otra novedad."
       icon={<Sparkles className="h-4 w-4" />}
       footer={
         <Button onClick={dismiss}>

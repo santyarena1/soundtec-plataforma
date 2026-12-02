@@ -66,12 +66,13 @@ export function CompareView({ columns, specs, basePath, catalogHref, memoryKey, 
   }, [key]);
 
   // Sin ids en la URL: se abre con lo elegido en el catálogo.
+  // (Espera a que cargue la selección del usuario de la sesión.)
+  const selectionKey = selection.map((i) => i.id).join(",");
   useEffect(() => {
-    if (n > 0) return;
-    const stored = compareStore.get();
-    if (stored.length > 0) router.replace(compareHref(basePath, stored));
+    if (n > 0 || !selectionKey) return;
+    router.replace(compareHref(basePath, compareStore.get()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n]);
+  }, [n, selectionKey]);
 
   function removeColumn(id: string) {
     compareStore.remove(id);
