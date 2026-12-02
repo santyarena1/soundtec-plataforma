@@ -7,6 +7,7 @@ export function StickyAccountCta() {
     <>
       <Link
         href="/solicitar-cuenta"
+        data-fixed-bottom
         className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-2xl bg-primary px-4 py-3 text-primary-foreground shadow-lg shadow-primary/30 sm:hidden"
       >
         <span>

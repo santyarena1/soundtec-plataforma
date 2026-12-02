@@ -3399,4 +3399,14 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "FIX", text: "Lo mismo para otras cosas que se recordaban en el navegador: el «Volver al catálogo» con la última búsqueda, los videos marcados como vistos en el portal y las novedades del panel ya vistas son ahora de cada usuario. La primera vez, cada admin ve solo la última novedad." },
     ],
   },
+  {
+    id: "ship-2026-12-02-aviso-samsung-oscuro",
+    version: "2.69.0",
+    releasedAt: "2026-12-02T18:00:00.000Z",
+    summary: "Aviso para quien ve el portal con el modo oscuro de Samsung Internet, con los pasos para sacarlo.",
+    items: [
+      { kind: "MEJORA", text: "Samsung Internet con modo oscuro cambia los colores del portal y desde el sitio no hay forma de evitarlo. Ahora, solo en ese navegador y solo si de verdad está oscureciendo, aparece abajo una franja que lo avisa y explica cómo pasar a modo claro. Con «Entendido» se cierra y no vuelve a salir por 30 días. En el celular queda arriba de la barra de abajo del portal y del botón «¿Querés ver precios?» del catálogo." },
+      { kind: "MEJORA", text: "La página de prueba /pruebas/modo-oscuro.html muestra el aviso tal cual, para verlo en un Samsung." },
+    ],
+  },
 ];

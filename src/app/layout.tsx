@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { getSetting } from "@/lib/settings";
 import { ogMeta, siteCardUrl } from "@/lib/og/meta";
+import { SamsungDarkNotice } from "@/components/samsung-dark-notice";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" className={inter.variable} style={{ colorScheme: "only light", backgroundColor: "#fcfcfd", color: "#1f2a37" }} suppressHydrationWarning>
       <body className="min-h-dvh bg-background text-foreground antialiased">
         <Providers>{children}</Providers>
+        <SamsungDarkNotice />
       </body>
     </html>
   );

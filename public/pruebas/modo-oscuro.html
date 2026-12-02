@@ -103,5 +103,46 @@
   document.getElementById("modo").textContent = window.__fixMode;
   var cv = document.getElementById('cv').getContext('2d'); cv.fillStyle = '#1e3a5f'; cv.fillRect(0,0,120,80); cv.fillStyle='#fcfcfd'; cv.fillRect(30,20,60,40);
 </script>
+
+<!-- Aviso tal cual sale en el sitio (src/components/samsung-dark-notice.tsx), para verlo en el Samsung real -->
+<style>
+  .aviso-wrap { padding:16px; padding-bottom:40px; }
+  .aviso { background:#fff; color:#1f2a37; border:1px solid #e2e6eb; border-radius:12px; padding:12px 16px; font:14px/1.35 system-ui,sans-serif; box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1); max-width:576px; margin:0 auto; }
+  .aviso p { margin:0; }
+  .aviso ol { margin:8px 0 0; padding-left:20px; font-size:13px; color:#64748b; }
+  .aviso ol li { margin-top:4px; }
+  .aviso .acc { margin-top:8px; display:flex; justify-content:flex-end; align-items:center; gap:16px; }
+  .aviso .como { background:none; border:0; padding:0; font:500 13px system-ui,sans-serif; color:#1e3a5f; text-decoration:underline; text-underline-offset:2px; }
+  .aviso .ok { height:36px; padding:0 16px; border:0; border-radius:6px; background:#1e3a5f; color:#fff; font:600 13px system-ui,sans-serif; }
+</style>
+<section class="aviso-wrap">
+  <h2 style="font-size:16px;color:#1e3a5f">Aviso que ve quien tiene Samsung Internet oscurecido</h2>
+  <p class="muted" style="font-size:13px">En el sitio aparece fijo abajo, solo en Samsung Internet y solo si el detector da oscurecido. Acá se muestra siempre para verlo.</p>
+  <div class="aviso" role="region" aria-label="Aviso sobre el modo oscuro de Samsung Internet">
+    <p>Estás viendo el portal con el modo oscuro de Samsung Internet, que cambia nuestros colores.</p>
+    <ol id="aviso-pasos" hidden>
+      <li>Tocá el menú del navegador (☰, abajo a la derecha).</li>
+      <li>Tocá «Modo claro» para apagar el modo oscuro. La página vuelve a verse con sus colores.</li>
+      <li>Si no está en el menú, buscalo en Configuración del navegador, en la parte de modo oscuro o tema.</li>
+    </ol>
+    <div class="acc">
+      <button type="button" class="como" id="aviso-como" aria-expanded="false">¿Cómo lo saco?</button>
+      <button type="button" class="ok" id="aviso-ok">Entendido</button>
+    </div>
+  </div>
+</section>
+<script>
+  (function () {
+    var como = document.getElementById("aviso-como"), pasos = document.getElementById("aviso-pasos");
+    como.addEventListener("click", function () {
+      var abrir = pasos.hidden; pasos.hidden = !abrir;
+      como.textContent = abrir ? "Ocultar pasos" : "¿Cómo lo saco?";
+      como.setAttribute("aria-expanded", String(abrir));
+    });
+    document.getElementById("aviso-ok").addEventListener("click", function () {
+      this.textContent = "Cerrado (en el sitio no vuelve por 30 días)";
+    });
+  })();
+</script>
 </body>
 </html>
