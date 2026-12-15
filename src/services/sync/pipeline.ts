@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getConnector, listConnectors } from "./registry";
 import { applyNormalizedProduct } from "./upsert";
 import { asInputJson, toDiffJson } from "./snapshot";
-import type { NormalizedProduct } from "./types";
+import type { NormalizedProduct, ProductSourceConnector } from "./types";
 import { equivalenceSourceForSync } from "@/lib/new-product-rubro";
 import { isTangoTreeActive } from "@/lib/tango-tree-db";
 import { hasTimeForBatch } from "./tick";
@@ -66,10 +66,16 @@ function toJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(serialized) as Prisma.InputJsonValue;
 }
 
-function withoutRaw(item: NormalizedProduct): Omit<NormalizedProduct, "raw"> {
-  const { raw: _raw, ...normalized } = item;
-  return normalized;
+/**
+ * Lo que queda guardado de cada producto en el registro de la corrida: solo lo
+ * necesario para mostrarlo en el detalle. Los datos crudos del proveedor ya van
+ * al producto (sourceMetadata) y guardarlos acá hizo crecer la tabla a cientos de MB.
+ */
+function stagedSummary(item: NormalizedProduct): Prisma.InputJsonValue {
+  return toJson({ name: item.name, brandName: item.brandName ?? null });
 }
+
+const EMPTY_RAW: Prisma.InputJsonValue = {};
 
 function changedFieldsFor(
   item: NormalizedProduct,
@@ -348,9 +354,9 @@ export async function processBatch(
             data: {
               syncRunId: run.id,
               matchValue: row.item.matchValue,
-              rawJson: toJson(row.item.raw),
-              normalizedJson: toJson(withoutRaw(row.item)),
-              beforeJson: applied.before ? asInputJson(applied.before) : undefined,
+              rawJson: EMPTY_RAW,
+              normalizedJson: stagedSummary(row.item),
+              beforeJson: applied.action === "update" && applied.before ? asInputJson(applied.before) : undefined,
               diffJson: toJson(
                 toDiffJson({
                   priceChanged: applied.priceChanged,
@@ -369,8 +375,8 @@ export async function processBatch(
             data: {
               syncRunId: run.id,
               matchValue: row.item.matchValue,
-              rawJson: toJson(row.item.raw),
-              normalizedJson: toJson(withoutRaw(row.item)),
+              rawJson: EMPTY_RAW,
+              normalizedJson: stagedSummary(row.item),
               diffJson: toJson({
                 priceChanged: row.priceChanged,
                 stockChanged: row.stockChanged,
@@ -394,8 +400,8 @@ export async function processBatch(
           data: rows.map((row) => ({
             syncRunId: run.id,
             matchValue: row.item.matchValue,
-            rawJson: toJson(row.item.raw),
-            normalizedJson: toJson(withoutRaw(row.item)),
+            rawJson: EMPTY_RAW,
+            normalizedJson: stagedSummary(row.item),
             diffJson: toJson({
               priceChanged: row.priceChanged,
               stockChanged: row.stockChanged,
@@ -410,6 +416,7 @@ export async function processBatch(
     }
 
     const completed = fetched.done;
+    if (completed) await storeNewDetection(run.id, connector);
     const nextProcessed =
       fetched.nextOffset ??
       (completed ? fetched.total : run.processed + fetched.items.length);
@@ -466,6 +473,25 @@ export async function processBatch(
       })
       .catch(() => undefined);
     throw error;
+  }
+}
+
+/**
+ * Al terminar la corrida: lo que la web del proveedor publica y no tenemos queda
+ * como «nuevos detectados» (no se crea nada). Un error acá no tira la corrida.
+ */
+async function storeNewDetection(runId: string, connector: ProductSourceConnector): Promise<void> {
+  if (!connector.detectNew) return;
+  try {
+    const detection = await connector.detectNew();
+    const current = (await prisma.syncRun.findUnique({ where: { id: runId }, select: { stats: true } }))?.stats;
+    const base = current && typeof current === "object" && !Array.isArray(current) ? (current as Record<string, Prisma.JsonValue>) : {};
+    await prisma.syncRun.update({
+      where: { id: runId },
+      data: { stats: toJson({ ...base, newDetected: { checkedAt: new Date().toISOString(), ...detection } }) },
+    });
+  } catch (error) {
+    console.error("[sync] no se pudieron detectar productos nuevos", runId, error);
   }
 }
 

@@ -1,4 +1,5 @@
 import type { StockStatus } from "@prisma/client";
+import type { DetectionResult } from "./new-detection";
 
 export interface NormalizedImage {
   url: string;
@@ -107,6 +108,13 @@ export interface ProductSourceConnector {
   source: "CRESTRON" | "CRESTRON_WEB" | "SONANCE" | "SOUNDTUBE" | "EXCEL" | "MANUAL" | "HALL_RESEARCH_WEB";
   matchField: "internalSku" | "supplierSku";
   translateItems?(items: NormalizedProduct[]): Promise<void>;
+  /**
+   * Productos que el proveedor publica y no están en el sistema. Se guardan en la
+   * corrida como «nuevos detectados» para aprobarlos a mano (no se crean solos).
+   */
+  detectNew?(): Promise<DetectionResult>;
+  /** Arma los productos a crear para los códigos aprobados en «nuevos detectados». */
+  buildNewProducts?(skus: string[]): Promise<NormalizedProduct[]>;
   fetchNormalized(opts?: {
     offset?: number;
     batchSize?: number;

@@ -8,6 +8,7 @@ import {
   lastCompletedRunMs,
 } from "@/services/sync/schedule";
 import { syncTickAction } from "@/services/sync/tick";
+import { pruneSyncDetail } from "@/services/sync/retention";
 
 export const maxDuration = 300;
 /** Se dejan ~50 s de margen al corte de Vercel (300 s) para cerrar el lote y responder. */
@@ -157,7 +158,9 @@ export async function GET(req: NextRequest) {
         });
       }
     }
-    return NextResponse.json({ ok: true, mode: "scheduler", results });
+    // Registro acotado: detalle por producto de los últimos 60 días, sin datos crudos.
+    const retention = Date.now() < deadlineMs ? await pruneSyncDetail().catch((pruneError) => ({ error: pruneError instanceof Error ? pruneError.message : String(pruneError) })) : null;
+    return NextResponse.json({ ok: true, mode: "scheduler", results, retention });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown sync error";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

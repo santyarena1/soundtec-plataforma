@@ -47,3 +47,19 @@ export function syncTickAction(input: { enabled: boolean; due: boolean; hasUnfin
 export function hasTimeForBatch(nowMs: number, deadlineMs: number, slowestBatchMs: number, estimateMs = 45_000): boolean {
   return nowMs + Math.max(slowestBatchMs, estimateMs) <= deadlineMs;
 }
+
+/**
+ * Próxima corrida automática: la primera pasada del cron (cada hora, en punto)
+ * en la que isDueAt da verdadero. null si la fuente está apagada.
+ */
+export function nextDueAt(schedule: SourceScheduleLike, nowUtcMs: number, lastRunStartedMs: number | null): Date | null {
+  if (!schedule.enabled) return null;
+  const hourMs = 3_600_000;
+  const firstTick = Math.ceil(nowUtcMs / hourMs) * hourMs + 5_000;
+  const maxHours = Math.min(8760, Math.max(1, schedule.everyHours)) + 48;
+  for (let i = 0; i <= maxHours; i++) {
+    const tick = firstTick + i * hourMs;
+    if (isDueAt(schedule, tick, lastRunStartedMs)) return new Date(tick);
+  }
+  return null;
+}

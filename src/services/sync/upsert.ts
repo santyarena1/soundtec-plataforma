@@ -16,6 +16,7 @@ import {
   snapshotProductScalars,
   type FieldChange,
 } from "./snapshot";
+import { compactChanges, imageSetChange, listChange, relationChange } from "./change-diff";
 import { mergeSourceMetadata } from "./source-metadata";
 import { assignSeriesIfMissing } from "@/server/product-lines/assign";
 
@@ -83,9 +84,9 @@ async function replaceRelations(
   productId: string,
   kind: ProductRelationKind,
   refs: Array<string | RelationRef> | undefined
-): Promise<boolean> {
+): Promise<FieldChange | null> {
   const cleanRefs = toRelationRefs(refs);
-  if (cleanRefs.length === 0) return false;
+  if (cleanRefs.length === 0) return null;
   const keys = Array.from(new Set(cleanRefs.map((ref) => ref.key)));
 
   const products = await tx.product.findMany({
@@ -105,7 +106,6 @@ async function replaceRelations(
     }
   }
 
-  await tx.accessoryRelation.deleteMany({ where: { productId, kind } });
   const seen = new Set<string>();
   const data: Prisma.AccessoryRelationCreateManyInput[] = [];
   for (const ref of cleanRefs) {
@@ -122,12 +122,37 @@ async function replaceRelations(
     });
   }
 
+  // Mismo conjunto (y cantidades) que ya tenía: no se reescribe ni cuenta como cambio.
+  const current = await tx.accessoryRelation.findMany({
+    where: { productId, kind },
+    select: { accessoryProductId: true, quantity: true },
+  });
+  const relKey = (id: string, quantity: number | null | undefined) => `${id}:${quantity ?? ""}`;
+  const currentKeys = new Set(current.map((row) => relKey(row.accessoryProductId, row.quantity)));
+  const nextKeys = new Set(data.map((row) => relKey(row.accessoryProductId, row.quantity)));
+  const same = currentKeys.size === nextKeys.size && Array.from(nextKeys).every((k) => currentKeys.has(k));
+  if (same) return null;
+
+  await tx.accessoryRelation.deleteMany({ where: { productId, kind } });
   if (data.length > 0) {
     await tx.accessoryRelation.createMany({ data, skipDuplicates: true });
-    return true;
   }
-  return false;
+  return relationChange(
+    RELATION_FIELDS[kind] ?? `rel${kind}`,
+    current.map((row) => row.accessoryProductId),
+    data.map((row) => row.accessoryProductId)
+  );
 }
+
+const RELATION_FIELDS: Partial<Record<ProductRelationKind, string>> = {
+  ACCESSORY: "relAccessory",
+  CROSS_SELL: "relCrossSell",
+  ALSO_PURCHASED: "relAlsoPurchased",
+  INCLUDED: "relIncluded",
+  MODEL_VARIANT: "relModelVariant",
+  RELATED: "relRelated",
+  COMPATIBLE: "relCompatible",
+};
 
 function jsonChanged(current: unknown, next: unknown): boolean {
   if (next === undefined) return false;
@@ -177,14 +202,66 @@ async function applyAllRelations(
   tx: Prisma.TransactionClient,
   productId: string,
   n: NormalizedProduct
-): Promise<void> {
-  await replaceRelations(tx, productId, "ACCESSORY", n.accessorySkus);
-  await replaceRelations(tx, productId, "CROSS_SELL", n.crossSellSkus);
-  await replaceRelations(tx, productId, "ALSO_PURCHASED", n.alsoPurchasedSkus);
-  await replaceRelations(tx, productId, "INCLUDED", n.includedItems);
-  await replaceRelations(tx, productId, "MODEL_VARIANT", n.variantKeys);
-  await replaceRelations(tx, productId, "RELATED", n.relatedKeys);
-  await replaceRelations(tx, productId, "COMPATIBLE", n.compatibleKeys);
+): Promise<FieldChange[]> {
+  const changes = [
+    await replaceRelations(tx, productId, "ACCESSORY", n.accessorySkus),
+    await replaceRelations(tx, productId, "CROSS_SELL", n.crossSellSkus),
+    await replaceRelations(tx, productId, "ALSO_PURCHASED", n.alsoPurchasedSkus),
+    await replaceRelations(tx, productId, "INCLUDED", n.includedItems),
+    await replaceRelations(tx, productId, "MODEL_VARIANT", n.variantKeys),
+    await replaceRelations(tx, productId, "RELATED", n.relatedKeys),
+    await replaceRelations(tx, productId, "COMPATIBLE", n.compatibleKeys),
+  ];
+  return changes.filter((change): change is FieldChange => change !== null);
+}
+
+type CleanImage = { url: string; alt?: string; isPrimary?: boolean; source: string };
+
+function cleanImages(n: NormalizedProduct): CleanImage[] {
+  return (n.images ?? [])
+    .filter((image) => image.url.trim())
+    .map((image) => ({
+      ...image,
+      url: image.url.trim(),
+      source: nonEmpty(image.source) ?? "supplier",
+    }));
+}
+
+/**
+ * Reemplaza las fotos de cada fuente SOLO si cambiaron (mismas URLs y misma
+ * principal = no se toca nada). Devuelve el cambio para el detalle de la corrida.
+ */
+async function replaceImagesIfChanged(
+  tx: Prisma.TransactionClient,
+  productId: string,
+  n: NormalizedProduct
+): Promise<FieldChange | null> {
+  const images = cleanImages(n);
+  if (images.length === 0) return null;
+  const sources = Array.from(new Set(images.map((image) => image.source)));
+  const dropSources = (n.dropImageSources ?? []).filter((source) => !sources.includes(source));
+  const current = await tx.productImage.findMany({
+    where: { productId, source: { in: [...sources, ...dropSources] } },
+    select: { url: true, isPrimary: true, source: true },
+  });
+  const change = imageSetChange(current, images);
+  if (!change) return null;
+  for (const source of sources) {
+    const sourceImages = images.filter((image) => image.source === source);
+    const currentOfSource = current.filter((image) => image.source === source);
+    if (!imageSetChange(currentOfSource, sourceImages)) continue;
+    await tx.productImage.deleteMany({ where: { productId, source } });
+    await tx.productImage.createMany({
+      data: sourceImages.map((image) => ({
+        productId,
+        url: image.url,
+        alt: nonEmpty(image.alt),
+        source,
+        isPrimary: image.isPrimary ?? false,
+      })),
+    });
+  }
+  return change;
 }
 
 export async function applyNormalizedProduct(
@@ -349,12 +426,15 @@ export async function applyNormalizedProduct(
       if (!(key in allowed)) delete (data as Record<string, unknown>)[key];
     }
     data.normalizedName = existing.normalizedName.trim() ? existing.normalizedName : name;
-    const hasJsonChanges =
-      jsonChanged(existingRecord.specifications, allowed.specifications) ||
-      jsonChanged(existingRecord.documents, allowed.documents) ||
-      jsonChanged(existingRecord.keyFeatures, allowed.keyFeatures) ||
-      jsonChanged(existingRecord.badges, allowed.badges) ||
-      jsonChanged(existingRecord.sourceMetadata, allowed.sourceMetadata);
+    // Cambios visibles de listas JSON; sourceMetadata (datos crudos del proveedor) se guarda pero no cuenta como cambio.
+    const jsonFieldChanges = [
+      listChange("specifications", existingRecord.specifications, allowed.specifications, { one: "especificación", many: "especificaciones" }),
+      listChange("keyFeatures", existingRecord.keyFeatures, allowed.keyFeatures, { one: "característica", many: "características" }),
+      listChange("documents", existingRecord.documents, allowed.documents, { one: "documento", many: "documentos" }),
+      listChange("badges", existingRecord.badges, allowed.badges, { one: "insignia", many: "insignias" }),
+    ].filter((change): change is FieldChange => change !== null);
+    const metadataChanged = jsonChanged(existingRecord.sourceMetadata, allowed.sourceMetadata);
+    const hasJsonChanges = jsonFieldChanges.length > 0 || metadataChanged;
     if (originalName && !existing.originalName.trim()) {
       data.originalName = originalName;
     }
@@ -396,7 +476,7 @@ export async function applyNormalizedProduct(
       return {
         action: "noop",
         productId: existing.id,
-        before,
+        before: null,
         changes: [],
         priceChanged: false,
         stockChanged: false,
@@ -412,42 +492,34 @@ export async function applyNormalizedProduct(
       await tx.product.update({ where: { id: existing.id }, data });
     }
 
-    if (hasImages) {
-      const images = n.images!
-        .filter((image) => image.url.trim())
-        .map((image) => ({
-          ...image,
-          url: image.url.trim(),
-          source: nonEmpty(image.source) ?? "supplier",
-        }));
-      for (const source of new Set(images.map((image) => image.source))) {
-        const sourceImages = images.filter((image) => image.source === source);
-        await tx.productImage.deleteMany({
-          where: { productId: existing.id, source },
-        });
-        if (sourceImages.length > 0) {
-          await tx.productImage.createMany({
-            data: sourceImages.map((image) => ({
-              productId: existing.id,
-              url: image.url,
-              alt: nonEmpty(image.alt),
-              source,
-              isPrimary: image.isPrimary ?? false,
-            })),
-          });
-        }
-      }
-    }
-
+    const imageChange = hasImages ? await replaceImagesIfChanged(tx, existing.id, n) : null;
     await reconcileImages(tx, existing.id, n);
-    await applyAllRelations(tx, existing.id, n);
+    const relationChanges = await applyAllRelations(tx, existing.id, n);
     await assignSeriesSafely(tx, existing.id);
+
+    const allChanges = compactChanges([
+      ...changes,
+      ...jsonFieldChanges,
+      ...(imageChange ? [imageChange] : []),
+      ...relationChanges,
+    ]);
+    // Solo se tocaron datos internos (fecha de lectura del proveedor, etc.): para el admin no cambió nada.
+    if (allChanges.length === 0) {
+      return {
+        action: "noop",
+        productId: existing.id,
+        before: null,
+        changes: [],
+        priceChanged: false,
+        stockChanged: false,
+      };
+    }
 
     return {
       action: "update",
       productId: existing.id,
       before,
-      changes,
+      changes: allChanges,
       priceChanged,
       stockChanged,
     };
@@ -491,13 +563,7 @@ export async function applyNormalizedProduct(
   });
 
   if (hasImages) {
-    const images = n.images!
-      .filter((image) => image.url.trim())
-      .map((image) => ({
-        ...image,
-        url: image.url.trim(),
-        source: nonEmpty(image.source) ?? "supplier",
-      }));
+    const images = cleanImages(n);
     for (const source of new Set(images.map((image) => image.source))) {
       const sourceImages = images.filter((image) => image.source === source);
       if (sourceImages.length > 0) {
@@ -522,11 +588,13 @@ export async function applyNormalizedProduct(
     action: "create",
     productId: created.id,
     before: null,
-    changes: providedFields.map((field) => ({
-      field,
-      from: null,
-      to: (createData as Record<string, unknown>)[field] ?? null,
-    })),
+    changes: compactChanges(
+      providedFields.map((field) => ({
+        field,
+        from: null,
+        to: (createData as Record<string, unknown>)[field] ?? null,
+      }))
+    ),
     priceChanged: true,
     stockChanged: n.stockStatus != null,
     rubroMatched: rubro ? rubro.matched : undefined,

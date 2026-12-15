@@ -3409,4 +3409,18 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "La página de prueba /pruebas/modo-oscuro.html muestra el aviso tal cual, para verlo en un Samsung." },
     ],
   },
+  {
+    id: "ship-2026-12-15-sincronizaciones-detalle",
+    version: "2.70.0",
+    releasedAt: "2026-12-15T18:00:00.000Z",
+    summary: "Sincronizaciones más claras: cada corrida se abre producto por producto, y Hall Research avisa los productos de su web que no tenemos.",
+    items: [
+      { kind: "MEJORA", text: "La pantalla de Sincronización muestra una tarjeta por proveedor (Crestron, Sonance, SoundTube, Hall Research) con lo que trae cada fuente, cómo le fue la última vez dicho en palabras («3 actualizados · 246 sin cambios · 45 nuevos detectados»), cuándo vuelve a correr sola y los botones Sincronizar ahora, Probar sin aplicar, Subir lista nueva e Historial. La programación se cambia desde cada fuente y los usuarios y contraseñas de los portales quedan abajo, plegados." },
+      { kind: "MEJORA", text: "«Ver detalle» abre la corrida con la lista de productos: actualizados, creados, sin cambios y con error, y en cada uno qué cambió (precio, stock, fotos, características, descripción…) con el valor de antes y el de después. Se puede buscar por código o nombre, filtrar por el campo que cambió, ir a la ficha del producto, descargar un CSV para Excel y revertir la corrida." },
+      { kind: "MEJORA", text: "Hall Research: la sincronización con hallresearch.com ahora compara su catálogo con el nuestro y lista como «nuevos detectados» los productos que están en su web y no en el sistema (hoy son 45, entre ellos CP-CALI-B1401, AT-OME2-R2742 y JAV-ETU-H1412-UC). No se crean solos: se eligen y con «Crear seleccionados» entran como «Consultá precio» hasta que llegue la lista de precios; lo que no interese se descarta y no vuelve a aparecer. Lo que el fabricante tiene oculto en su web o son páginas de una serie que ya tenemos por modelo no se ofrece." },
+      { kind: "MEJORA", text: "La lista de precios de Hall Research queda en el historial de sincronizaciones con el detalle de cada producto (costo y MSRP antes y después, altas y bajas)." },
+      { kind: "FIX", text: "«249 actualizados» contaba como actualizado todo producto que la sync revisaba, aunque no cambiara nada (por ejemplo, volvía a grabar las mismas fotos). Ahora «actualizados» son solo los que cambiaron de verdad; el resto va a «sin cambios»." },
+      { kind: "FIX", text: "El registro de las corridas guardaba los datos crudos del proveedor de cada producto y ocupaba cientos de MB. Ahora guarda solo lo que se muestra en el detalle y se borra a los 60 días; el resumen de cada corrida queda." },
+    ],
+  },
 ];

@@ -6,6 +6,8 @@
  * precios), los cruza por supplierSku contra el catálogo oficial (un único JSON)
  * y trae descripciones, características, galería de imágenes y URL de la ficha.
  * NO escribe precio, costo, stock, marca, categoría ni isActive.
+ * Al terminar, lo que está en la web y no en el sistema queda como «nuevos
+ * detectados» en la corrida (detectNew); se crean solo los que apruebe el admin.
  */
 
 import { prisma } from "@/lib/prisma";
@@ -14,6 +16,9 @@ import { fetchHallResearchCatalog, indexCatalog, normalizeSku } from "@/services
 import { toFailedNormalizedProduct, toNormalizedProduct } from "@/services/hall-research-web/normalize";
 import type { HallResearchProduct } from "@/services/hall-research-web/types";
 import type { NormalizedProduct, ProductSourceConnector } from "../types";
+import { toCatalogCandidate, toNewHallProduct } from "@/services/hall-research-web/detect";
+import { detectNewItems } from "../new-detection";
+import { getIgnoredNew, loadExistingProductCodes } from "../ignored-new";
 
 const DEFAULT_BATCH_SIZE = 25;
 const MAX_BATCH_SIZE = 100;
@@ -111,5 +116,22 @@ export const hallResearchWebConnector: ProductSourceConnector = {
       nextOffset: done ? null : consumed,
       brandCounts,
     };
+  },
+
+  async detectNew() {
+    const [index, existing, ignored] = await Promise.all([getCatalogIndex(), loadExistingProductCodes(), getIgnoredNew("hall-research-web")]);
+    const items = Array.from(new Set(index.values()));
+    return detectNewItems(items.map(toCatalogCandidate), existing, ignored);
+  },
+
+  async buildNewProducts(skus) {
+    const index = await getCatalogIndex();
+    const fetchedAt = new Date().toISOString();
+    const out: NormalizedProduct[] = [];
+    for (const sku of skus) {
+      const item = index.get(normalizeSku(sku));
+      if (item) out.push(toNewHallProduct(item, normalizeSku(sku), fetchedAt));
+    }
+    return out;
   },
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,7 +53,7 @@ export function HallResearchPriceListPanel() {
   const [createNew, setCreateNew] = useState(true);
   const [reactivate, setReactivate] = useState(true);
   const [tab, setTab] = useState<Tab>("matched");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; runId?: string | null } | null>(null);
   const [uncategorizedNew, setUncategorizedNew] = useState(0);
   const [pending, startTransition] = useTransition();
 
@@ -115,8 +116,9 @@ export function HallResearchPriceListPanel() {
       setMessage({
         ok: true,
         text:
-          `Listo: ${result.updated} actualizados, ${result.created} creados, ${result.deactivated} desactivados, ` +
-          `${result.priced} con costo manual, ${result.reactivated} reactivados.`,
+          `Listo: ${result.updated} con cambios de precio, ${result.unchanged} sin cambios, ${result.created} creados, ` +
+          `${result.deactivated} desactivados, ${result.priced} con costo manual, ${result.reactivated} reactivados.`,
+        runId: result.runId,
       });
       setUncategorizedNew(result.uncategorizedNew);
       setPreview(null);
@@ -157,7 +159,17 @@ export function HallResearchPriceListPanel() {
       </Card>
 
       {message && (
-        <p className={message.ok ? "text-sm text-emerald-600" : "text-sm text-destructive"}>{message.text}</p>
+        <p className={message.ok ? "text-sm text-emerald-600" : "text-sm text-destructive"}>
+          {message.text}
+          {message.runId ? (
+            <>
+              {" "}
+              <Link href={`/admin/sync/corridas/${message.runId}`} className="font-medium text-accent hover:underline">
+                Ver producto por producto
+              </Link>
+            </>
+          ) : null}
+        </p>
       )}
       {message?.ok && <UncategorizedNewNotice count={uncategorizedNew} />}
 

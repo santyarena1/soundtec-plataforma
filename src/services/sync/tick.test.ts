@@ -40,3 +40,16 @@ test("no arranca un lote que no llega a terminar antes del corte", () => {
   assert.equal(hasTimeForBatch(210_000, deadline, 20_000), false);
   assert.equal(hasTimeForBatch(150_000, deadline, 120_000), false);
 });
+
+test("próxima corrida: semanal a las 6 ART, una semana después de la última", async () => {
+  const { nextDueAt } = await import("./tick");
+  const last = at("2026-12-08T09:00:10Z");
+  const next = nextDueAt(weekly, at("2026-12-10T15:30:00Z"), last);
+  assert.equal(next?.toISOString(), "2026-12-15T09:00:05.000Z");
+});
+
+test("próxima corrida: apagada = sin fecha; nunca corrió = la próxima hora elegida", async () => {
+  const { nextDueAt } = await import("./tick");
+  assert.equal(nextDueAt({ ...weekly, enabled: false }, at("2026-12-10T15:30:00Z"), null), null);
+  assert.equal(nextDueAt(weekly, at("2026-12-10T15:30:00Z"), null)?.toISOString(), "2026-12-11T09:00:05.000Z");
+});

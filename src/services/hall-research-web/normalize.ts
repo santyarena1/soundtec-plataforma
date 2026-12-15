@@ -146,12 +146,19 @@ function listItemTexts(rt: RichText): string[] {
   return source.map((block) => blockText(block).trim());
 }
 
-function titleCase(slug: string): string {
+export function titleCase(slug: string): string {
   return slug
     .split(/[-_\s]+/)
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
+}
+
+/** Marca de Prismic ("atlona", "hall", "gain-audio") → nombre comercial. */
+export function hallBrandLabel(value: string | null | undefined): string | undefined {
+  const key = (value ?? "").trim().toLowerCase();
+  if (!key) return undefined;
+  return BRAND_LABELS[key] ?? titleCase(key);
 }
 
 function categoryPath(item: HallResearchProduct): string | undefined {

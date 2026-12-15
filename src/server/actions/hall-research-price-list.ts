@@ -23,6 +23,7 @@ import {
   priceChanged,
   type HallCatalogProduct,
 } from "@/services/hall-research/price-list-plan";
+import { HALL_PRICE_LIST_ORIGIN } from "@/lib/sync-sources";
 
 const DISTRIBUTOR_NAME = "Hall Research";
 /** Categorías de la lista que son accesorios (no van como producto principal). */
@@ -267,9 +268,79 @@ function createProductData(
   };
 }
 
+type StagedLog = { sku: string; productId: string; action: "create" | "update" | "noop"; changes: Array<{ field: string; from: unknown; to: unknown }> };
+
+/** Cambios de costo / MSRP / visibilidad de un producto que ya existía. */
+function matchedChanges(product: HallCatalogProduct, row: HallPriceRow, reactivate: boolean): StagedLog["changes"] {
+  const changes: StagedLog["changes"] = [];
+  const differs = (a: number | null | undefined, b: number | null | undefined) => Math.abs((a ?? 0) - (b ?? 0)) >= 0.005 || (a == null) !== (b == null);
+  if (differs(product.costUsd, row.costUsd)) changes.push({ field: "baseCostUsd", from: product.costUsd, to: row.costUsd });
+  if (differs(product.msrpUsd, row.msrpUsd ?? null)) changes.push({ field: "listPriceUsd", from: product.msrpUsd, to: row.msrpUsd ?? null });
+  if (reactivate && !product.isActive) changes.push({ field: "isActive", from: false, to: true });
+  return changes;
+}
+
+/**
+ * Deja la lista aplicada en el historial de sincronizaciones (fuente EXCEL),
+ * con el detalle de cada producto, para poder ver después qué cambió.
+ */
+async function recordPriceListRun(input: {
+  fileName: string;
+  logs: StagedLog[];
+  totalRows: number;
+  extra: Record<string, number>;
+}): Promise<string | null> {
+  try {
+    const created = input.logs.filter((l) => l.action === "create").length;
+    const updated = input.logs.filter((l) => l.action === "update").length;
+    const unchanged = input.logs.filter((l) => l.action === "noop").length;
+    const priceChanges = input.logs.filter((l) => l.changes.some((c) => c.field === "baseCostUsd")).length;
+    const run = await prisma.syncRun.create({
+      data: {
+        source: "EXCEL",
+        status: "COMPLETED",
+        trigger: "MANUAL",
+        mode: "import",
+        totalItems: input.totalRows,
+        processed: input.totalRows,
+        matched: updated + unchanged,
+        created,
+        updated,
+        unchanged,
+        priceChanges,
+        finishedAt: new Date(),
+        stats: { origin: HALL_PRICE_LIST_ORIGIN, fileName: input.fileName, ...input.extra },
+      },
+      select: { id: true },
+    });
+    await prisma.syncStagedProduct.createMany({
+      data: input.logs.map((log) => ({
+        syncRunId: run.id,
+        matchValue: log.sku,
+        rawJson: {},
+        normalizedJson: { name: log.sku },
+        diffJson: {
+          priceChanged: log.changes.some((c) => c.field === "baseCostUsd"),
+          stockChanged: false,
+          changedFields: log.changes.map((c) => c.field),
+          changes: log.changes as unknown as Prisma.InputJsonValue,
+        },
+        action: log.action,
+        status: "applied",
+        productId: log.productId,
+      })),
+    });
+    return run.id;
+  } catch (error) {
+    // La lista ya quedó aplicada: si falla solo el registro, no se informa como error.
+    console.error("[hall-research-price-list] no se pudo registrar la corrida", error);
+    return null;
+  }
+}
+
 export async function applyHallResearchPriceList(
   formData: FormData
-): Promise<{ ok: true; updated: number; created: number; deactivated: number; priced: number; reactivated: number; uncategorizedNew: number } | Failure> {
+): Promise<{ ok: true; updated: number; unchanged: number; created: number; deactivated: number; priced: number; reactivated: number; uncategorizedNew: number; runId: string | null } | Failure> {
   await requireAdmin();
   const upload = await readUpload(formData);
   if ("ok" in upload) return upload;
@@ -300,6 +371,7 @@ export async function applyHallResearchPriceList(
     const byId = new Map(current.map((c) => [c.id, c]));
     const reactivated = reactivate ? plan.matched.filter((m) => !m.product.isActive).length : 0;
     let uncategorizedNew = 0;
+    const logs: StagedLog[] = [];
 
     // Todo o nada: marcas, categorías, precios, altas y bajas en una sola transacción.
     await prisma.$transaction(
@@ -313,6 +385,8 @@ export async function applyHallResearchPriceList(
 
         // Productos que ya existen: SOLO costo, MSRP (y reactivación si volvieron a la lista).
         for (const { product, row } of plan.matched) {
+          const visible = matchedChanges(product, row, reactivate);
+          logs.push({ sku: product.sku ?? row.sku, productId: product.id, action: visible.length ? "update" : "noop", changes: visible });
           const changed = ["baseCostUsd", "listPriceUsd", ...(reactivate && !product.isActive ? ["isActive"] : [])];
           const meta = (byId.get(product.id)?.sourceMetadata ?? {}) as Record<string, unknown>;
           await tx.product.update({
@@ -331,9 +405,12 @@ export async function applyHallResearchPriceList(
 
         for (const d of validDecisions) {
           const times = byId.get(d.productId)?.fieldUpdatedAt;
+          const p = plan.missing.find((m) => m.id === d.productId);
           if (d.action === "deactivate") {
+            if (p) logs.push({ sku: p.sku ?? p.name, productId: p.id, action: "update", changes: [{ field: "isActive", from: p.isActive, to: false }] });
             await tx.product.update({ where: { id: d.productId }, data: { isActive: false, fieldUpdatedAt: mergeFieldTimestamps(times, ["isActive"], nowIso) } });
           } else if (d.action === "price") {
+            if (p) logs.push({ sku: p.sku ?? p.name, productId: p.id, action: "update", changes: [{ field: "baseCostUsd", from: p.costUsd, to: d.costUsd }] });
             await tx.product.update({ where: { id: d.productId }, data: { baseCostUsd: d.costUsd, ...(d.costUsd > 0 ? { requiresQuote: false } : {}), fieldUpdatedAt: mergeFieldTimestamps(times, ["baseCostUsd"], nowIso) } });
           }
         }
@@ -343,7 +420,7 @@ export async function applyHallResearchPriceList(
           // Rubro del alta: equivalencia de la categoría de la lista; si no hay, «Sin categorizar».
           const rubro = await rubroForNewProduct(tx, { source: "hall", brandId, sourcePath: row.category });
           if (rubro && !rubro.matched) uncategorizedNew++;
-          await tx.product.create({
+          const createdProduct = await tx.product.create({
             data: createProductData(
               row,
               {
@@ -357,6 +434,16 @@ export async function applyHallResearchPriceList(
             ),
             select: { id: true },
           });
+          logs.push({
+            sku: row.sku,
+            productId: createdProduct.id,
+            action: "create",
+            changes: [
+              { field: "baseCostUsd", from: null, to: row.costUsd },
+              ...(row.msrpUsd ? [{ field: "listPriceUsd", from: null, to: row.msrpUsd }] : []),
+              ...(row.shortDescription ? [{ field: "shortDescription", from: null, to: row.shortDescription }] : []),
+            ],
+          });
         }
       },
       { maxWait: 10_000, timeout: TRANSACTION_TIMEOUT_MS }
@@ -364,12 +451,21 @@ export async function applyHallResearchPriceList(
 
     const deactivated = validDecisions.filter((d) => d.action === "deactivate").length;
     const priced = validDecisions.filter((d) => d.action === "price").length;
+    const updated = logs.filter((l) => l.action === "update" && plan.matched.some((m) => m.product.id === l.productId)).length;
+    const unchanged = plan.matched.length - updated;
+    const runId = await recordPriceListRun({
+      fileName: upload.fileName,
+      logs,
+      totalRows: known.length,
+      extra: { deactivated, priced, reactivated, uncategorizedNew },
+    });
     await setSetting(
       LAST_IMPORT_KEY,
       JSON.stringify({
         at: nowIso,
         fileName: upload.fileName,
-        updated: plan.matched.length,
+        updated,
+        unchanged,
         created: toCreate.length,
         deactivated,
         priced,
@@ -382,7 +478,8 @@ export async function applyHallResearchPriceList(
     revalidatePath("/admin/brands");
     revalidatePath("/catalogo");
     revalidatePath("/portal/products");
-    return { ok: true, updated: plan.matched.length, created: toCreate.length, deactivated, priced, reactivated, uncategorizedNew };
+    revalidatePath("/admin/sync");
+    return { ok: true, updated, unchanged, created: toCreate.length, deactivated, priced, reactivated, uncategorizedNew, runId };
   } catch (error) {
     console.error("[hall-research-price-list] apply failed", error);
     return { ok: false, error: "No se pudo aplicar la lista y no se cambió nada. Probá de nuevo." };
