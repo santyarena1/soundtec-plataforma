@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { expandCategoryIds } from "@/lib/category-tree";
+import { isProductAllowedByPortalAccess } from "@/server/portal-access";
 import { ROUNDING_SETTING_KEY, parseRoundingSetting, roundPrice, type PriceRoundingConfig } from "@/lib/price-rounding";
 
 /**
@@ -824,7 +825,8 @@ export async function isProductVisibleToClient(
   if (product.categoryId && vis.hidden.categoryIds.has(product.categoryId)) return false;
   if (product.distributorId && vis.hidden.distributorIds.has(product.distributorId)) return false;
   if (product.familyId && vis.hidden.familyIds.has(product.familyId)) return false;
-  return true;
+  // «Qué puede ver y usar» de la empresa (marcas y rubros, ver lib/portal-access).
+  return isProductAllowedByPortalAccess(clientId, product);
 }
 
 /**

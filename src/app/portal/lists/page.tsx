@@ -8,11 +8,14 @@ import { Input, Label } from "@/components/ui/input";
 import { Bookmark } from "lucide-react";
 import { createWishlist } from "@/server/actions/wishlist";
 import { formatDate } from "@/lib/utils";
+import { viewerCanUse } from "@/server/portal-access-viewer";
+import { FeatureUnavailable } from "@/components/portal/feature-unavailable";
 
 export const metadata = { title: "Mis listas" };
 
 export default async function ListsPage() {
   const user = await requireUser();
+  if (!(await viewerCanUse("favorites"))) return <FeatureUnavailable title="Mis listas" />;
   const lists = await prisma.wishlist.findMany({
     where: { userId: user.id },
     orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],

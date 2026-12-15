@@ -3,7 +3,14 @@
  * (sus productos más los de todo lo que cuelga de él). Sin base de datos:
  * recibe los nodos y los conteos por rubro ya calculados.
  */
-export type CategoryCountNode = { id: string; name: string; parentId: string | null; count: number };
+export type CategoryCountNode = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  count: number;
+  /** «Próximamente» para esta cuenta («Qué puede ver y usar»): se ve atenuado y no se abre. */
+  unavailable?: boolean;
+};
 
 type RawNode = { id: string; name: string; parentId: string | null };
 

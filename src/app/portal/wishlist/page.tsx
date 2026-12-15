@@ -15,12 +15,23 @@ import { removeWishlistItem } from "@/server/actions/wishlist";
 import { createRequestDraft } from "@/server/actions/requests";
 import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
 import { productCoverImageInclude } from "@/lib/product-cover-image";
+import { canUseFeature } from "@/lib/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
+import { portalPriceHiddenPredicate, portalProductPredicate } from "@/server/portal-access";
+import { FeatureUnavailable } from "@/components/portal/feature-unavailable";
 
 export const metadata = { title: "Favoritos" };
 
 export default async function WishlistPage() {
   const user = await requireUser();
-  const wishlist = await prisma.wishlist.findFirst({
+  // «Qué puede ver y usar» de su empresa: sin favoritos, la pantalla no se abre; sin precios, «a consultar».
+  const viewer = await getViewerPortalAccess();
+  if (!canUseFeature(viewer.access, "favorites")) return <FeatureUnavailable title="Favoritos" />;
+  const allowed = await portalProductPredicate(viewer.clientId);
+  // Función «Ver precios» apagada o marca/rubro «Sin precios»: ese producto sale «a consultar».
+  const priceHidden = await portalPriceHiddenPredicate(viewer.clientId);
+  const showPrices = canUseFeature(viewer.access, "prices");
+  const saved = await prisma.wishlist.findFirst({
     where: { userId: user.id, isDefault: true },
     include: {
       items: {
@@ -33,6 +44,8 @@ export default async function WishlistPage() {
     },
   });
 
+  // Lo guardado antes de una restricción (o un producto dado de baja) no se muestra.
+  const wishlist = saved ? { ...saved, items: saved.items.filter((i) => i.product.isActive && allowed(i.product)) } : null;
   if (!wishlist || wishlist.items.length === 0) {
     return (
       <div className="space-y-6">
@@ -49,7 +62,7 @@ export default async function WishlistPage() {
 
   const commercialClientId = await resolveCommercialClientId(user.id);
   const globalMargin = await getGlobalMarginPercent();
-  const prices = await calculatePricesForProducts(
+  const prices = !showPrices ? new Map<string, { finalPriceUsd: number }>() : await calculatePricesForProducts(
     wishlist.items.map((i) => ({
       productId: i.product.id,
       baseCostUsd: Number(i.product.baseCostUsd),
@@ -114,7 +127,7 @@ export default async function WishlistPage() {
                 {item.product.normalizedName}
               </Link>
               <p className="mt-auto text-lg font-semibold">
-                {formatUsd(prices.get(item.product.id)?.finalPriceUsd ?? 0)}
+                {showPrices && !priceHidden(item.product) ? formatUsd(prices.get(item.product.id)?.finalPriceUsd ?? 0) : <span className="text-base font-medium text-muted-foreground">Precio a consultar</span>}
               </p>
               <form action={removeWishlistItem}>
                 <input type="hidden" name="itemId" value={item.id} />

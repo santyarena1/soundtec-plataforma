@@ -13,6 +13,8 @@ import { USER_TYPE_LABEL, loadUserFormOptions } from "@/server/users-ui";
 import { ViewAsButton } from "@/components/impersonation/view-as-button";
 import { canImpersonate } from "@/lib/impersonation/token";
 import { listImpersonationLogs } from "@/server/impersonation";
+import { PortalAccessCard } from "@/components/admin/portal-access-card";
+import { loadClientPortalAccessSummary, loadPortalAccessOptions } from "@/server/portal-access-admin";
 
 export const metadata = { title: "Admin · Usuario" };
 
@@ -56,6 +58,13 @@ export default async function Page({ params, searchParams }: { params: { id: str
   // «Ver como este usuario»: solo admins, nunca sobre otro admin ni sobre uno mismo.
   const canViewAs = isAdmin && canImpersonate(actor, user).ok;
   const viewLogs = isAdmin ? await listImpersonationLogs(user.id, 10) : [];
+  // «Qué puede ver y usar»: es de la empresa y lo heredan sus usuarios del portal.
+  const portalAccess = user.role === "CLIENT" && user.client ? await loadClientPortalAccessSummary(user.client.id) : null;
+  const canEditAccess =
+    !!portalAccess &&
+    ownsClient &&
+    (permissionsHave(actorPerms, "clients.commercial") || permissionsHave(actorPerms, "clients.portal_users") || permissionsHave(actorPerms, "visibility.manage"));
+  const accessOptions = canEditAccess ? await loadPortalAccessOptions() : null;
   const priceLabel = PRICE_ACCESS_OPTIONS.find((o) => o.value === (effective.fullAccess ? "full" : effective.priceAccess ?? "none"))?.label;
 
   return (
@@ -113,6 +122,18 @@ export default async function Page({ params, searchParams }: { params: { id: str
             )}
           </CardContent>
         </Card>
+      ) : null}
+
+      {portalAccess && user.client ? (
+        <PortalAccessCard
+          clientId={user.client.id}
+          clientName={user.client.companyName}
+          access={portalAccess.access}
+          summary={portalAccess.summary}
+          options={accessOptions}
+          canEdit={canEditAccess}
+          discountsHref={`/admin/clients/${user.client.id}?tab=pricing`}
+        />
       ) : null}
 
       <Card>

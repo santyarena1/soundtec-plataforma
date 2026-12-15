@@ -16,6 +16,7 @@ export function toBrandUiItem(brand: CatalogBrand, basePath: string): BrandUiIte
     // Crestron Home lleva su nombre escrito al lado del isotipo (sin rótulo extra) para que no se confunda con Crestron.
     caption: brand.id === CRESTRON_HOME_ID ? "" : undefined,
     query: brand.query,
+    ...(brand.unavailable ? { unavailable: true } : {}),
   };
 }
 
@@ -32,7 +33,9 @@ export async function BrandMenu({ brands, basePath }: { brands: CatalogBrand[]; 
   const rows: BrandMenuBox[][] = packMenuRows(resolved.groups).map((row) =>
     row.map((box): BrandMenuBox => {
       // Un grupo (salvo «separadas», como Crestron | Crestron Home) es un solo enlace: lleva a todas sus marcas juntas.
-      const link = box.cells.length > 1 && !box.separate ? groupHref(box.cells, basePath) : null;
+      // Con una marca «Próximamente» para esta cuenta, cada marca va por su lado (esa no lleva enlace).
+      const hasUnavailable = box.cells.some((cell) => cell.type === "brand" && cell.brand.unavailable);
+      const link = box.cells.length > 1 && !box.separate && !hasUnavailable ? groupHref(box.cells, basePath) : null;
       return { kind: box.kind, cells: box.cells.map(toUiCell), group: link ? { href: link.href, label: groupAriaLabel(box.cells) } : undefined };
     })
   );

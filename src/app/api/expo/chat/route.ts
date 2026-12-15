@@ -18,6 +18,10 @@ import {
   recordTurn,
   shouldShowLeadReminder,
 } from "@/services/ai-assistant/session";
+import { withProductScope } from "@/services/ai-assistant/product-scope";
+import { canUseFeature } from "@/lib/portal-access";
+import { PORTAL_FEATURE_DISABLED_MESSAGE } from "@/server/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -38,6 +42,13 @@ export async function POST(req: NextRequest) {
   const surface = parsed.data.surface ?? "EXPO";
 
   const ipHash = hashIp(clientIp(req.headers));
+
+  // Usuario del portal: «Qué puede ver y usar» de su empresa. Sin Soundtec AI no responde;
+  // con marcas o rubros restringidos, el asistente solo conoce esos productos.
+  const portalAccess = await getViewerPortalAccess().catch(() => null);
+  if (portalAccess && !canUseFeature(portalAccess.access, "assistant")) {
+    return NextResponse.json({ ok: false, error: PORTAL_FEATURE_DISABLED_MESSAGE }, { status: 403 });
+  }
 
   try {
     // Cliente del portal logueado: la sesión queda a su nombre para que el equipo vea qué preguntó
@@ -74,7 +85,7 @@ export async function POST(req: NextRequest) {
 
     const history = await loadRecentTurns(session.id);
 
-    const answer = await askAssistant({
+    const answer = await withProductScope(portalAccess?.productWhere ?? {}, () => askAssistant({
       question: message,
       scope: "PUBLIC",
       surface,
@@ -84,7 +95,7 @@ export async function POST(req: NextRequest) {
       history,
       activeFilter: session.activeFilter,
       listingOffset: session.listingOffset,
-    });
+    }));
 
     const turn = await recordTurn({ sessionId: session.id, question: message, answer });
 

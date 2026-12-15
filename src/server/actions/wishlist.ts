@@ -7,6 +7,14 @@ import { requireUser } from "@/lib/auth-helpers";
 import { isProductVisibleToClient } from "@/lib/pricing";
 import { resolveCommercialClientId } from "@/lib/client-context";
 import { accessoryAckNote, evaluateAccessoryPolicy } from "@/lib/accessory-context";
+import { clientCanUse, PORTAL_FEATURE_DISABLED_MESSAGE } from "@/server/portal-access";
+import type { PortalFeature } from "@/lib/portal-access";
+
+/** La empresa del usuario del portal tiene habilitada la función (el equipo, siempre). */
+async function userCanUse(user: { id: string; role: string }, feature: PortalFeature): Promise<boolean> {
+  if (user.role !== "CLIENT") return true;
+  return clientCanUse(await resolveCommercialClientId(user.id), feature);
+}
 
 async function ensureDefaultWishlist(userId: string) {
   const existing = await prisma.wishlist.findFirst({ where: { userId, isDefault: true } });
@@ -53,6 +61,7 @@ export async function toggleFavorite(formData: FormData): Promise<{ ok: boolean;
   const user = await requireUser();
   const parsed = toggleSchema.safeParse({ productId: formData.get("productId") });
   if (!parsed.success) return { ok: false, error: "Producto inválido" };
+  if (!(await userCanUse(user, "favorites"))) return { ok: false, error: PORTAL_FEATURE_DISABLED_MESSAGE };
 
   const wishlist = await ensureDefaultWishlist(user.id);
   const existing = await prisma.wishlistItem.findUnique({
@@ -62,6 +71,7 @@ export async function toggleFavorite(formData: FormData): Promise<{ ok: boolean;
   if (existing) {
     await prisma.wishlistItem.delete({ where: { id: existing.id } });
   } else {
+    if (!(await canUserSeeProduct(user.id, user.role, parsed.data.productId))) return { ok: false, error: "Producto no disponible para tu cuenta." };
     await prisma.wishlistItem.create({
       data: { wishlistId: wishlist.id, productId: parsed.data.productId, quantity: 1 },
     });
@@ -79,6 +89,7 @@ export async function createWishlist(formData: FormData): Promise<void> {
   const user = await requireUser();
   const parsed = createListSchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) return;
+  if (!(await userCanUse(user, "favorites"))) return;
 
   await prisma.wishlist.create({
     data: { userId: user.id, name: parsed.data.name, isDefault: false },
@@ -100,6 +111,8 @@ export async function addToList(formData: FormData): Promise<{ ok: boolean; erro
     quantity: formData.get("quantity"),
   });
   if (!parsed.success) return { ok: false, error: "Datos inválidos" };
+  if (!(await userCanUse(user, "favorites"))) return { ok: false, error: PORTAL_FEATURE_DISABLED_MESSAGE };
+  if (!(await canUserSeeProduct(user.id, user.role, parsed.data.productId))) return { ok: false, error: "Producto no disponible para tu cuenta." };
 
   const wishlist = await prisma.wishlist.findFirst({
     where: { id: parsed.data.wishlistId, userId: user.id },
@@ -160,6 +173,7 @@ export async function addToCart(formData: FormData): Promise<{
     quantity: formData.get("quantity") || 1,
   });
   if (!parsed.success) return { ok: false, error: "Datos inválidos." };
+  if (!(await userCanUse(user, "orders"))) return { ok: false, error: PORTAL_FEATURE_DISABLED_MESSAGE };
 
   const ack =
     formData.get("ackAccessoryWarning") === "true" || formData.get("ackAccessoryWarning") === "on";

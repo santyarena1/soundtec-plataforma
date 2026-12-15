@@ -20,6 +20,9 @@ interface TableProps {
   basePath?: string;
   /** Equipo Soundtec: stock en origen (proveedor) en vez de «Consultá stock». */
   internal?: boolean;
+  /** «Qué puede ver y usar» de la empresa: sin favoritos o sin comparar no se muestran los botones. */
+  canFavorite?: boolean;
+  canCompare?: boolean;
 }
 
 /** Cartel comercial sobre la foto (ver lib/commercial-tags): siempre en la misma esquina. */
@@ -37,7 +40,7 @@ function promoTag(p: CatalogProduct) {
  * de corrido y, a la derecha, el precio grande con su acción. Pensada para
  * leerse cómoda (letra generosa, buen contraste) y para invitar a abrir la ficha.
  */
-export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false }: TableProps) {
+export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true }: TableProps) {
   return (
     <ul className="space-y-4">
       {items.map((p) => {
@@ -106,7 +109,7 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                 ) : null}
                 {code ? <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-muted-foreground">Cód. {code}</span> : null}
                 <StockBadge status={p.stockStatus} qty={p.stockQuantity} internal={internal && !publicMode} />
-                <CompareToggle variant="inline" product={{ id: p.id, name: productTitle(p), brand: p.brandName, image: p.primaryImage }} />
+                {canCompare ? <CompareToggle variant="inline" product={{ id: p.id, name: productTitle(p), brand: p.brandName, image: p.primaryImage }} /> : null}
                 <Link href={href} className="ml-auto inline-flex items-center gap-1 font-medium text-primary hover:underline">
                   Ver ficha completa <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
@@ -145,9 +148,11 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                     )}
                   </div>
                   <AddToDraftButton productId={p.id} productName={p.normalizedName} />
-                  <div className="flex justify-center">
-                    <FavoriteButton productId={p.id} isFavorite={p.isFavorite} label />
-                  </div>
+                  {canFavorite ? (
+                    <div className="flex justify-center">
+                      <FavoriteButton productId={p.id} isFavorite={p.isFavorite} label />
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>

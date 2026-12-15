@@ -282,6 +282,8 @@ function BrandTile({
   broken,
   onBroken,
 }: { brand: BrandUiItem; active: boolean; small?: boolean; pick?: string; index?: number; onPick?: () => void } & LogoProps) {
+  // «Próximamente» para esta cuenta: igual que las marcas por llegar, sin enlace.
+  if (brand.unavailable) return <SoonTile name={brand.name} index={index} />;
   return (
     <Link
       href={brand.href}

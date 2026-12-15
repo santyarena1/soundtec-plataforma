@@ -1,6 +1,7 @@
 import { Prisma, ProductKind, StockStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { calculatePricesForProducts, getClientVisibility } from "@/lib/pricing";
+import { loadPortalAccess, withoutHiddenPrices } from "@/server/portal-access";
 import { getGlobalMarginPercent } from "@/lib/settings";
 import { productCoverImageInclude } from "@/lib/product-cover-image";
 import { buildProductSearchAnd } from "@/lib/product-search";
@@ -96,6 +97,9 @@ export async function applyClientVisibilityToWhere(
   if (hidden.familyIds.size) {
     extraAnd.push({ OR: [{ familyId: null }, { familyId: { notIn: [...hidden.familyIds] } }] });
   }
+  // Marcas y rubros que la empresa tiene habilitados («Qué puede ver y usar»).
+  const portal = await loadPortalAccess(clientId);
+  if (portal.restrictsProducts) extraAnd.push(portal.productWhere);
 
   if (!extraAnd.length) return where;
   const base = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
@@ -147,6 +151,9 @@ export async function resolveShareablePriceListProducts(input: {
     await getGlobalMarginPercent()
   );
 
+  // Lista para una empresa con marcas o rubros «Sin precios»: esos productos salen sin precio.
+  const visiblePrices = prices && input.clientId ? await withoutHiddenPrices(input.clientId, products, prices) : prices;
+
   return products.map((p) => ({
     id: p.id,
     // Lista pública: el código del fabricante, nunca el Código Tango (interno de Soundtec).
@@ -160,7 +167,7 @@ export async function resolveShareablePriceListProducts(input: {
     stockQuantity: p.stockQuantity,
     kind: p.kind,
     imageUrl: p.images[0]?.url ?? null,
-    pricing: prices?.get(p.id) ?? null,
+    pricing: visiblePrices?.get(p.id) ?? null,
   }));
 }
 

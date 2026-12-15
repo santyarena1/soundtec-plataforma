@@ -31,6 +31,9 @@ interface GridProps {
   withSidebar?: boolean;
   /** Estado de «Destacar rubro en su marca» por producto (solo con canFeature). */
   rubroHighlights?: Record<string, ProductRubroHighlight>;
+  /** «Qué puede ver y usar» de la empresa: sin favoritos o sin comparar no se muestran los botones. */
+  canFavorite?: boolean;
+  canCompare?: boolean;
 }
 
 /**
@@ -49,7 +52,7 @@ interface GridProps {
  *  │ [ Agregar ]          │
  *  └──────────────────────┘
  */
-export function CatalogGrid({ items, publicMode = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights }: GridProps) {
+export function CatalogGrid({ items, publicMode = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights, canFavorite = true, canCompare = true }: GridProps) {
   return (
     <div className={withSidebar ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
       {items.map((p) => {
@@ -75,7 +78,7 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
               </Link>
               {!publicMode ? (
                 <div className="absolute right-2 top-2 flex flex-col items-end gap-1.5">
-                  <FavoriteButton productId={p.id} isFavorite={p.isFavorite} />
+                  {canFavorite ? <FavoriteButton productId={p.id} isFavorite={p.isFavorite} /> : null}
                   {canFeature ? <FeaturedStarButton productId={p.id} isFeatured={p.isFeatured} /> : null}
                   {canFeature && rubroHighlights?.[p.id] ? <FeaturedRubroButton productId={p.id} initial={rubroHighlights[p.id]} compact /> : null}
                 </div>
@@ -96,9 +99,11 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
                 );
               })()}
               {/* Comparar: abajo a la derecha de la foto, lejos de favoritos/estrella y de la casilla. */}
-              <div className="absolute bottom-2 right-2">
-                <CompareToggle variant="card" product={{ id: p.id, name: productTitle(p), brand: p.brandName, image: p.primaryImage }} />
-              </div>
+              {canCompare ? (
+                <div className="absolute bottom-2 right-2">
+                  <CompareToggle variant="card" product={{ id: p.id, name: productTitle(p), brand: p.brandName, image: p.primaryImage }} />
+                </div>
+              ) : null}
             </div>
 
             <div className="flex flex-1 flex-col p-3.5">

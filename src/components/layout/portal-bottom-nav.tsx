@@ -13,8 +13,10 @@ const items = [
   { href: "/portal/requests", label: "Pedidos", icon: Send, comingSoon: true },
 ];
 
-export function PortalBottomNav() {
+/** `showFavorites` en false: la empresa no tiene «Favoritos y listas» (ver lib/portal-access). */
+export function PortalBottomNav({ showFavorites = true }: { showFavorites?: boolean }) {
   const pathname = usePathname();
+  const visible = showFavorites ? items : items.filter((item) => item.href !== "/portal/wishlist");
 
   return (
     <nav
@@ -23,8 +25,8 @@ export function PortalBottomNav() {
       aria-label="Navegación del portal"
       data-tour="portal-nav"
     >
-      <ul className="grid grid-cols-5">
-        {items.map((item) => {
+      <ul className={visible.length === 5 ? "grid grid-cols-5" : "grid grid-cols-4"}>
+        {visible.map((item) => {
           if ("comingSoon" in item && item.comingSoon) {
             return (
               <li key={item.href}>

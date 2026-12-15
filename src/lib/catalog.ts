@@ -1,7 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { expandCategoryIds } from "@/lib/category-tree";
-import { buildCategoryCountTree, type CategoryCountNode } from "@/lib/catalog-category-tree";
+import { buildCategoryCountTree, compareCategoryNames, type CategoryCountNode } from "@/lib/catalog-category-tree";
+
+const sortCategoryNodes = (nodes: CategoryCountNode[]) => [...nodes].sort((a, b) => compareCategoryNames(a.name, b.name) || a.id.localeCompare(b.id));
 import {
   calculatePricesForProducts,
   getClientVisibility,
@@ -24,6 +26,8 @@ import {
 import { loadProductViewCounts } from "@/server/catalog/product-views";
 import { SHOW_STOCK_TO_CUSTOMERS } from "@/lib/stock-display";
 import { customerHiddenCategoryIds } from "@/lib/customer-hidden-categories";
+import { loadPortalAccess, withoutHiddenPrices } from "@/server/portal-access";
+import { restrictionFor, soonIds } from "@/lib/portal-access";
 import { customerCategoryName, isCustomerTreeNode } from "@/lib/tango-only";
 import { createBrandListingIndex } from "@/lib/brand-listing-order";
 import { loadBrandOrder } from "@/server/catalog/brand-listing-data";
@@ -145,7 +149,31 @@ export type CatalogContext = {
    * Sin definir = el mismo `commercialClientId`.
    */
   priceClientId?: string | null;
+  /**
+   * Empresa cuyo «Qué puede ver y usar» se aplica (marcas, rubros, precios).
+   * Sin definir = la de visibilidad (`commercialClientId`) salvo para el equipo.
+   * El catálogo público lo pasa cuando mira un usuario del portal con sesión.
+   */
+  accessClientId?: string | null;
 };
+
+/** Empresa cuyas restricciones de portal se aplican (ver lib/portal-access). */
+function accessClientOf(ctx: CatalogContext): string | null {
+  if (ctx.accessClientId !== undefined) return ctx.accessClientId;
+  return ctx.isAdmin ? null : ctx.commercialClientId;
+}
+
+/** Precios ocultos: catálogo público o empresa sin «Ver precios». */
+async function pricesHidden(ctx: CatalogContext): Promise<boolean> {
+  if (ctx.publicMode) return true;
+  const resolved = await loadPortalAccess(accessClientOf(ctx));
+  return !resolved.access.features.prices;
+}
+
+/** ¿Esta empresa ve precios en el portal? Para pantallas que cotizan por su cuenta (ficha, listas, comparar). */
+export async function catalogShowsPrices(ctx: CatalogContext): Promise<boolean> {
+  return !(await pricesHidden(ctx));
+}
 
 /** Cliente para el cálculo de precio (lista o con condiciones, ver lib/client-conditions). */
 function pricingClientOf(ctx: CatalogContext): string | null {
@@ -188,13 +216,15 @@ async function buildCatalogWhere(
   ctx: CatalogContext,
   options?: { skipPrice?: boolean }
 ): Promise<Prisma.ProductWhereInput | null> {
-  const [hidden, catalogHiddenBrands, filterCategoryIds, staffOnlyCategoryIds] = await Promise.all([
+  const [hidden, catalogHiddenBrands, filterCategoryIds, staffOnlyCategoryIds, portalAccess] = await Promise.all([
     resolveVisibility(ctx.commercialClientId, ctx.isAdmin),
     prisma.brand.findMany({ where: { hiddenFromCatalog: true }, select: { id: true } }),
     // Rubro elegido u oculto = ese nodo del árbol y todo lo que cuelga de él.
     expandCategoryIds(filters.categoryIds ?? []),
     // Rubros que solo ve el equipo (Indumentaria): fuera del portal del cliente y del catálogo público.
     ctx.isAdmin ? Promise.resolve([] as string[]) : customerHiddenCategoryIds(),
+    // Marcas y rubros que la empresa tiene habilitados («Qué puede ver y usar»).
+    loadPortalAccess(accessClientOf(ctx)),
   ]);
   const hiddenCategoryIds = [...(await expandCategoryIds(hidden.hiddenCategoryIds)), ...staffOnlyCategoryIds];
   // Marcas ocultas (por visibilidad del cliente o desde Admin → Marcas) combinadas
@@ -245,6 +275,10 @@ async function buildCatalogWhere(
     const previous = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
     where.AND = [...previous, categoryExclusion];
   }
+  if (portalAccess.restrictsProducts) {
+    const previous = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
+    where.AND = [...previous, portalAccess.productWhere];
+  }
   // Etiquetas: van al AND (pueden traer su propio OR y no deben pisar el de marcas).
   const tagWhere = tagFilterWhere(filters);
   if (Object.keys(tagWhere).length > 0) {
@@ -254,7 +288,7 @@ async function buildCatalogWhere(
   // Mantenemos la referencia al builder OR para compatibilidad con otros llamadores.
   void buildSearchOr;
 
-  if (filters.favoritesOnly && ctx.userId) {
+  if (filters.favoritesOnly && ctx.userId && portalAccess.access.features.favorites) {
     const favs = await prisma.wishlistItem.findMany({
       where: { wishlist: { userId: ctx.userId } },
       select: { productId: true },
@@ -330,10 +364,26 @@ export async function listVisibleCatalogBrands(ctx: CatalogContext): Promise<{ b
   const withLogos = await brandsWithLogos(
     rows.map((b) => ({ id: b.id, name: b.name, count: countById.get(b.id) ?? 0 }))
   );
+  // «Qué puede ver y usar»: las marcas «Próximamente» para esta cuenta siguen en el menú (atenuadas, sin entrar);
+  // las vacías de siempre se filtran igual que las demás.
+  const { scopes } = await loadPortalAccess(accessClientOf(ctx));
+  const soon = await unavailableBrands(scopes.brands, new Set(ids));
+  const empties = emptyBrands
+    .filter((b) => !["hidden", "soon"].includes(restrictionFor(scopes.brands, b.id) ?? ""));
   return {
-    brands: [...withCrestronHome(withLogos, crestronHomeCount, settings), ...emptyBrands],
+    brands: [...withCrestronHome(withLogos, crestronHomeCount, settings), ...empties, ...soon],
     total,
   };
+}
+
+/** Marcas «Próximamente» para esta cuenta (activas y a la vista del público), con su logo. */
+async function unavailableBrands(scope: Parameters<typeof soonIds>[0], already: Set<string>): Promise<CatalogBrand[]> {
+  if (scope.mode === "all") return [];
+  const candidates = await prisma.brand.findMany({ where: { isActive: true, hiddenFromCatalog: false }, select: { id: true, name: true } });
+  const soon = new Set(soonIds(scope, candidates.map((b) => b.id)));
+  const rows = candidates.filter((b) => soon.has(b.id) && !already.has(b.id));
+  const withLogos = await brandsWithLogos(rows.map((b) => ({ id: b.id, name: b.name, count: 0 })));
+  return withLogos.map((b) => ({ ...b, unavailable: true }));
 }
 
 /**
@@ -348,11 +398,23 @@ export async function listCatalogCategoryTree(filters: CatalogFilters, ctx: Cata
     prisma.product.groupBy({ by: ["categoryId"], where: { AND: [where, { categoryId: { not: null } }] }, _count: { _all: true } }),
     prisma.category.findMany({ where: { tangoPath: { not: null } }, select: { id: true, name: true, parentId: true, tangoPath: true, slug: true } }),
   ]);
-  return buildCategoryCountTree(
+  const customerNodes = nodes.filter(isCustomerTreeNode);
+  const tree = buildCategoryCountTree(
     // Solo rubros de Tango: ni categorías viejas ni «Sin categorizar» (sus productos siguen en búsquedas y por marca).
-    nodes.filter(isCustomerTreeNode),
+    customerNodes,
     groups.map((g) => ({ categoryId: g.categoryId, count: g._count._all }))
   );
+  // Rubros «Próximamente» para esta cuenta: se ven en el árbol, atenuados y sin poder abrirlos.
+  const { scopes } = await loadPortalAccess(accessClientOf(ctx));
+  if (scopes.categories.mode === "all") return tree;
+  const shown = new Set(tree.map((n) => n.id));
+  const parentSoon = (id: string | null): boolean => !!id && restrictionFor(scopes.categories, id) === "soon";
+  const soonNodes = customerNodes
+    .filter((n) => !shown.has(n.id) && restrictionFor(scopes.categories, n.id) === "soon")
+    // Solo el rubro elegido (no cada subrubro): el primero de la rama que queda «Próximamente».
+    .filter((n) => !parentSoon(n.parentId) || shown.has(n.parentId!))
+    .map((n) => ({ id: n.id, name: n.name, parentId: n.parentId && shown.has(n.parentId) ? n.parentId : null, count: 0, unavailable: true }));
+  return soonNodes.length ? sortCategoryNodes([...tree, ...soonNodes]) : tree;
 }
 
 /**
@@ -366,12 +428,14 @@ export async function listQuickFilterCounts(filters: CatalogFilters, ctx: Catalo
     { ...filters, hasDiscount: false, favoritesOnly: false, labelIds: [], commercialTags: [], page: undefined },
     ctx
   );
-  if (!where) return { labels: [], tags: [], discount: ctx.publicMode ? null : 0, favorites: ctx.userId && !ctx.publicMode ? 0 : null };
+  const noPrices = await pricesHidden(ctx);
+  const favoritesOn = !!ctx.userId && !ctx.publicMode && (await loadPortalAccess(accessClientOf(ctx))).access.features.favorites;
+  if (!where) return { labels: [], tags: [], discount: noPrices ? null : 0, favorites: favoritesOn ? 0 : null };
   const [labelGroups, tagGroups, discount, favorites] = await Promise.all([
     prisma.productLabel.groupBy({ by: ["labelId"], where: { product: where }, _count: { _all: true } }),
     prisma.product.groupBy({ by: ["commercialTag"], where: { AND: [where, { commercialTag: { not: null } }] }, _count: { _all: true } }),
-    ctx.publicMode ? Promise.resolve(null) : prisma.product.count({ where: { AND: [where, { discountPercent: { gt: 0 } }] } }),
-    ctx.userId && !ctx.publicMode
+    noPrices ? Promise.resolve(null) : prisma.product.count({ where: { AND: [where, { discountPercent: { gt: 0 } }] } }),
+    favoritesOn && ctx.userId
       ? prisma.product.count({ where: { AND: [where, { wishlistItems: { some: { wishlist: { userId: ctx.userId } } } }] } })
       : Promise.resolve(null),
   ]);
@@ -473,13 +537,16 @@ async function mapProductsToCatalogItems(
     getGlobalMarginPercent(),
   ]);
   const favSet = new Set(wishlistItems.map((w) => w.productId));
-  const prices = ctx.publicMode && !options?.withPricing
+  // Sin «Ver precios» no se cotiza nada (ni para ordenar): no hay precio que se pueda filtrar.
+  const computed = (ctx.publicMode && !options?.withPricing) || (!ctx.publicMode && (await pricesHidden(ctx)))
     ? new Map<string, PriceBreakdown>()
     : await calculatePricesForProducts(
         products.map(toPricingInput),
         pricingClientOf(ctx),
         globalMargin
       );
+  // Marcas o rubros «Sin precios» de la empresa: esos productos salen sin precio (ni para ordenar).
+  const prices = ctx.publicMode ? computed : await withoutHiddenPrices(accessClientOf(ctx), products, computed);
 
   return products.map((p) => ({
     id: p.id,
@@ -633,6 +700,11 @@ export async function getCatalog(
 }> {
   const page = Math.max(1, filters.page ?? 1);
   const pageSize = Math.min(60, Math.max(12, filters.pageSize ?? 24));
+  // Empresa sin «Ver precios»: ni filtro ni orden por precio (dejarían adivinarlo).
+  if (!ctx.publicMode && (await pricesHidden(ctx))) {
+    const byPrice = filters.sort === "price_asc" || filters.sort === "price_desc";
+    filters = { ...filters, minPrice: undefined, maxPrice: undefined, hasDiscount: false, sort: byPrice ? "name_asc" : filters.sort };
+  }
 
   const where = await buildCatalogWhere(filters, ctx);
   if (!where) return { items: [], total: 0, page, pageSize };
@@ -801,7 +873,7 @@ export async function getCatalogSidebarMeta(
   });
 
   const globalMargin = await getGlobalMarginPercent();
-  const prices = ctx.publicMode
+  const allPrices = (await pricesHidden(ctx))
     ? new Map<string, PriceBreakdown>()
     : await calculatePricesForProducts(
     products.map((p) => ({
@@ -823,6 +895,8 @@ export async function getCatalogSidebarMeta(
     pricingClientOf(ctx),
     globalMargin
   );
+  // Sin los precios de marcas o rubros «Sin precios» (el rango de precios no los delata).
+  const prices = await withoutHiddenPrices(accessClientOf(ctx), products.map((p) => ({ id: p.id, brandId: p.brandId, categoryId: p.categoryId })), allPrices);
 
   const brandMap = new Map<string, { name: string; count: number }>();
   const categoryMap = new Map<string, { name: string; count: number }>();

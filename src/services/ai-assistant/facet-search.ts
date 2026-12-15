@@ -8,6 +8,7 @@
  */
 
 import { VISIBLE_BRAND_WHERE } from "@/lib/brand-visibility";
+import { scoped } from "./product-scope";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PRODUCT_SELECT, toCandidate, type ProductRow } from "./candidate";
@@ -129,7 +130,7 @@ export async function facetSearch(input: FacetSearchInput): Promise<FacetSearchR
 
   let filter: CanonicalFilter = { ...input.filter };
   const relaxed: string[] = [];
-  let where = buildWhere(filter);
+  let where = scoped(buildWhere(filter));
   let total = await prisma.product.count({ where });
 
   for (const step of RELAXATION) {
@@ -138,7 +139,7 @@ export async function facetSearch(input: FacetSearchInput): Promise<FacetSearchR
     if (!Array.isArray(current) || current.length === 0) continue;
     filter = { ...filter, [step.key]: [] };
     relaxed.push(step.label);
-    where = buildWhere(filter);
+    where = scoped(buildWhere(filter));
     total = await prisma.product.count({ where });
   }
 
@@ -213,7 +214,7 @@ async function rankSemantically(
   if (ids.length === 0) return null;
 
   const rows = (await prisma.product.findMany({
-    where: { id: { in: ids } },
+    where: scoped({ id: { in: ids } }),
     select: PRODUCT_SELECT,
   })) as ProductRow[];
   const byId = new Map(rows.map((row) => [row.id, row]));

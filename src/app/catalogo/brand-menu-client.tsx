@@ -138,17 +138,19 @@ function GroupBox({ box, ...cellProps }: { box: BrandMenuBox } & CellProps) {
 /** `linked`: está dentro de una caja-enlace de grupo; se dibuja sin enlace propio. */
 function MenuCell({ cell, size, boxed = false, linked = false, broken, onBroken }: { cell: BrandUiCell; size: Size; boxed?: boolean; linked?: boolean } & CellProps) {
   const shape = boxed ? "-m-px rounded-2xl border border-transparent" : "rounded-xl";
-  if (cell.type === "soon") {
+  // Por llegar (sin cargar) o «Próximamente» para esta cuenta: mismo dibujo, sin enlace.
+  if (cell.type === "soon" || cell.brand.unavailable) {
+    const name = cell.type === "soon" ? cell.name : cell.brand.name;
     return (
       <div
-        aria-label={`${cell.name} · Próximamente`}
+        aria-label={`${name} · Próximamente`}
         className={cn(
           "flex min-w-0 flex-1 cursor-default flex-col items-center justify-center gap-1.5 px-3",
           shape,
           boxed && "bg-[repeating-linear-gradient(135deg,transparent_0_7px,hsl(var(--muted)/0.55)_7px_8px)]"
         )}
       >
-        <BrandName name={cell.name} className={size === "md" ? "text-xs" : "text-base"} />
+        <BrandName name={name} className={size === "md" ? "text-xs" : "text-base"} />
         <SoonTag />
       </div>
     );

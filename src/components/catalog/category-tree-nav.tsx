@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Search, X } from "lucide-react";
+import { SoonTag } from "@/app/catalogo/brand-ui";
 import type { CategoryCountNode } from "@/lib/catalog-category-tree";
 import { categoryIconFor } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
@@ -196,6 +197,18 @@ export function CategoryTreeNav({ nodes, activeId, basePath, baseQuery, variant 
                 ) : (
                   <span className="w-6 shrink-0" aria-hidden="true" />
                 )}
+                {node.unavailable ? (
+                  // «Próximamente» para esta cuenta: se ve en el árbol, sin poder abrirlo.
+                  <span
+                    aria-disabled="true"
+                    title={`${node.name} · Próximamente`}
+                    className="flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-md py-1.5 pr-2 text-[13px] leading-snug text-muted-foreground/70"
+                  >
+                    {Icon ? <Icon aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" /> : null}
+                    <span className="min-w-0 flex-1 break-words">{node.name}</span>
+                    <SoonTag className="shrink-0" />
+                  </span>
+                ) : (
                 <Link
                   href={hrefFor(basePath, baseQuery, node.id)}
                   data-tree-row=""
@@ -215,6 +228,7 @@ export function CategoryTreeNav({ nodes, activeId, basePath, baseQuery, variant 
                     {node.count.toLocaleString("es-AR")}
                   </span>
                 </Link>
+                )}
               </div>
               {open ? renderLevel(node.id, depth + 1) : null}
             </li>

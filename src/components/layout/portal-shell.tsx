@@ -16,6 +16,8 @@ import { OnboardingHost } from "@/components/onboarding/onboarding-host";
 import { PortalOnboardingButton } from "@/components/onboarding/portal-onboarding-button";
 import { getSessionOnboardingState } from "@/server/onboarding-state";
 import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
+import { canUseFeature } from "@/lib/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 
 const navItems = [
   { href: "/portal", label: "Inicio", icon: LayoutDashboard },
@@ -36,6 +38,10 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
   const session = { user: sessionUser };
   const viewing = await getImpersonation();
   const browserOwner = await getSessionBrowserOwner();
+  // «Qué puede ver y usar» de su empresa: sin favoritos ni comparar, no aparecen en el menú ni la bandeja.
+  const { access: portalAccess } = await getViewerPortalAccess();
+  const showFavorites = canUseFeature(portalAccess, "favorites");
+  const showCompare = canUseFeature(portalAccess, "compare");
   const [appName, draftSummary, onboardingState] = await Promise.all([
     getSetting("app.name", "Soundtec"),
     // Pedidos apagados (src/lib/customer-orders.ts): sin borrador ni flotante.
@@ -67,7 +73,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="hidden gap-1 md:flex" data-tour="portal-nav">
-            {navItems.map((item) => (
+            {navItems.filter((item) => showFavorites || item.href !== "/portal/wishlist").map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -133,8 +139,8 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
       </footer>
 
       {CUSTOMER_ORDERS_ENABLED ? <DraftMiniCart draft={draftSummary} /> : null}
-      <CompareTray basePath="/portal" />
-      <PortalBottomNav />
+      {showCompare ? <CompareTray basePath="/portal" /> : null}
+      <PortalBottomNav showFavorites={showFavorites} />
       <PortalToaster />
       {viewing ? null : <OnboardingHost surface="portal" initialState={onboardingState} />}
     </div>

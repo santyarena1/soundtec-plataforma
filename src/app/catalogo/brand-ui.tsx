@@ -15,6 +15,8 @@ export type BrandUiItem = {
   inquiry?: boolean;
   /** Nombre escrito al lado del logo, con rótulo opcional debajo ("" = solo el nombre; ej. Crestron Home). */
   caption?: string;
+  /** «Próximamente» para esta cuenta («Qué puede ver y usar»): se dibuja como las marcas por llegar, sin enlace. */
+  unavailable?: boolean;
 };
 export type BrandUiCell = { type: "brand"; brand: BrandUiItem } | { type: "soon"; name: string };
 

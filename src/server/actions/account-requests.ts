@@ -19,7 +19,12 @@ import { accountApprovedMail, accountRejectedMail, accountRequestNotice, account
 import { getTransactionalSettings } from "@/lib/mail/transactional/settings";
 import { notifyTeam, sendRendered } from "@/server/mail/transactional";
 import { requireStaff } from "@/lib/auth-helpers";
-import { replaceClientDiscounts } from "@/server/clients/conditions";
+import { clientDiscountSchema, discountTargetNames, replaceClientDiscounts, type ClientDiscountInput } from "@/server/clients/conditions";
+import { FULL_PORTAL_ACCESS, validatePortalAccess, type PortalAccess } from "@/lib/portal-access";
+import { savePortalAccess, loadClientPortalAccessSummary } from "@/server/portal-access-admin";
+import { validateRubroIds } from "@/server/categories/rubros";
+import { isPanelRole } from "@/lib/permissions";
+import { canAccessClient } from "@/server/clients/access";
 
 export type FieldErrors = Partial<Record<string, string>>;
 export type SubmitResult = { ok: true } | { ok: false; error: string; fieldErrors?: FieldErrors };
@@ -82,7 +87,7 @@ async function confirmToApplicant(data: NotifyData): Promise<void> {
 }
 
 export type ApproveResult =
-  | { ok: true; activationUrl: string; mailSent: boolean; linkedExistingClient: boolean; clientName: string }
+  | { ok: true; activationUrl: string; mailSent: boolean; linkedExistingClient: boolean; clientName: string; clientId: string; accessSummary: string }
   | { ok: false; error: string };
 
 export type LinkResult = { ok: true; activationUrl: string; mailSent?: boolean } | { ok: false; error: string };
@@ -102,15 +107,19 @@ async function createAccountFor(
   reviewerId: string,
   tokenHash: string,
   passwordHash: string,
-  options: ApproveOptions
-): Promise<{ clientName: string; linkedExistingClient: boolean }> {
+  options: ResolvedApproveOptions
+): Promise<{ clientName: string; linkedExistingClient: boolean; clientId: string }> {
   const marked = await tx.accountRequest.updateMany({
     where: { id: req.id, status: "PENDING" },
     data: { status: "APPROVED", reviewedById: reviewerId, reviewedAt: new Date() },
   });
   if (marked.count === 0) throw new AlreadyReviewedError();
 
-  const existing = await tx.client.findFirst({ where: { taxId: { in: cuitVariants(req.cuit) } }, select: { id: true, companyName: true } });
+  // Empresa elegida por el admin, o la que ya tiene ese CUIT.
+  const existing = options.linkClientId
+    ? await tx.client.findUnique({ where: { id: options.linkClientId }, select: { id: true, companyName: true } })
+    : await tx.client.findFirst({ where: { taxId: { in: cuitVariants(req.cuit) } }, select: { id: true, companyName: true } });
+  if (options.linkClientId && !existing) throw new ApproveInputError("La empresa elegida ya no existe. Recargá la página.");
   const [city, ...rest] = (req.location ?? "").split(",").map((s) => s.trim());
   const client =
     existing ??
@@ -127,17 +136,17 @@ async function createAccountFor(
         segment: req.activity === "Otra" ? req.activityOther : req.activity,
         source: req.origin === "staff" ? "Alta pedida por el equipo" : "Solicitud web",
         notes: [req.comment, req.staffNote ? `Nota del vendedor: ${req.staffNote}` : null].filter(Boolean).join("\n\n") || null,
-        // El vendedor que pidió el alta queda como responsable del cliente.
-        ownerId: req.requestedById ?? null,
+        // Responsable: el que eligió el admin o, si no, el vendedor que pidió el alta.
+        ownerId: options.ownerId ?? req.requestedById ?? null,
+        paymentTerms: options.paymentTerms,
         lastActivityAt: new Date(),
       },
       select: { id: true, companyName: true },
     }));
-  if (options.discountPercent && options.discountPercent > 0 && !existing) {
-    await replaceClientDiscounts(tx, client.id, client.companyName, [{ target: "ALL", targetId: null, percent: options.discountPercent }], {
-      brands: new Map(),
-      categories: new Map(),
-    });
+  // Empresa nueva: descuentos y «qué puede ver y usar» elegidos al aprobar. Una existente conserva los suyos.
+  if (!existing) {
+    if (options.discounts.length) await replaceClientDiscounts(tx, client.id, client.companyName, options.discounts, options.discountNames);
+    await savePortalAccess(tx, { clientId: client.id, access: options.portalAccess, actorId: reviewerId, reason: "Alta aprobada: qué puede ver y usar en el portal" });
   }
   await tx.clientContact.create({
     data: { clientId: client.id, name: req.fullName, email: req.email, phone: req.phone, isPrimary: !existing },
@@ -152,7 +161,7 @@ async function createAccountFor(
     data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + ACTIVATION_TTL_MS) },
   });
   await tx.accountRequest.update({ where: { id: req.id }, data: { createdClientId: client.id, createdUserId: user.id } });
-  return { clientName: client.companyName, linkedExistingClient: !!existing };
+  return { clientName: client.companyName, linkedExistingClient: !!existing, clientId: client.id };
 }
 
 /** Manda el mail de activación. Nunca tira: si falla, el admin usa el link. */
@@ -168,6 +177,7 @@ async function sendActivationMail(to: string, name: string, company: string, act
 
 function friendlyApproveError(error: unknown): string {
   if (error instanceof AlreadyReviewedError) return ALREADY_REVIEWED;
+  if (error instanceof ApproveInputError) return error.message;
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     const target = String((error.meta as { target?: unknown } | undefined)?.target ?? "");
     if (target.includes("email")) return "Ya existe un usuario con ese mail";
@@ -176,13 +186,82 @@ function friendlyApproveError(error: unknown): string {
   return "No se pudo aprobar la solicitud. Probá de nuevo.";
 }
 
-export type ApproveOptions = { discountPercent?: number | null };
+/** Un dato del paso «Aprobar» que no sirve (empresa borrada, vendedor inexistente…). */
+class ApproveInputError extends Error {}
+
+/**
+ * Lo que se configura al aprobar. Todo opcional: sin nada, se crea la empresa
+ * (o se vincula por CUIT) sin restricciones ni descuentos, como siempre.
+ */
+export type ApproveOptions = {
+  /** Atajo viejo: descuento general en %. */
+  discountPercent?: number | null;
+  /** Vincular a esta empresa en vez de crear una (o buscar por CUIT). */
+  linkClientId?: string | null;
+  discounts?: Array<{ target: "ALL" | "BRAND" | "CATEGORY"; targetId?: string | null; percent: number }>;
+  paymentTerms?: string | null;
+  ownerId?: string | null;
+  /** «Qué puede ver y usar» (ver lib/portal-access). Sin dato = sin restricciones. */
+  portalAccess?: unknown;
+};
+
+type ResolvedApproveOptions = {
+  linkClientId: string | null;
+  discounts: ClientDiscountInput[];
+  discountNames: { brands: Map<string, string>; categories: Map<string, string> };
+  paymentTerms: string | null;
+  ownerId: string | null;
+  portalAccess: PortalAccess;
+};
+
+/** Valida lo que llega del paso «Aprobar». Error legible para el admin. */
+async function resolveApproveOptions(options: ApproveOptions): Promise<ResolvedApproveOptions | { error: string }> {
+  const legacy =
+    options.discountPercent != null && Number.isFinite(options.discountPercent) && options.discountPercent > 0
+      ? [{ target: "ALL" as const, targetId: null, percent: Math.min(90, options.discountPercent) }]
+      : [];
+  const rawDiscounts = options.discounts ?? legacy;
+  const discounts: ClientDiscountInput[] = [];
+  for (const raw of rawDiscounts.slice(0, 30)) {
+    const parsed = clientDiscountSchema.safeParse({ ...raw, targetId: raw.targetId ?? null });
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisá los descuentos." };
+    if (parsed.data.target !== "ALL" && !parsed.data.targetId) return { error: "Elegí la marca o el rubro de cada descuento." };
+    discounts.push(parsed.data);
+  }
+  const rubros = await validateRubroIds(prisma, discounts.filter((d) => d.target === "CATEGORY" && d.targetId).map((d) => d.targetId!));
+  if (!rubros.ok) return { error: rubros.error };
+  let portalAccess: PortalAccess = FULL_PORTAL_ACCESS;
+  if (options.portalAccess != null) {
+    const access = validatePortalAccess(options.portalAccess);
+    if (!access.ok) return { error: access.error };
+    portalAccess = access.access;
+  }
+  const ownerId = options.ownerId?.trim() || null;
+  if (ownerId) {
+    const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { role: true, isActive: true } });
+    if (!owner || !owner.isActive || !isPanelRole(owner.role)) return { error: "El vendedor elegido no está activo." };
+  }
+  return {
+    linkClientId: options.linkClientId?.trim() || null,
+    discounts,
+    discountNames: await discountTargetNames(discounts),
+    paymentTerms: options.paymentTerms?.trim().slice(0, 200) || null,
+    ownerId,
+    portalAccess,
+  };
+}
 
 /** Aprobar: crea Client (o vincula el existente por CUIT) + contacto + User + token de activación. */
 export async function approveAccountRequest(id: string, options: ApproveOptions = {}): Promise<ApproveResult> {
-  const { user: reviewer } = await requireStaff("account_requests.review");
-  const discount = options.discountPercent != null && Number.isFinite(options.discountPercent) ? Math.min(90, Math.max(0, options.discountPercent)) : null;
-  let result: { clientName: string; linkedExistingClient: boolean };
+  const staff = await requireStaff("account_requests.review");
+  const { user: reviewer } = staff;
+  const resolved = await resolveApproveOptions(options);
+  if ("error" in resolved) return { ok: false, error: resolved.error };
+  // Sumarlo a una empresa existente: solo a una que quien aprueba puede ver (los vendedores, las suyas).
+  if (resolved.linkClientId && !(await canAccessClient(staff, resolved.linkClientId))) {
+    return { ok: false, error: "Esa empresa está a cargo de otra persona." };
+  }
+  let result: { clientName: string; linkedExistingClient: boolean; clientId: string };
   let req: AccountRequest | null = null;
   let token: string;
   try {
@@ -194,7 +273,8 @@ export async function approveAccountRequest(id: string, options: ApproveOptions 
     token = activation.token;
     const unusablePassword = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     const current = req;
-    result = await prisma.$transaction((tx) => createAccountFor(tx, current, reviewer.id, activation.tokenHash, unusablePassword, { discountPercent: discount }));
+    // Con restricciones y descuentos son más escrituras: margen de tiempo para la base remota.
+    result = await prisma.$transaction((tx) => createAccountFor(tx, current, reviewer.id, activation.tokenHash, unusablePassword, resolved), { timeout: 20_000, maxWait: 10_000 });
   } catch (error) {
     return { ok: false, error: friendlyApproveError(error) };
   }
@@ -203,7 +283,8 @@ export async function approveAccountRequest(id: string, options: ApproveOptions 
   const mailSent = await sendActivationMail(req.email, req.fullName, result.clientName, activationUrl);
   revalidatePath("/admin/account-requests");
   revalidatePath("/admin/clients");
-  return { ok: true, activationUrl, mailSent, ...result };
+  const { summary: accessSummary } = await loadClientPortalAccessSummary(result.clientId).catch(() => ({ summary: "" }));
+  return { ok: true, activationUrl, mailSent, ...result, accessSummary };
 }
 
 /**

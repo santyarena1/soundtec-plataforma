@@ -13,11 +13,21 @@ import { formatUsd } from "@/lib/utils";
 import { removeWishlistItem } from "@/server/actions/wishlist";
 import { createRequestDraft } from "@/server/actions/requests";
 import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
+import { canUseFeature } from "@/lib/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
+import { portalPriceHiddenPredicate, portalProductPredicate } from "@/server/portal-access";
+import { FeatureUnavailable } from "@/components/portal/feature-unavailable";
 
 export default async function ListDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  const list = await prisma.wishlist.findFirst({
+  const viewer = await getViewerPortalAccess();
+  if (!canUseFeature(viewer.access, "favorites")) return <FeatureUnavailable title="Mis listas" />;
+  const allowed = await portalProductPredicate(viewer.clientId);
+  // Función «Ver precios» apagada o marca/rubro «Sin precios»: ese producto sale «a consultar».
+  const priceHidden = await portalPriceHiddenPredicate(viewer.clientId);
+  const featurePrices = canUseFeature(viewer.access, "prices");
+  const saved = await prisma.wishlist.findFirst({
     where: { id, userId: user.id },
     include: {
       items: {
@@ -25,11 +35,13 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
       },
     },
   });
-  if (!list) notFound();
+  if (!saved) notFound();
+  // Lo guardado antes de una restricción (o dado de baja) no se muestra.
+  const list = { ...saved, items: saved.items.filter((i) => i.product.isActive && allowed(i.product)) };
 
   const commercialClientId = await resolveCommercialClientId(user.id);
   const globalMargin = await getGlobalMarginPercent();
-  const prices = await calculatePricesForProducts(
+  const prices = !featurePrices ? new Map<string, { finalPriceUsd: number }>() : await calculatePricesForProducts(
     list.items.map((i) => ({
       productId: i.product.id,
       baseCostUsd: Number(i.product.baseCostUsd),
@@ -50,6 +62,8 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
     globalMargin
   );
 
+  // Con algún producto «a consultar» no se muestra un subtotal que no cierra.
+  const showPrices = featurePrices && !list.items.some((i) => priceHidden(i.product));
   const subtotal = list.items.reduce(
     (acc, i) => acc + (prices.get(i.product.id)?.finalPriceUsd ?? 0) * i.quantity,
     0
@@ -59,7 +73,7 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
     <div className="space-y-6">
       <PageHeader
         title={list.name}
-        description={`${list.items.length} producto(s) · Subtotal estimado ${formatUsd(subtotal)}`}
+        description={showPrices ? `${list.items.length} producto(s) · Subtotal estimado ${formatUsd(subtotal)}` : `${list.items.length} producto(s)`}
         actions={
           <>
             <ButtonLink href="/portal/lists" variant="outline" size="sm">
@@ -93,6 +107,7 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
           <TBody>
             {list.items.map((item) => {
               const price = prices.get(item.product.id)?.finalPriceUsd ?? 0;
+              const itemPrice = featurePrices && !priceHidden(item.product);
               return (
                 <TR key={item.id}>
                   <TD>
@@ -102,8 +117,8 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
                   </TD>
                   <TD>{item.product.brand?.name || "—"}</TD>
                   <TD>{item.quantity}</TD>
-                  <TD className="text-right">{formatUsd(price)}</TD>
-                  <TD className="text-right">{formatUsd(price * item.quantity)}</TD>
+                  <TD className="text-right">{itemPrice ? formatUsd(price) : "A consultar"}</TD>
+                  <TD className="text-right">{itemPrice ? formatUsd(price * item.quantity) : "—"}</TD>
                   <TD className="text-right">
                     <form action={removeWishlistItem}>
                       <input type="hidden" name="itemId" value={item.id} />

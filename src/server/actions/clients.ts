@@ -9,10 +9,9 @@ import { permissionsHave } from "@/lib/permissions";
 import { cuitVariants, formatCuit, isValidCuit } from "@/lib/expo/cuit";
 import { logClientActivity } from "@/server/crm/activity";
 import { canAccessClient, seesAllClients, staffForClient } from "@/server/clients/access";
-import { clientDiscountSchema, replaceClientDiscounts, type ClientDiscountInput } from "@/server/clients/conditions";
+import { clientDiscountSchema, discountTargetNames as taxonomyNames, replaceClientDiscounts, type ClientDiscountInput } from "@/server/clients/conditions";
 import { issueAccess, parseAccessMode, unusablePasswordHash, type AccessMode, type AccessResult } from "@/server/user-access";
 import { validateRubroIds } from "@/server/categories/rubros";
-import { tangoPathLabel } from "@/lib/tango-tree";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string; access?: AccessResult };
 export type CreatedAccess = { name: string; email: string; access: AccessResult };
@@ -88,18 +87,6 @@ async function duplicateByCuit(taxId: string | null, exceptId?: string): Promise
   });
 }
 
-async function taxonomyNames(discounts: ClientDiscountInput[]) {
-  const brandIds = discounts.filter((d) => d.target === "BRAND" && d.targetId).map((d) => d.targetId!);
-  const categoryIds = discounts.filter((d) => d.target === "CATEGORY" && d.targetId).map((d) => d.targetId!);
-  const [brands, categories] = await Promise.all([
-    brandIds.length ? prisma.brand.findMany({ where: { id: { in: brandIds } }, select: { id: true, name: true } }) : [],
-    categoryIds.length ? prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true, tangoPath: true } }) : [],
-  ]);
-  return {
-    brands: new Map(brands.map((b) => [b.id, b.name])),
-    categories: new Map(categories.map((c) => [c.id, c.tangoPath ? tangoPathLabel(c.tangoPath) : c.name])),
-  };
-}
 
 function companyData(c: z.output<typeof companySchema>, taxId: string | null) {
   return {

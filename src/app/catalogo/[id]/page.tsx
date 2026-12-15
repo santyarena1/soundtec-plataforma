@@ -25,6 +25,9 @@ import { MoreFromSeries } from "@/components/catalog/more-from-series";
 import { getMoreFromSeries } from "@/lib/catalog";
 import { ProductKeyFeatures } from "@/components/catalog/product-key-features";
 import { AdminQuickEdit } from "@/components/admin-quick-edit/admin-quick-edit";
+import { canUseFeature } from "@/lib/portal-access";
+import { portalProductPredicate } from "@/server/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +78,8 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
                 shortDescription: true,
                 isActive: true,
                 kind: true,
+                brandId: true,
+                categoryId: true,
                 brand: { select: { name: true } },
                 images: productCoverImageInclude,
               },
@@ -91,6 +96,12 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   if (product.categoryId && (await customerHiddenCategoryIds()).includes(product.categoryId)) notFound();
   // En modo catálogo (vendedor mostrándolo) se ve como un visitante: sin atajos al portal.
   const isLogged = !!session?.user && !isCatalogModeOn();
+  // Usuario del portal con sesión: un producto fuera de lo que su cuenta ve no tiene ficha (tampoco por URL).
+  const viewer = isLogged ? await getViewerPortalAccess() : null;
+  const accessClientId = viewer?.isPortalClient ? viewer.clientId : null;
+  const allowed = await portalProductPredicate(accessClientId);
+  if (!allowed(product)) notFound();
+  const canDownload = !viewer || canUseFeature(viewer.access, "downloads");
   const viewerRole = (session?.user as { role?: string } | undefined)?.role;
   // Las visitas del equipo interno no cuentan para "Más relevantes".
   if (viewerRole !== "ADMIN" && viewerRole !== "SUPER_ADMIN") {
@@ -101,13 +112,13 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
     productCategoryCrumbs(product.categoryId, { customer: true }),
     getMoreFromSeries(
       { id: product.id, lineId: product.lineId, brandId: product.brandId },
-      { commercialClientId: null, userId: null, isAdmin: false, publicMode: true }
+      { commercialClientId: null, userId: null, isAdmin: false, publicMode: true, accessClientId }
     ),
   ]);
 
   const sections = RELATION_SECTIONS.map((section) => ({
     ...section,
-    items: product.accessories.filter((r) => r.kind === section.kind && r.accessoryProduct.isActive),
+    items: product.accessories.filter((r) => r.kind === section.kind && r.accessoryProduct.isActive && allowed(r.accessoryProduct)),
   })).filter((section) => section.items.length > 0);
 
   return (
@@ -196,7 +207,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
 
       <ProductRichInfo
         specifications={product.specifications ?? null}
-        documents={product.documents ?? null}
+        documents={canDownload ? product.documents ?? null : null}
         badges={product.badges ?? null}
         videoUrl={product.videoUrl ?? null}
         htmlContent={product.htmlContent ?? null}

@@ -48,6 +48,8 @@ import { BackToCatalogLink } from "@/components/catalog/catalog-memory";
 import { MoreFromSeries } from "@/components/catalog/more-from-series";
 import { getMoreFromSeries } from "@/lib/catalog";
 import { AdminQuickEdit } from "@/components/admin-quick-edit/admin-quick-edit";
+import { canUseFeature, productPriceHidden } from "@/lib/portal-access";
+import { loadPortalAccess, withoutHiddenPrices } from "@/server/portal-access";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -157,7 +159,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const canEditPrices = isAdmin && permissionsHave(viewerPermissions!, "margins.manage");
   // Estrella (sale primero en su marca): quien edita productos.
   const canFeature = !!viewerPermissions && permissionsHave(viewerPermissions, "products.edit");
-  const pricing = await calculateCustomerPrice({
+  // «Qué puede ver y usar» de la empresa (el equipo no tiene restricciones).
+  const portalClientId = isAdminViewer ? null : commercialClientId;
+  const { access: portalAccess, scopes: portalScopes } = await loadPortalAccess(portalClientId);
+  // Sin «Ver precios» o con su marca/rubro «Sin precios»: el precio no sale del servidor.
+  const showPrices = !productPriceHidden(portalAccess, portalScopes, product);
+  const canFavorite = canUseFeature(portalAccess, "favorites");
+  const canCompare = canUseFeature(portalAccess, "compare");
+  const canDownload = canUseFeature(portalAccess, "downloads");
+  const rawPricing = await calculateCustomerPrice({
     product: {
       productId: product.id,
       baseCostUsd: Number(product.baseCostUsd),
@@ -177,6 +187,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     clientId: priceClientId,
     defaultGlobalMarginPercent: globalMargin,
   });
+
+  // Sin «Ver precios»: ni el precio ni el descuento salen del servidor; se ve «Consultá precio».
+  const pricing = showPrices ? rawPricing : { ...rawPricing, finalPriceUsd: 0, priceBeforeDiscountUsd: 0, discountPercent: 0 };
 
   // Cartel comercial (descuento, A pedido…) y etiquetas del panel, junto al título.
   const commercialTag = commercialTagFor({
@@ -236,8 +249,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   // Precios calculados UNA vez para todas las relaciones visibles
   const allRelationProducts = visibleRelations.map((r) => r.accessoryProduct);
   const relationPrices =
-    allRelationProducts.length > 0 && (commercialClientId || isAdminViewer)
-      ? await calculatePricesForProducts(
+    canUseFeature(portalAccess, "prices") && allRelationProducts.length > 0 && (commercialClientId || isAdminViewer)
+      ? await withoutHiddenPrices(portalClientId, allRelationProducts, await calculatePricesForProducts(
           allRelationProducts.map((p) => ({
             productId: p.id,
             baseCostUsd: Number(p.baseCostUsd),
@@ -255,7 +268,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           })),
           priceClientId,
           globalMargin
-        )
+        ))
       : new Map();
 
   function relationToItem(r: (typeof visibleRelations)[number]) {
@@ -418,8 +431,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               ) : null}
 
               <div className="pt-2 flex flex-wrap items-center gap-2">
-                <FavoriteButton productId={product.id} isFavorite={!!favItem} label />
-                <CompareToggle variant="button" product={{ id: product.id, name: productTitle(product), brand: product.brand?.name ?? null, image: product.images[0]?.url ?? null }} />
+                {canFavorite ? <FavoriteButton productId={product.id} isFavorite={!!favItem} label /> : null}
+                {canCompare ? <CompareToggle variant="button" product={{ id: product.id, name: productTitle(product), brand: product.brand?.name ?? null, image: product.images[0]?.url ?? null }} /> : null}
                 {product.isCustomizable && product.options.length > 0 ? (
                   <a href="#configurador" className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium hover:bg-secondary">
                     Configurar producto
@@ -461,7 +474,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               name: o.name,
               type: o.type,
               values: o.values,
-              priceDeltaUsd: o.priceDeltaUsd != null ? Number(o.priceDeltaUsd) : null,
+              priceDeltaUsd: showPrices && o.priceDeltaUsd != null ? Number(o.priceDeltaUsd) : null,
               isRequired: o.isRequired,
             }))}
             draftRequestId={activeDraft?.id ?? ""}
@@ -513,7 +526,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       <ProductRichInfo
         /* eslint-disable @typescript-eslint/no-explicit-any */
         specifications={(product as any).specifications ?? null}
-        documents={(product as any).documents ?? null}
+        documents={canDownload ? (product as any).documents ?? null : null}
         badges={(product as any).badges ?? null}
         videoUrl={(product as any).videoUrl ?? null}
         htmlContent={(product as any).htmlContent ?? null}

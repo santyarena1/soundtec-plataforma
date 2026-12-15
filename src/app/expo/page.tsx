@@ -3,6 +3,10 @@ import { ExpoExperience } from "@/components/expo/expo-experience";
 import type { ChatProduct } from "@/components/expo/types";
 import { ogMeta, siteCardUrl } from "@/lib/og/meta";
 import { suggestedQuestionsFor } from "@/server/assistant/suggestions";
+import type { Prisma } from "@prisma/client";
+import { canUseFeature } from "@/lib/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
+import { FeatureUnavailable } from "@/components/portal/feature-unavailable";
 
 export const metadata = {
   title: "Soundtec en la expo",
@@ -15,13 +19,15 @@ export const dynamic = "force-dynamic";
  * `/expo?product=<id|slug>` es el destino de los QR de producto: arranca la
  * conversación con ese producto como contexto.
  */
-async function resolveInitialProduct(raw: string | undefined): Promise<ChatProduct | null> {
+async function resolveInitialProduct(raw: string | undefined, scope: Prisma.ProductWhereInput = {}): Promise<ChatProduct | null> {
   const value = (raw ?? "").trim();
   if (!value || value.length > 120) return null;
   try {
     const product = await prisma.product.findFirst({
       where: {
         isActive: true,
+        // Usuario del portal con marcas o rubros restringidos: solo lo que su cuenta ve.
+        AND: [scope],
         OR: [
           { id: value },
           { urlSlug: value },
@@ -62,7 +68,16 @@ export default async function ExpoPage({
   const params = await searchParams;
   const raw = Array.isArray(params.product) ? params.product[0] : params.product;
   const from = Array.isArray(params.from) ? params.from[0] : params.from;
-  const initialProduct = await resolveInitialProduct(raw);
+  // «Qué puede ver y usar» del usuario del portal (visitantes y equipo: sin cambios).
+  const viewer = await getViewerPortalAccess();
+  if (!canUseFeature(viewer.access, "assistant")) {
+    return (
+      <div className="container-page py-10">
+        <FeatureUnavailable title="Soundtec AI" />
+      </div>
+    );
+  }
+  const initialProduct = await resolveInitialProduct(raw, viewer.productWhere);
   // Preguntas sugeridas según de dónde llega: portal, catálogo público o la Expo (QR).
   const suggestions = await suggestedQuestionsFor(from === "portal" ? "portal" : from === "catalogo" ? "catalogo" : "expo");
 

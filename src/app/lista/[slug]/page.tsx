@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { parseShareListFilters, resolveShareablePriceListProducts } from "@/lib/shareable-price-list";
+import { clientCanUse } from "@/server/portal-access";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ShareListTable } from "./share-list-table";
@@ -44,16 +45,18 @@ export default async function PublicShareListPage({ params, searchParams }: { pa
       ipHash: forwarded ? createHash("sha256").update(forwarded).digest("hex") : null } })]).catch(() => {});
 
   const filters = parseShareListFilters(list.filters);
+  // Lista para una empresa sin «Ver precios» (lib/portal-access): sale sin precios aunque la lista los tenga.
+  const hidePrices = list.hidePrices || (list.clientId ? !(await clientCanUse(list.clientId, "prices")) : false);
   const page = Math.max(1, Number((await searchParams).page) || 1); const pageSize = 200;
   const total = await import("@/lib/shareable-price-list").then((m) => m.countShareablePriceListProducts(filters, list.clientId));
   const items = await resolveShareablePriceListProducts({
     filters,
     clientId: list.clientId,
-    limit: pageSize, offset: (page - 1) * pageSize, includePrices: !list.hidePrices,
+    limit: pageSize, offset: (page - 1) * pageSize, includePrices: !hidePrices,
   });
   // Solo lo que la lista muestra cruza al navegador: nada de costo, margen, regla ni stock oculto.
   const showStock = list.showStock && SHOW_STOCK_TO_CUSTOMERS;
-  const publicItems = toPublicShareListItems(items, { showSku: list.showSku, showStock, hidePrices: list.hidePrices });
+  const publicItems = toPublicShareListItems(items, { showSku: list.showSku, showStock, hidePrices });
   const [session, setting] = await Promise.all([getViewerSession(), prisma.adminSetting.findUnique({ where: { key: "share_lists.contact_email" }, select: { value: true } })]);
   const email = setting?.value?.trim() || "contacto@soundtec.com.ar";
   const mailto = `mailto:${email}?subject=${encodeURIComponent("Cotización · " + list.name)}`;
@@ -84,7 +87,7 @@ export default async function PublicShareListPage({ params, searchParams }: { pa
             items={publicItems}
             showSku={list.showSku}
             showStock={showStock}
-            hidePrices={list.hidePrices}
+            hidePrices={hidePrices}
           />
         )}
 

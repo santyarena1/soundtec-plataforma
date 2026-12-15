@@ -9,6 +9,8 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { autoPriority } from "@/lib/pricing-scope";
+import { prisma } from "@/lib/prisma";
+import { tangoPathLabel } from "@/lib/tango-tree";
 
 export const clientDiscountSchema = z.object({
   /** ALL = sobre todo el catálogo. */
@@ -59,4 +61,18 @@ export async function replaceClientDiscounts(
     ];
   });
   if (rows.length) await tx.discountRule.createMany({ data: rows });
+}
+
+/** Nombres de las marcas y rubros de los descuentos (para el nombre de cada regla). */
+export async function discountTargetNames(discounts: ClientDiscountInput[]): Promise<{ brands: Map<string, string>; categories: Map<string, string> }> {
+  const brandIds = discounts.filter((d) => d.target === "BRAND" && d.targetId).map((d) => d.targetId!);
+  const categoryIds = discounts.filter((d) => d.target === "CATEGORY" && d.targetId).map((d) => d.targetId!);
+  const [brands, categories] = await Promise.all([
+    brandIds.length ? prisma.brand.findMany({ where: { id: { in: brandIds } }, select: { id: true, name: true } }) : [],
+    categoryIds.length ? prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true, tangoPath: true } }) : [],
+  ]);
+  return {
+    brands: new Map(brands.map((b) => [b.id, b.name])),
+    categories: new Map(categories.map((c) => [c.id, c.tangoPath ? tangoPathLabel(c.tangoPath) : c.name])),
+  };
 }

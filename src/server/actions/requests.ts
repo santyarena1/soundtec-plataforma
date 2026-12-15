@@ -17,6 +17,7 @@ import { CUSTOMER_ORDERS_DISABLED_MESSAGE, CUSTOMER_ORDERS_ENABLED } from "@/lib
 import { orderNotice } from "@/lib/mail/transactional/messages";
 import { notifyTeam } from "@/server/mail/transactional";
 import { requestAccessWhere } from "@/server/requests/access";
+import { clientCanUse } from "@/server/portal-access";
 
 function revalidateDraftPaths(requestId: string) {
   revalidatePath("/portal/requests");
@@ -25,9 +26,18 @@ function revalidateDraftPaths(requestId: string) {
   revalidatePath("/portal/cart");
 }
 
-/** Pedidos del portal apagados (ver src/lib/customer-orders.ts): las acciones del cliente se rechazan. */
-function assertCustomerOrdersEnabled(): void {
-  if (!CUSTOMER_ORDERS_ENABLED) throw new Error(CUSTOMER_ORDERS_DISABLED_MESSAGE);
+/**
+ * Pedidos del portal apagados (ver src/lib/customer-orders.ts) o la empresa sin
+ * «Hacer pedidos» (lib/portal-access): las acciones del cliente se rechazan.
+ */
+async function customerOrdersOpen(user: { id: string; role: string }): Promise<boolean> {
+  if (!CUSTOMER_ORDERS_ENABLED) return false;
+  if (user.role !== "CLIENT") return true;
+  return clientCanUse(await resolveCommercialClientId(user.id), "orders");
+}
+
+async function assertCustomerOrdersEnabled(user: { id: string; role: string }): Promise<void> {
+  if (!(await customerOrdersOpen(user))) throw new Error(CUSTOMER_ORDERS_DISABLED_MESSAGE);
 }
 
 const ORDERS_OFF = { ok: false as const, error: CUSTOMER_ORDERS_DISABLED_MESSAGE };
@@ -56,7 +66,7 @@ const createSchema = z.object({
 
 export async function createRequestDraft(formData: FormData): Promise<void> {
   const user = await requireUser();
-  assertCustomerOrdersEnabled();
+  await assertCustomerOrdersEnabled(user);
   const parsed = createSchema.safeParse({
     type: formData.get("type") || "QUOTE",
     projectDescription: formData.get("projectDescription") || null,
@@ -167,7 +177,7 @@ type RequestItemResult = {
 /** Crear pedido nuevo con un producto (desde ficha / formulario cliente). */
 export async function createRequestWithProduct(formData: FormData): Promise<RequestItemResult> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return ORDERS_OFF;
+  if (!(await customerOrdersOpen(user))) return ORDERS_OFF;
   const parsed = createSchema.safeParse({
     type: formData.get("type") || "QUOTE",
     projectDescription: formData.get("projectDescription") || null,
@@ -248,7 +258,7 @@ export async function addRequestItem(formData: FormData): Promise<{
   compatiblePrimaries?: { id: string; name: string }[];
 }> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return ORDERS_OFF;
+  if (!(await customerOrdersOpen(user))) return ORDERS_OFF;
   const parsed = addItemSchema.safeParse({
     requestId: formData.get("requestId"),
     productId: formData.get("productId"),
@@ -351,7 +361,7 @@ export async function addToDraftRequest(formData: FormData): Promise<{
   };
 }> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return ORDERS_OFF;
+  if (!(await customerOrdersOpen(user))) return ORDERS_OFF;
   const parsed = draftAddSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity") || 1,
@@ -469,7 +479,7 @@ export async function addItemsToDraftBundle(input: {
   unitsTotal: number;
 }> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return { ...ORDERS_OFF, added: 0, itemsTotal: 0, unitsTotal: 0 };
+  if (!(await customerOrdersOpen(user))) return { ...ORDERS_OFF, added: 0, itemsTotal: 0, unitsTotal: 0 };
   if (!input.items || input.items.length === 0) {
     return { ok: false, error: "Sin items para agregar.", added: 0, itemsTotal: 0, unitsTotal: 0 };
   }
@@ -559,8 +569,12 @@ export async function bulkAddToDraftSimple(
   productIds: string[]
 ): Promise<{ ok: boolean; added: number; error?: string }> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return { ...ORDERS_OFF, added: 0 };
+  if (!(await customerOrdersOpen(user))) return { ...ORDERS_OFF, added: 0 };
   if (!productIds.length) return { ok: false, added: 0, error: "Sin productos seleccionados." };
+  const visibleIds: string[] = [];
+  for (const id of [...new Set(productIds)].slice(0, 200)) if (await assertVisible(id, user.id, user.role)) visibleIds.push(id);
+  productIds = visibleIds;
+  if (!productIds.length) return { ok: false, added: 0, error: "Esos productos no están disponibles para tu cuenta." };
 
   const draft = await getOrCreateActiveDraft(user.id, { migrateLegacyCart: true });
 
@@ -589,7 +603,7 @@ export async function updateDraftItemQuantityForm(formData: FormData): Promise<v
 
 export async function updateDraftItemQuantity(formData: FormData): Promise<{ ok: boolean; error?: string }> {
   const user = await requireUser();
-  if (!CUSTOMER_ORDERS_ENABLED) return ORDERS_OFF;
+  if (!(await customerOrdersOpen(user))) return ORDERS_OFF;
   const itemId = String(formData.get("itemId") || "");
   const quantity = Number(formData.get("quantity") || 1);
   if (!itemId || quantity < 1) return { ok: false, error: "Datos inválidos." };
@@ -612,7 +626,7 @@ const sendSchema = z.object({
 
 export async function sendRequest(formData: FormData): Promise<void> {
   const user = await requireUser();
-  assertCustomerOrdersEnabled();
+  await assertCustomerOrdersEnabled(user);
   const parsed = sendSchema.safeParse({
     requestId: formData.get("requestId"),
     projectDescription: formData.get("projectDescription") || null,
@@ -665,7 +679,7 @@ export async function postRequestMessage(formData: FormData): Promise<void> {
   if (!parsed.success) return;
 
   const isStaff = user.role !== "CLIENT";
-  if (!isStaff) assertCustomerOrdersEnabled();
+  if (!isStaff) await assertCustomerOrdersEnabled(user);
   // Como equipo, escribir en el pedido de un cliente exige el permiso de responder pedidos.
   if (isStaff) await requireStaff("requests.respond");
   const request = await prisma.customerRequest.findFirst({
@@ -1030,7 +1044,7 @@ export async function removeRequestItem(formData: FormData): Promise<{ ok: boole
     include: { request: true },
   });
   if (!item) return { ok: false, error: "Ítem no encontrado" };
-  if (!isStaff && !CUSTOMER_ORDERS_ENABLED) return ORDERS_OFF;
+  if (!isStaff && !(await customerOrdersOpen(user))) return ORDERS_OFF;
   if (!isStaff && item.request.userId !== user.id) return { ok: false, error: "No autorizado" };
   await prisma.customerRequestItem.delete({ where: { id: itemId } });
   revalidatePath(`/admin/requests/${item.requestId}`);

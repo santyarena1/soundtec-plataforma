@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toWhatsAppNumber } from "@/lib/expo/whatsapp";
-import { approveAccountRequest, regenerateActivationLink, rejectAccountRequest } from "@/server/actions/account-requests";
+import { regenerateActivationLink, rejectAccountRequest } from "@/server/actions/account-requests";
+import { ApproveDialog, type ApproveRequestInfo } from "./approve-dialog";
 
 type LinkState = { url: string; title: string; note?: string };
 
@@ -33,28 +34,19 @@ function ActivationLinkPanel({ link, phone, name, onDone }: { link: LinkState; p
   );
 }
 
-export function RequestActions({ id, phone, name, proposedDiscount }: { id: string; phone: string; name: string; proposedDiscount?: number | null }) {
+/**
+ * Aprobar abre el paso de configuración (empresa, qué puede ver y usar,
+ * descuentos, vendedor); rechazar pide el motivo.
+ */
+export function RequestActions({ request, phone }: { request: ApproveRequestInfo; phone: string }) {
+  const { id, fullName: name } = request;
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<LinkState | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
-  const [discount, setDiscount] = useState(proposedDiscount != null ? String(proposedDiscount) : "");
-
-  // No se refresca acá: el link tiene que quedar visible hasta que el admin toque "Listo".
-  const approve = () =>
-    start(async () => {
-      const pct = discount.trim() ? Number(discount.replace(",", ".")) : null;
-      const r = await approveAccountRequest(id, { discountPercent: pct != null && Number.isFinite(pct) ? pct : null });
-      if (!r.ok) return setError(r.error);
-      setError(null);
-      setLink({
-        url: r.activationUrl,
-        title: `Aprobada. ${r.mailSent ? "Le enviamos el mail." : "Mandale el link de activación (vence en 72 h):"}`,
-        note: r.linkedExistingClient ? `Se vinculó al cliente existente ${r.clientName}` : undefined,
-      });
-    });
+  const [approving, setApproving] = useState(false);
   const reject = () =>
     start(async () => {
       const r = await rejectAccountRequest(id, reason);
@@ -74,16 +66,27 @@ export function RequestActions({ id, phone, name, proposedDiscount }: { id: stri
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-muted-foreground" title="Descuento general del cliente (opcional)">
-            Descuento
-            <Input value={discount} onChange={(e) => setDiscount(e.target.value)} inputMode="decimal" placeholder="0" className="h-8 w-16" />
-            %
-          </label>
-          <Button size="sm" onClick={approve} disabled={pending}>{pending ? "Aprobando…" : "Aprobar"}</Button>
+          <Button size="sm" onClick={() => setApproving(true)} disabled={pending} data-testid="approve-request">Aprobar…</Button>
           <Button size="sm" variant="outline" onClick={() => setRejecting(true)} disabled={pending}>Rechazar</Button>
         </div>
       )}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {approving ? (
+        <ApproveDialog
+          open
+          request={request}
+          onClose={() => setApproving(false)}
+          // No se refresca acá: el link tiene que quedar visible hasta que el admin toque "Listo".
+          onApproved={(r) => {
+            setApproving(false);
+            setLink({
+              url: r.activationUrl,
+              title: `Aprobada. ${r.mailSent ? "Le enviamos el mail." : "Mandale el link de activación (vence en 72 h):"}`,
+              note: [r.linkedExistingClient ? `Se sumó a la empresa ${r.clientName}.` : null, r.accessSummary ? `Qué puede ver y usar: ${r.accessSummary}.` : null].filter(Boolean).join(" ") || undefined,
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

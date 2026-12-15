@@ -136,7 +136,7 @@ export function CompatibleAccessoriesSection({ parentProductName, items, variant
                   ) : null}
                   {item.kind === "ACCESORIO" ? <Badge tone="muted">Accesorio</Badge> : null}
                 </div>
-                <p className="mt-auto text-sm font-semibold">{formatUsd(item.finalPriceUsd)}</p>
+                <p className="mt-auto text-sm font-semibold">{item.finalPriceUsd > 0 ? formatUsd(item.finalPriceUsd) : "Consultá precio"}</p>
                 <AccessoryAddButton item={item} variant={variant} />
               </div>
             </article>

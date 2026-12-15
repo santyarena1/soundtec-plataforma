@@ -131,6 +131,8 @@ model Client {
   /// Límite de crédito en cuenta corriente (USD). Vacío = sin límite definido.
   creditLimitUsd      Decimal?   @db.Decimal(14, 2)
   postalCode          String?
+  /// Qué puede ver y usar en el portal (marcas, rubros y funciones; ver src/lib/portal-access.ts). null = sin restricciones. Lo heredan sus usuarios.
+  portalAccessJson    Json?
   isActive            Boolean    @default(true)
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt

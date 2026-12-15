@@ -70,7 +70,7 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
           where,
           orderBy: view === "portal" ? [{ client: { companyName: "asc" } }, { name: "asc" }] : [{ role: "asc" }, { name: "asc" }],
           include: {
-            client: { select: { id: true, companyName: true } },
+            client: { select: { id: true, companyName: true, portalAccessJson: true } },
             customRole: { select: { name: true, permissionsJson: true, isActive: true } },
             activationTokens: { where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { expiresAt: true } },
           },
@@ -229,7 +229,14 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
                           <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
                           <span className="mt-2 flex flex-wrap gap-1">
                             {u.role === "CLIENT" ? (
-                              u.client ? <Badge tone="muted">{u.client.companyName}</Badge> : <Badge tone="warning">sin empresa</Badge>
+                              u.client ? (
+                                <>
+                                  <Badge tone="muted">{u.client.companyName}</Badge>
+                                  {u.client.portalAccessJson != null ? (
+                                    <Badge tone="accent" title="Su empresa tiene marcas, rubros o funciones limitadas en el portal. Abrilo para ver el detalle.">Acceso limitado</Badge>
+                                  ) : null}
+                                </>
+                              ) : <Badge tone="warning">sin empresa</Badge>
                             ) : u.role === "STAFF" ? (
                               u.customRole ? <Badge tone="accent">{u.customRole.name}</Badge> : <Badge tone="warning">sin rol</Badge>
                             ) : (

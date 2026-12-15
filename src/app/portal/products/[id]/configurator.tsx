@@ -223,6 +223,8 @@ export function ProductConfigurator({
           />
         </div>
 
+        {/* Sin precio (a consultar o la cuenta no ve precios) no se muestra la cuenta. */}
+        {basePrice > 0 ? (
         <div className="rounded-md border border-border bg-secondary/40 p-3 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Precio base</span>
@@ -240,6 +242,7 @@ export function ProductConfigurator({
             <span>{formatUsd(basePrice + delta)}</span>
           </div>
         </div>
+        ) : null}
 
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
         {done ? (

@@ -15,6 +15,8 @@ import { brandsWithLogos, getBrandsWithoutProducts, loadCrestronHomeSettings, wi
 import { SHOW_STOCK_TO_CUSTOMERS } from "@/lib/stock-display";
 import { BrandMenu } from "@/app/catalogo/brand-menu";
 import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
+import { canUseFeature } from "@/lib/portal-access";
+import { loadPortalAccess } from "@/server/portal-access";
 import {
   ArrowRight,
   Heart,
@@ -40,12 +42,10 @@ const RECENT_REQUESTS = 5;
 export default async function PortalDashboardPage() {
   const user = await requireUser();
   const isAdmin = isPanelRole(user.role);
+  const commercialClientId = isAdmin ? null : await resolveCommercialClientId(user.id);
   // Todo lo que se cuenta o lista acá es solo lo que este cliente puede ver.
-  const visible = await getVisibleProductsWhere({
-    commercialClientId: isAdmin ? null : await resolveCommercialClientId(user.id),
-    userId: user.id,
-    isAdmin,
-  });
+  const visible = await getVisibleProductsWhere({ commercialClientId, userId: user.id, isAdmin });
+  const showFavorites = canUseFeature((await loadPortalAccess(commercialClientId)).access, "favorites");
 
   const [
     totalProducts,
@@ -58,7 +58,7 @@ export default async function PortalDashboardPage() {
     recentPool,
   ] = await Promise.all([
     prisma.product.count({ where: visible }),
-    prisma.wishlistItem.count({ where: { wishlist: { userId: user.id } } }),
+    prisma.wishlistItem.count({ where: { wishlist: { userId: user.id, isDefault: true }, product: visible } }),
     // Pedidos apagados (src/lib/customer-orders.ts): ni se consultan.
     CUSTOMER_ORDERS_ENABLED
       ? prisma.customerRequest.count({
@@ -193,7 +193,7 @@ export default async function PortalDashboardPage() {
 
           <dl className="grid min-w-0 grid-cols-3 gap-2 self-end sm:gap-3 lg:grid-cols-1">
             <HeroStat label="Productos" value={totalProducts.toLocaleString("es-AR")} href="/portal/products" />
-            <HeroStat label="Favoritos" value={favorites.toLocaleString("es-AR")} href="/portal/wishlist" />
+            {showFavorites ? <HeroStat label="Favoritos" value={favorites.toLocaleString("es-AR")} href="/portal/wishlist" /> : null}
             {CUSTOMER_ORDERS_ENABLED ? (
               <HeroStat label="Pedidos" value={openRequests.toLocaleString("es-AR")} href="/portal/requests" />
             ) : (

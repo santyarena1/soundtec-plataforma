@@ -6,6 +6,7 @@
  */
 
 import { VISIBLE_BRAND_WHERE } from "@/lib/brand-visibility";
+import { scoped } from "./product-scope";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -50,7 +51,7 @@ async function findByCodes(codes: string[]): Promise<ProductRow[]> {
     if (normalized.length >= 3) or.push({ searchKey: { contains: normalized } });
   }
   const rows = await prisma.product.findMany({
-    where: { ...VISIBLE_BRAND_WHERE, ...AVAILABLE_PRODUCT_WHERE, OR: or },
+    where: scoped({ ...VISIBLE_BRAND_WHERE, ...AVAILABLE_PRODUCT_WHERE, OR: or }),
     select: PRODUCT_SELECT,
     take: LIMITS.candidateFetchCap,
   });
@@ -64,7 +65,7 @@ async function findBySearch(query: string): Promise<ProductRow[]> {
   const where = buildProductSearchWhere(clean);
   if (!where.AND) return [];
   const rows = await prisma.product.findMany({
-    where: { ...VISIBLE_BRAND_WHERE, ...AVAILABLE_PRODUCT_WHERE, ...where },
+    where: scoped({ ...VISIBLE_BRAND_WHERE, ...AVAILABLE_PRODUCT_WHERE, ...where }),
     select: PRODUCT_SELECT,
     orderBy: [{ kind: "asc" }, { normalizedName: "asc" }],
     take: LIMITS.candidateFetchCap,
@@ -80,7 +81,7 @@ async function findBySearch(query: string): Promise<ProductRow[]> {
 async function findByIds(ids: string[], keepId?: string | null): Promise<ProductRow[]> {
   if (ids.length === 0) return [];
   const rows = await prisma.product.findMany({
-    where: { id: { in: ids.slice(0, 8) } },
+    where: scoped({ id: { in: ids.slice(0, 8) } }),
     select: PRODUCT_SELECT,
   });
   return rows.filter((row) => row.id === keepId || isRecommendable(row));
@@ -235,7 +236,7 @@ async function findByConcept(analysis: QuestionAnalysis, limit: number): Promise
     const active = groups.slice(0, groups.length - drop);
     if (active.length === 0 && !structured) break;
     rows = await prisma.product.findMany({
-      where: active.length > 0 ? { ...baseWhere, AND: active.map(whereForGroup) } : baseWhere,
+      where: scoped(active.length > 0 ? { ...baseWhere, AND: active.map(whereForGroup) } : baseWhere),
       select: PRODUCT_SELECT,
       orderBy: [{ isDiscontinued: "asc" }, { enrichedAt: "desc" }, { normalizedName: "asc" }],
       take: LIMITS.candidateFetchCap * 2,
@@ -429,11 +430,11 @@ export async function resolveComparePair(input: {
   if (!pair) {
     const labels = Array.from(new Set(splits.flat())).slice(0, 6);
     const rows = await prisma.product.findMany({
-      where: {
+      where: scoped({
         ...VISIBLE_BRAND_WHERE,
         ...AVAILABLE_PRODUCT_WHERE,
         OR: labels.map((label) => ({ normalizedName: { startsWith: label, mode: "insensitive" as const } })),
-      },
+      }),
       select: PRODUCT_SELECT,
       orderBy: [{ kind: "asc" }, { normalizedName: "asc" }],
       take: 24,

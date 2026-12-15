@@ -23,6 +23,8 @@ import { ActivityTimeline } from "@/components/admin/activity-timeline";
 import { ClientPricingPanel } from "@/components/admin/client-pricing-panel";
 import { formatDate, formatUsd } from "@/lib/utils";
 import { portalUserStatus } from "@/lib/clients/portal-status";
+import { PortalAccessCard } from "@/components/admin/portal-access-card";
+import { loadClientPortalAccessSummary, loadPortalAccessOptions } from "@/server/portal-access-admin";
 
 async function createMovementForm(formData: FormData) {
   "use server";
@@ -95,6 +97,12 @@ export default async function Page({ params, searchParams }: { params: { id: str
     prisma.discountRule.count({ where: { clientId: id, isActive: true, NOT: { groupId: conditionsGroupId(id) } } }),
   ]);
   if (!client) notFound();
+  // «Qué puede ver y usar» en el portal (lo heredan todos sus usuarios).
+  const canEditAccess = canCommercial || canPortal || can("visibility.manage");
+  const [portalAccess, accessOptions] = await Promise.all([
+    loadClientPortalAccessSummary(id),
+    canEditAccess ? loadPortalAccessOptions() : Promise.resolve(null),
+  ]);
 
   const [brandNames, categoryNames] = await Promise.all([
     prisma.brand.findMany({ where: { id: { in: discounts.filter((d) => d.scopeType === "BRAND" && d.scopeId).map((d) => d.scopeId!) } }, select: { id: true, name: true } }),
@@ -398,6 +406,16 @@ export default async function Page({ params, searchParams }: { params: { id: str
               ) : null}
             </CardContent>
           </Card>
+
+          <PortalAccessCard
+            clientId={id}
+            clientName={client.companyName}
+            access={portalAccess.access}
+            summary={portalAccess.summary}
+            options={accessOptions}
+            canEdit={canEditAccess}
+            showInheritance={false}
+          />
 
           <Card>
             <CardContent className="space-y-3 p-4">

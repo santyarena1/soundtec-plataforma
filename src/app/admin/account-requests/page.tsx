@@ -12,6 +12,10 @@ import { cuitVariants, formatCuit, normalizeCuit } from "@/lib/expo/cuit";
 import { formatDate } from "@/lib/utils";
 import { portalUserStatus } from "@/lib/clients/portal-status";
 import { RegenerateLinkAction, RequestActions } from "./request-actions";
+import { ApproveOptionsProvider, type ApproveOptionsData } from "./approve-dialog";
+import { loadClientPortalAccessSummary, loadPortalAccessOptions } from "@/server/portal-access-admin";
+import { loadClientEditorOptions } from "@/server/clients/editor-options";
+import { clientsWhereFor } from "@/server/clients/access";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Solicitudes de alta" };
@@ -23,7 +27,8 @@ const TABS: Array<{ key: AccountRequestStatus; label: string }> = [
 ];
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; nueva?: string }> }) {
-  const { user, permissions } = await requireStaff(["account_requests.create", "account_requests.review"]);
+  const staff = await requireStaff(["account_requests.create", "account_requests.review"]);
+  const { user, permissions } = staff;
   const canReview = permissionsHave(permissions, "account_requests.review");
   const canCreate = permissionsHave(permissions, "account_requests.create");
   const canCreateClient = permissionsHave(permissions, "clients.create");
@@ -44,9 +49,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   // Pendientes cuyo CUIT ya es de un cliente: al aprobar se vinculan a ese cliente.
   const pendingCuits = status === "PENDING" ? [...new Set(rows.flatMap((r) => cuitVariants(r.cuit)))] : [];
   const existingClients = pendingCuits.length
-    ? await prisma.client.findMany({ where: { taxId: { in: pendingCuits } }, select: { taxId: true, companyName: true } })
+    ? await prisma.client.findMany({ where: { taxId: { in: pendingCuits } }, select: { id: true, taxId: true, companyName: true } })
     : [];
   const clientByCuit = new Map(existingClients.map((c) => [normalizeCuit(c.taxId ?? ""), c.companyName]));
+  const matchByCuit = new Map(
+    await Promise.all(
+      existingClients.map(async (c) => [normalizeCuit(c.taxId ?? ""), { id: c.id, name: c.companyName, summary: (await loadClientPortalAccessSummary(c.id)).summary }] as const)
+    )
+  );
+  // Paso «Aprobar»: marcas, rubros, vendedores y empresas, una sola vez para toda la lista.
+  const approveOptions: ApproveOptionsData | null =
+    canReview && status === "PENDING" && rows.length
+      ? await Promise.all([
+          loadPortalAccessOptions(),
+          loadClientEditorOptions(),
+          // Para «sumarlo a una empresa que ya existe»: solo las que quien aprueba puede ver.
+          prisma.client.findMany({ where: { isActive: true, ...clientsWhereFor(staff) }, orderBy: { companyName: "asc" }, select: { id: true, companyName: true } }),
+        ]).then(([access, editor, clients]) => ({ access, owners: editor.owners, clients: clients.map((c) => ({ id: c.id, name: c.companyName })) }))
+      : null;
   // Pendientes con un mail que ya tiene usuario: al aprobar fallaría.
   const takenEmails =
     status === "PENDING" && rows.length
@@ -99,6 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       {rows.length === 0 ? (
         <EmptyState title="No hay solicitudes" description="Cuando alguien pida una cuenta aparece acá." />
       ) : (
+        <ApproveOptionsProvider value={approveOptions}>
         <div className="space-y-3">
           {rows.map((r) => (
             <Card key={r.id}>
@@ -135,7 +156,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
                   {r.status === "REJECTED" && r.rejectionReason ? <p className="text-xs text-destructive">Motivo: {r.rejectionReason}</p> : null}
                 </div>
                 {r.status === "PENDING" && canReview ? (
-                  <RequestActions id={r.id} phone={r.phone} name={r.fullName} proposedDiscount={r.proposedDiscountPercent != null ? Number(r.proposedDiscountPercent) : null} />
+                  <RequestActions
+                    phone={r.phone}
+                    request={{
+                      id: r.id,
+                      company: r.company,
+                      fullName: r.fullName,
+                      email: r.email,
+                      proposedDiscount: r.proposedDiscountPercent != null ? Number(r.proposedDiscountPercent) : null,
+                      requestedById: r.requestedById,
+                      matchedClient: matchByCuit.get(normalizeCuit(r.cuit)) ?? null,
+                    }}
+                  />
                 ) : null}
                 {r.status === "PENDING" && !canReview ? <Badge tone="warning">Esperando aprobación</Badge> : null}
                 {r.status === "APPROVED" ? (
@@ -159,6 +191,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             </Card>
           ))}
         </div>
+        </ApproveOptionsProvider>
       )}
     </div>
   );

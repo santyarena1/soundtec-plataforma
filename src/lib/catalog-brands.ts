@@ -11,6 +11,8 @@ export type CatalogBrand = {
   query?: string;
   /** «Próximamente» (Admin → Marcas): la tarjeta lo dice y la marca abre el aviso de lineup en camino. */
   comingSoon?: boolean;
+  /** «Próximamente» solo para esta cuenta («Qué puede ver y usar»): se ve atenuada y no se puede entrar. */
+  unavailable?: boolean;
 };
 
 /**

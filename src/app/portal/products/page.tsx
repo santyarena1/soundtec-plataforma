@@ -28,6 +28,8 @@ import { PriceTaxNotice } from "@/components/catalog/price-tax-notice";
 import { ComingSoonBanner } from "@/components/catalog/coming-soon-banner";
 import { CatalogCategoryBar, CatalogCategoryRail } from "./catalog-side-rails";
 import { logCatalogSearch } from "@/server/catalog/search-log";
+import { canUseFeature } from "@/lib/portal-access";
+import { loadPortalAccess } from "@/server/portal-access";
 
 export const metadata = { title: "Catálogo" };
 
@@ -48,7 +50,12 @@ export default async function ProductsPage({
   const commercialClientId = internal ? null : await resolveCommercialClientId(user.id);
 
   // «Activá tus descuentos»: clientes con condiciones propias ven lista hasta que lo prenden.
-  const conditions = internal ? null : await getConditionsView(user.id, commercialClientId);
+  // «Qué puede ver y usar» de su empresa (marcas y rubros los aplica el catálogo; acá, los botones).
+  const { access: portalAccess } = await loadPortalAccess(commercialClientId);
+  const showPrices = canUseFeature(portalAccess, "prices");
+  const canFavorite = canUseFeature(portalAccess, "favorites");
+  const canCompare = canUseFeature(portalAccess, "compare");
+  const conditions = internal || !showPrices ? null : await getConditionsView(user.id, commercialClientId);
   const ctx = { commercialClientId, userId: user.id, isAdmin: internal, priceClientId: conditions ? conditions.priceClientId : commercialClientId };
   const conditionsToggle = conditions?.offerToggle ? <ConditionsToggle on={conditions.conditionsOn} /> : null;
   // Editar precios desde el catálogo: quien gestiona márgenes y ve costos.
@@ -150,7 +157,7 @@ export default async function ProductsPage({
           <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h1 className="heading-2 leading-none">Catálogo</h1>
-              <PriceTaxNotice className="mt-2.5" />
+              {showPrices ? <PriceTaxNotice className="mt-2.5" /> : null}
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               {draft ? (
@@ -162,7 +169,7 @@ export default async function ProductsPage({
                   Mi pedido ({draft.itemCount})
                 </Link>
               ) : null}
-              <AssistantEntry href="/expo?from=portal" />
+              {canUseFeature(portalAccess, "assistant") ? <AssistantEntry href="/expo?from=portal" /> : null}
             </div>
           </header>
 
@@ -175,7 +182,7 @@ export default async function ProductsPage({
 
       {/* Marca «Próximamente» sin productos: solo el aviso, sin «0 resultados» ni buscador vacío. */}
       {onlyComingSoon ? null : (
-      <CatalogMultiSelectProvider productIds={items.map((i) => i.id)} canEditPrices={canEditPrices} canOrder={CUSTOMER_ORDERS_ENABLED}>
+      <CatalogMultiSelectProvider productIds={items.map((i) => i.id)} canEditPrices={canEditPrices} canOrder={CUSTOMER_ORDERS_ENABLED && canUseFeature(portalAccess, "orders")}>
       <CatalogLayout
         state={urlState}
         meta={meta}
@@ -192,10 +199,10 @@ export default async function ProductsPage({
             description="Probá con otra palabra, otra marca o «Todos los rubros»."
           />
         ) : urlState.view === "table" ? (
-          <CatalogTable items={items} internal={internal} />
+          <CatalogTable items={items} internal={internal} canFavorite={canFavorite} canCompare={canCompare} />
         ) : (
           // Una sola grilla continua (destacados primero, después los rubros en el orden de la marca), sin títulos.
-          <CatalogGrid items={items} internal={internal} canFeature={canFeature} rubroHighlights={rubroHighlights} withSidebar />
+          <CatalogGrid items={items} internal={internal} canFeature={canFeature} rubroHighlights={rubroHighlights} withSidebar canFavorite={canFavorite} canCompare={canCompare} />
         )}
 
         {totalPages > 1 ? (

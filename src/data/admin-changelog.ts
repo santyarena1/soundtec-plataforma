@@ -3423,4 +3423,18 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "FIX", text: "El registro de las corridas guardaba los datos crudos del proveedor de cada producto y ocupaba cientos de MB. Ahora guarda solo lo que se muestra en el detalle y se borra a los 60 días; el resumen de cada corrida queda." },
     ],
   },
+  {
+    id: "ship-2026-12-15-que-puede-ver-y-usar",
+    version: "2.71.0",
+    releasedAt: "2026-12-15T21:00:00.000Z",
+    summary: "Qué ve y usa cada cliente en el portal: marcas, rubros y funciones por empresa, y se configura al aprobar la solicitud de cuenta.",
+    items: [
+      { kind: "NUEVO", text: "Usuarios y permisos › un usuario del portal: nueva sección «Qué puede ver y usar», con el resumen en una línea (ej. «Atlona: próximamente · Crestron: sin precios»). Con «Cambiar» se eligen las marcas (todas, solo estas o todas menos estas; tildar un grupo suma sus submarcas), los rubros con el mismo selector de siempre (cada rubro incluye sus subrubros) y las funciones del portal. Es de la empresa: vale para todos sus usuarios. También está en la ficha del cliente." },
+      { kind: "NUEVO", text: "Cada marca o rubro restringido tiene tres modos: Oculta (no aparece en ningún lado), Próximamente (se ve en el menú de marcas o en el árbol de rubros atenuada, como las marcas por llegar, y no se puede entrar) y Sin precios (se ve todo normal, con «Consultá precio» en vez del precio). Si un producto cae en dos reglas gana la más restrictiva." },
+      { kind: "NUEVO", text: "Funciones que se pueden apagar por empresa: ver precios, Soundtec AI, comparar, favoritos y listas, fichas técnicas y manuales, y hacer pedidos (vale cuando se habiliten los pedidos del portal)." },
+      { kind: "MEJORA", text: "Se aplica del lado del servidor en todo el portal: catálogo, búsqueda, ficha (por link un producto fuera de lo permitido da «no encontrado»), más de la serie, accesorios, Soundtec AI, comparar, favoritos, listas, listas de precios compartidas para esa empresa y el catálogo público si el cliente entra con su sesión. Los precios ocultos no llegan al navegador. Con «Ver como» se ve tal cual." },
+      { kind: "MEJORA", text: "Solicitudes de alta › «Aprobar…» abre un paso de configuración: crear la empresa o sumarlo a una existente (si el CUIT ya es de un cliente, se avisa y hereda lo suyo), qué puede ver y usar (arranca en «sin restricciones»), descuentos general, por marca o por rubro y forma de pago (igual que en la ficha: se aplican al instante), y vendedor responsable. Todo es opcional: sin tocar nada se aprueba como antes y sale el mail de activación." },
+      { kind: "MEJORA", text: "Cada cambio de «Qué puede ver y usar» queda en la actividad del cliente con quién lo hizo y cómo estaba antes. En la lista de usuarios del portal, la etiqueta «Acceso limitado» marca a quienes tienen algo restringido." },
+    ],
+  },
 ];

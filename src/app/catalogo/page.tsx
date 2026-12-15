@@ -2,7 +2,9 @@ import { isCatalogModeOn } from "@/lib/catalog-mode";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getViewerSession } from "@/lib/auth-helpers";
-import { catalogFilterMeta, getCatalog, listBrandSeriesFacet, listQuickFilterCounts, type CatalogContext } from "@/lib/catalog";
+import { catalogFilterMeta, getCatalog, listBrandSeriesFacet, listQuickFilterCounts, listVisibleCatalogBrands, type CatalogContext } from "@/lib/catalog";
+import { canUseFeature } from "@/lib/portal-access";
+import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 import { QuickFilterBar } from "@/components/catalog/quick-filter-bar";
 import { parseCatalogSearchParams, countActiveCatalogFilters, withoutLegacyFamilyParam } from "@/lib/catalog-url";
 import { redirect } from "next/navigation";
@@ -72,8 +74,15 @@ export default async function PublicCatalogPage({
   // En modo catálogo (vendedor mostrándolo) se ve como un visitante: sin atajos al portal.
   const isLogged = !!session?.user && !isCatalogModeOn();
 
+  // Usuario del portal con sesión: también acá ve solo las marcas y rubros de su cuenta (en modo catálogo, como un visitante).
+  const viewer = isCatalogModeOn() ? null : await getViewerPortalAccess();
+  const accessClientId = viewer?.isPortalClient ? viewer.clientId : null;
+  const showAssistant = !viewer || canUseFeature(viewer.access, "assistant");
+
   const showAll = rawParams.all === "1";
-  const brands = await getCatalogBrands();
+  const brands = viewer?.restrictsProducts
+    ? (await listVisibleCatalogBrands({ commercialClientId: null, userId: null, isAdmin: false, publicMode: true, accessClientId })).brands
+    : await getCatalogBrands();
   if (!showAll && countActiveCatalogFilters(urlState) === 0 && !urlState.search?.trim()) {
     const total = totalProducts(brands);
     return (
@@ -92,7 +101,7 @@ export default async function PublicCatalogPage({
     await recordVisit({ visitorId: store.get(VISITOR_COOKIE)?.value, qrId: qr?.id, type: "BRAND_VIEW", brandId: activeBrandId });
   }
 
-  const ctx: CatalogContext = { commercialClientId: null, userId: null, isAdmin: false, publicMode: true };
+  const ctx: CatalogContext = { commercialClientId: null, userId: null, isAdmin: false, publicMode: true, accessClientId };
   const filters = {
     search: urlState.search,
     brandIds: urlState.brandIds,
@@ -152,7 +161,7 @@ export default async function PublicCatalogPage({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <AssistantEntry href="/expo?from=catalogo" />
+          {showAssistant ? <AssistantEntry href="/expo?from=catalogo" /> : null}
           {isLogged ? (
             <Link
               href="/portal/products"
