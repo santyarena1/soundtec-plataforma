@@ -168,6 +168,7 @@ export function SyncBoard() {
                 <div className="mb-4 border-b border-border pb-3">
                   <h2 className="heading-3">{provider.name}</h2>
                   {provider.brands ? <p className="text-xs text-muted-foreground">{provider.brands}</p> : null}
+                  {provider.note ? <p className="mt-1 text-xs text-muted-foreground" data-testid={`provider-note-${provider.key}`}>{provider.note}</p> : null}
                 </div>
                 <div className="divide-y divide-border">
                   {provider.channels.map((channel) => {

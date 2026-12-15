@@ -86,3 +86,22 @@ test("los nuevos detectados de la web se listan para aprobar", async ({ page }) 
   await panel.getByTestId("detected-row").first().getByRole("checkbox").check();
   await expect(panel.getByRole("button", { name: "Crear 1 seleccionados" })).toBeEnabled();
 });
+
+test("otras marcas: la tarjeta avisa los nuevos de las webs de fabricantes y el detalle muestra el resumen por marca", async ({ page }) => {
+  const run = await prisma.syncRun.findFirst({
+    where: { source: "CATALOG_WEB", status: "COMPLETED" },
+    orderBy: { startedAt: "desc" },
+    select: { id: true },
+  });
+  test.skip(!run, "No hay corridas de «Otras marcas» en esta base (correr la sync una vez).");
+  await page.goto("/admin/sync", { waitUntil: "networkidle" });
+  const card = page.getByTestId("provider-catalog-web");
+  await expect(card.getByRole("heading", { name: "Otras marcas" })).toBeVisible();
+  await expect(card.getByTestId("provider-note-catalog-web")).toContainText("Yamaha");
+  await expect(card.getByTestId("channel-catalog-web").getByRole("button", { name: "Sincronizar ahora" })).toBeVisible();
+  await page.goto(`/admin/sync/corridas/${run!.id}?ver=nuevos`, { waitUntil: "networkidle" });
+  const brands = page.getByTestId("detected-brands");
+  await expect(brands).toContainText("Bluesound Professional");
+  await expect(brands).toContainText("FlatPanel Audio");
+  await expect(brands).toContainText("BrightSign");
+});

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSetting, setSetting } from "@/lib/settings";
 import { isDueAt } from "./tick";
 
-export type ScheduledSource = "crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web";
+export type ScheduledSource = "crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web" | "catalog-web";
 
 export interface SyncSourceSchedule {
   enabled: boolean;
@@ -17,6 +17,7 @@ export interface SyncScheduleConfig {
   sonance: SyncSourceSchedule;
   soundtube: SyncSourceSchedule;
   "hall-research-web": SyncSourceSchedule;
+  "catalog-web": SyncSourceSchedule;
 }
 
 const SCHEDULE_KEY = "sync.schedule";
@@ -27,6 +28,8 @@ export const DEFAULT_SCHEDULE: SyncScheduleConfig = {
   sonance: { enabled: true, everyHours: 168, atHourArg: 6 },
   soundtube: { enabled: true, everyHours: 168, atHourArg: 7 },
   "hall-research-web": { enabled: false, everyHours: 168, atHourArg: 5 },
+  // Webs de fabricantes sin conector: una vez por semana, de madrugada (solo detecta, no escribe productos).
+  "catalog-web": { enabled: true, everyHours: 168, atHourArg: 3 },
 };
 
 function normalizedSource(
@@ -72,6 +75,7 @@ export async function getSchedule(): Promise<SyncScheduleConfig> {
         sonance: { ...DEFAULT_SCHEDULE.sonance },
         soundtube: { ...DEFAULT_SCHEDULE.soundtube },
         "hall-research-web": { ...DEFAULT_SCHEDULE["hall-research-web"] },
+        "catalog-web": { ...DEFAULT_SCHEDULE["catalog-web"] },
       };
     }
     const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -90,6 +94,7 @@ export async function getSchedule(): Promise<SyncScheduleConfig> {
       ),
       soundtube: normalizedSource(parsed?.soundtube, DEFAULT_SCHEDULE.soundtube),
       "hall-research-web": normalizedSource(parsed?.["hall-research-web"], DEFAULT_SCHEDULE["hall-research-web"]),
+      "catalog-web": normalizedSource(parsed?.["catalog-web"], DEFAULT_SCHEDULE["catalog-web"]),
     };
   } catch {
     return {
@@ -98,6 +103,7 @@ export async function getSchedule(): Promise<SyncScheduleConfig> {
       sonance: { ...DEFAULT_SCHEDULE.sonance },
       soundtube: { ...DEFAULT_SCHEDULE.soundtube },
       "hall-research-web": { ...DEFAULT_SCHEDULE["hall-research-web"] },
+      "catalog-web": { ...DEFAULT_SCHEDULE["catalog-web"] },
     };
   }
 }
@@ -124,6 +130,7 @@ export async function lastCompletedRunMs(
     crestron: "CRESTRON",
     "crestron-web": "CRESTRON_WEB",
     "hall-research-web": "HALL_RESEARCH_WEB",
+    "catalog-web": "CATALOG_WEB",
     sonance: "SONANCE",
     soundtube: "SOUNDTUBE",
   };

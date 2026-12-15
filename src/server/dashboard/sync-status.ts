@@ -14,6 +14,7 @@ const SOURCES: Array<{ kind: SyncSourceKind; key: ScheduledSource; label: string
   { kind: "SOUNDTUBE", key: "soundtube", label: "SoundTube" },
   { kind: "CRESTRON_WEB", key: "crestron-web", label: "crestron.com (fichas)" },
   { kind: "HALL_RESEARCH_WEB", key: "hall-research-web", label: "Hall Research (fichas)" },
+  { kind: "CATALOG_WEB", key: "catalog-web", label: "Otras marcas (webs de fabricantes)" },
 ];
 
 export type SyncSourceStatus = {

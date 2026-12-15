@@ -3437,4 +3437,17 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Cada cambio de «Qué puede ver y usar» queda en la actividad del cliente con quién lo hizo y cómo estaba antes. En la lista de usuarios del portal, la etiqueta «Acceso limitado» marca a quienes tienen algo restringido." },
     ],
   },
+  {
+    id: "ship-2026-12-15-nuevos-de-todas-las-marcas",
+    version: "2.72.0",
+    releasedAt: "2026-12-15T23:00:00.000Z",
+    summary: "Los productos nuevos de los fabricantes se avisan para todas las marcas: las que no tienen sincronización ahora se revisan en la web del fabricante una vez por semana.",
+    items: [
+      { kind: "NUEVO", text: "Sincronización › Otras marcas: una vez por semana, a las 3 de la mañana (se cambia en la tarjeta), se recorre la web oficial de Bluesound Professional, FlatPanel Audio y BrightSign y lo que está publicado y no en el sistema queda como «nuevos detectados», igual que en Hall Research: «Revisar y aprobar», «Crear seleccionados» (entran con código, foto, descripción y link oficial, como «Consultá precio» y en Sin categorizar si no hay equivalencia) o «Descartar» (no vuelven). Hoy aparecen 6 de FlatPanel Audio (DML500, LS212…) y 10 de BrightSign (XT245, HD226…); de Bluesound Professional ya están todos." },
+      { kind: "MEJORA", text: "En el detalle de esa corrida, una tabla por marca dice cuántos productos hay en la web, cuántos en el sistema, cuántos nuevos y qué se dejó afuera y por qué (páginas de familia, accesorios, modelos que ya están con otro color o sufijo, descartados antes)." },
+      { kind: "MEJORA", text: "Se pide poco y despacio: respeta el robots.txt y la pausa que pide cada web, se presenta como Soundtec, no inicia sesión y solo abre la ficha de los productos que todavía no tenemos. Yamaha (su web rechaza pedidos automáticos), Work Pro (el listado se arma con JavaScript) y Dante (getdante.com mezcla productos de cientos de fabricantes) quedan sin fuente automática y la tarjeta lo dice." },
+      { kind: "MEJORA", text: "Crestron, Sonance (con IPORT, James, Blaze y TRUFIG) y SoundTube (con Soundsphere, Phase, Rockustics, dARTS, Induction Dynamics y SolidDrive) no cambian: sus sincronizaciones ya dan de alta solas los productos nuevos con precio. Atlona, Javelin, Hall Tech, Gain Audio y Captivate siguen con la detección de hallresearch.com." },
+      { kind: "FIX", text: "Un modelo de la web cuyo color está separado por espacio en el sistema (BSP125 → BSP125 BLK) ya no se ofrece como nuevo." },
+    ],
+  },
 ];

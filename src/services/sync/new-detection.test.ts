@@ -89,3 +89,9 @@ test("cables por largo: CHD-JAV4K-DE10 es variante de CHD-JAV4K-DE; AT-OME-MS42 
   const result = detectNewItems([{ sku: "CHD-JAV4K-DE" }], ["CHD-JAV4K-DE10", "CHD-JAV4K-DE15", "CHD-JAV4K-DE10"]);
   assert.deepEqual(result.variants, [{ sku: "CHD-JAV4K-DE", existing: ["CHD-JAV4K-DE10", "CHD-JAV4K-DE15"] }]);
 });
+
+test("un modelo con color separado por espacio (BSP125 BLK) cuenta como la serie BSP125 ya cargada", () => {
+  const result = detectNewItems([{ sku: "BSP125" }, { sku: "BSP12" }], ["BSP125 BLK", "BSP125 WH"]);
+  assert.deepEqual(result.variants, [{ sku: "BSP125", existing: ["BSP125 BLK", "BSP125 WH"] }]);
+  assert.deepEqual(result.items.map((item) => item.sku), ["BSP12"]);
+});

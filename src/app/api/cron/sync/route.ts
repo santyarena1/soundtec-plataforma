@@ -15,10 +15,11 @@ export const maxDuration = 300;
 const TIME_BUDGET_MS = 250_000;
 export const dynamic = "force-dynamic";
 
-const SOURCE_KIND: Record<"crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web", SyncSourceKind> = {
+const SOURCE_KIND: Record<"crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web" | "catalog-web", SyncSourceKind> = {
   crestron: "CRESTRON",
   "crestron-web": "CRESTRON_WEB",
   "hall-research-web": "HALL_RESEARCH_WEB",
+  "catalog-web": "CATALOG_WEB",
   sonance: "SONANCE",
   soundtube: "SOUNDTUBE",
 };
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
 
     const schedule = await getSchedule();
     const nowUtcMs = Date.now();
-    const sources: SyncSource[] = ["crestron", "crestron-web", "sonance", "soundtube", "hall-research-web"];
+    const sources: SyncSource[] = ["crestron", "crestron-web", "sonance", "soundtube", "hall-research-web", "catalog-web"];
     const results = [];
     for (const source of sources) {
       try {

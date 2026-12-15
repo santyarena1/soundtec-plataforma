@@ -4,9 +4,9 @@
  * «list» = lista de precios que se sube a mano.
  */
 
-export type SyncSlug = "crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web";
+export type SyncSlug = "crestron" | "crestron-web" | "sonance" | "soundtube" | "hall-research-web" | "catalog-web";
 
-export type SyncSourceKindName = "CRESTRON" | "CRESTRON_WEB" | "SONANCE" | "SOUNDTUBE" | "HALL_RESEARCH_WEB";
+export type SyncSourceKindName = "CRESTRON" | "CRESTRON_WEB" | "SONANCE" | "SOUNDTUBE" | "HALL_RESEARCH_WEB" | "CATALOG_WEB";
 
 export interface SyncChannel {
   type: "sync";
@@ -16,6 +16,8 @@ export interface SyncChannel {
   via: string;
   /** Qué trae y qué no toca. */
   brings: string;
+  /** Qué cuenta el avance de la corrida («productos» si no se dice). */
+  unit?: string;
 }
 
 export interface ListChannel {
@@ -32,6 +34,8 @@ export interface SyncProvider {
   key: string;
   name: string;
   brands?: string;
+  /** Aclaración debajo de las marcas (por ejemplo, las que quedan sin fuente y por qué). */
+  note?: string;
   channels: Array<SyncChannel | ListChannel>;
 }
 
@@ -68,6 +72,22 @@ export const SYNC_PROVIDERS: SyncProvider[] = [
     channels: [
       { type: "list", key: "hall-price-list", via: "Lista de precios (Excel)", brings: "Costo y MSRP. Crea los productos nuevos que trae la lista.", uploadHref: "/admin/sync/hall-research-prices", recordsRuns: true },
       { type: "sync", slug: "hall-research-web", kind: "HALL_RESEARCH_WEB", via: "Web hallresearch.com", brings: "Descripciones, características y fotos. Avisa los productos que están en la web y no en el sistema." },
+    ],
+  },
+  {
+    key: "catalog-web",
+    name: "Otras marcas",
+    brands: "Bluesound Professional, FlatPanel Audio, BrightSign",
+    note: "Sin fuente automática: Yamaha (su web rechaza pedidos automáticos), Work Pro (el listado se arma con JavaScript) y Dante (getdante.com mezcla productos de cientos de fabricantes). Esas se cargan con su lista.",
+    channels: [
+      {
+        type: "sync",
+        slug: "catalog-web",
+        kind: "CATALOG_WEB",
+        via: "Webs de los fabricantes",
+        brings: "Solo avisa los productos publicados que no están en el sistema; no toca los que ya existen. Lo que se aprueba entra con la ficha de la web y «Consultá precio».",
+        unit: "marcas",
+      },
     ],
   },
 ];

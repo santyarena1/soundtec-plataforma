@@ -99,6 +99,39 @@ export function DetectedPanel({ runId, detection, onChanged }: Props) {
           </p>
         </div>
 
+        {detection.brands && detection.brands.length > 0 ? (
+          <div className="overflow-x-auto rounded-md border border-border" data-testid="detected-brands">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/50 text-left text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2">Marca</th>
+                  <th className="px-3 py-2 text-right">En la web</th>
+                  <th className="px-3 py-2 text-right">En el sistema</th>
+                  <th className="px-3 py-2 text-right">Nuevos</th>
+                  <th className="px-3 py-2">Afuera y por qué</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detection.brands.map((row) => (
+                  <tr key={row.brand} className="border-t border-border align-top">
+                    <td className="px-3 py-2 font-medium">
+                      {row.brand}
+                      <span className="block font-normal text-muted-foreground">{row.site.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{row.inWeb}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{row.inSystem}</td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">{row.detected}</td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      {row.error ? <span className="block text-destructive">{row.error}</span> : null}
+                      {row.excluded.length > 0 ? row.excluded.map((entry) => `${entry.count} ${entry.reason}`).join(" · ") : row.error ? null : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+
         {detection.variants.length > 0 ? (
           <details className="rounded-md border border-border px-3 py-2 text-xs">
             <summary className="cursor-pointer font-medium">{detection.variants.length} series que ya tenemos cargadas por modelo (no se ofrecen)</summary>

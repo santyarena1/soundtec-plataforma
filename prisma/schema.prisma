@@ -1827,6 +1827,7 @@ enum SyncSourceKind {
   EXCEL
   MANUAL
   HALL_RESEARCH_WEB
+  CATALOG_WEB
 }
 
 enum SyncRunStatus {

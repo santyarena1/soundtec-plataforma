@@ -43,6 +43,24 @@ export interface DetectionResult {
   families: number;
   /** Descartados antes por el admin. */
   ignored: number;
+  /** Resumen por marca (fuentes con varias marcas, como los catálogos web). */
+  brands?: BrandDetectionSummary[];
+}
+
+/** Cómo le fue a una marca: cuántos códigos publica, cuántos tenemos y qué se dejó afuera (con el motivo). */
+export interface BrandDetectionSummary {
+  brand: string;
+  site: string;
+  /** Códigos publicados en la web (después de sacar familias, accesorios y discontinuados). */
+  inWeb: number;
+  /** Productos de la marca en el sistema. */
+  inSystem: number;
+  /** Nuevos pendientes de aprobar. */
+  detected: number;
+  /** Lo que se dejó afuera, con el motivo («3 páginas de familia», «2 discontinuados»…). */
+  excluded: Array<{ reason: string; count: number }>;
+  /** Si la web no respondió o la bloquea robots.txt. */
+  error?: string;
 }
 
 /** Tope de ítems guardados por corrida (el registro va en el JSON de la corrida). */
@@ -66,11 +84,14 @@ export function isFamilyPage(sku: string): boolean {
   return false;
 }
 
-/** «AT-LC-H2H-1M» es un modelo de la serie «AT-LC-H2H»; «CHD-JAV4K-DE10», de «CHD-JAV4K-DE» (largo en metros/pies). */
+/**
+ * «AT-LC-H2H-1M» es un modelo de la serie «AT-LC-H2H»; «CHD-JAV4K-DE10», de «CHD-JAV4K-DE» (largo en metros/pies);
+ * «BSP125 BLK», de «BSP125» (color separado por espacio).
+ */
 export function isVariantOf(code: string, series: string): boolean {
   if (!code.startsWith(series) || code === series) return false;
   const rest = code.slice(series.length);
-  return rest.startsWith("-") || (/[A-Z]$/.test(series) && /^\d+(M|FT)?$/.test(rest));
+  return rest.startsWith("-") || rest.startsWith(" ") || (/[A-Z]$/.test(series) && /^\d+(M|FT)?$/.test(rest));
 }
 
 export function detectNewItems(
@@ -142,6 +163,16 @@ export interface StoredDetection {
   hidden: number;
   families: number;
   ignored: number;
+  brands?: BrandDetectionSummary[];
+}
+
+function readBrandSummaries(value: unknown): BrandDetectionSummary[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((entry): entry is BrandDetectionSummary => {
+    if (!entry || typeof entry !== "object") return false;
+    const row = entry as Record<string, unknown>;
+    return typeof row.brand === "string" && typeof row.inWeb === "number" && typeof row.inSystem === "number" && Array.isArray(row.excluded);
+  });
 }
 
 /** Lee lo guardado en stats.newDetected de una corrida (tolerante a datos viejos o rotos). */
@@ -165,6 +196,7 @@ export function readStoredDetection(stats: unknown): StoredDetection | null {
     hidden: num(value.hidden),
     families: num(value.families),
     ignored: num(value.ignored),
+    brands: readBrandSummaries(value.brands),
   };
 }
 

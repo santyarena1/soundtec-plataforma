@@ -97,7 +97,7 @@ export function ChannelRow({ channel, overview, live, busy, rollingBackId, savin
         <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="live-progress">
           <p className="text-xs font-medium">
             {live.mode === "preview" ? "Probando" : "Sincronizando"}: {liveSummary.processed.toLocaleString("es-AR")}
-            {liveSummary.total ? ` de ${liveSummary.total.toLocaleString("es-AR")}` : ""} productos
+            {liveSummary.total ? ` de ${liveSummary.total.toLocaleString("es-AR")}` : ""} {isSync ? channel.unit ?? "productos" : "productos"}
           </p>
           <Progress processed={liveSummary.processed} total={liveSummary.total} />
           <p className="text-xs text-muted-foreground">{runResultText({ status: "COMPLETED", mode: live.mode, ...liveSummary })}</p>

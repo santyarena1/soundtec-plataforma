@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth-helpers";
 import {
+  DEFAULT_SCHEDULE,
   getSchedule,
   saveSchedule,
   type SyncScheduleConfig,
@@ -54,6 +55,7 @@ function validateSchedule(value: unknown): SyncScheduleConfig {
     sonance: validateSource(schedule.sonance, "sonance"),
     soundtube: validateSource(schedule.soundtube, "soundtube"),
     "hall-research-web": validateSource(schedule["hall-research-web"], "hall-research-web"),
+    "catalog-web": schedule["catalog-web"] === undefined ? { ...DEFAULT_SCHEDULE["catalog-web"] } : validateSource(schedule["catalog-web"], "catalog-web"),
   };
 }
 

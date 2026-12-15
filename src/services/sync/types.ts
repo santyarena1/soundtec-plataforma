@@ -105,7 +105,7 @@ export interface NormalizedProduct {
 export interface ProductSourceConnector {
   slug: string;
   displayName: string;
-  source: "CRESTRON" | "CRESTRON_WEB" | "SONANCE" | "SOUNDTUBE" | "EXCEL" | "MANUAL" | "HALL_RESEARCH_WEB";
+  source: "CRESTRON" | "CRESTRON_WEB" | "SONANCE" | "SOUNDTUBE" | "EXCEL" | "MANUAL" | "HALL_RESEARCH_WEB" | "CATALOG_WEB";
   matchField: "internalSku" | "supplierSku";
   translateItems?(items: NormalizedProduct[]): Promise<void>;
   /**
