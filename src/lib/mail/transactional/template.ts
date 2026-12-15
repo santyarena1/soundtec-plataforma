@@ -9,6 +9,12 @@ import { SOUNDTEC_PHONE, SOUNDTEC_SALES_EMAIL } from "@/lib/company-contact";
 
 export type MailDetail = { label: string; value: string };
 
+/** Fila de una lista (resúmenes): texto, dato a la derecha y link opcional. */
+export type MailListRow = { label: string; value?: string; url?: string; hint?: string };
+
+/** Bloque con título y filas (resúmenes de Reportes). */
+export type MailSection = { title: string; aside?: string; intro?: string; rows: MailListRow[]; more?: { label: string; url: string } };
+
 export type TransactionalContent = {
   subject: string;
   /** Rótulo chico arriba del título («Acceso al portal», «Aviso interno»). */
@@ -16,6 +22,8 @@ export type TransactionalContent = {
   title: string;
   paragraphs: string[];
   details?: MailDetail[];
+  /** Listas con título (van después de los párrafos). */
+  sections?: MailSection[];
   button?: { label: string; url: string };
   /** Texto chico al final (por qué le llega, qué hacer si no lo pidió). */
   note?: string;
@@ -45,6 +53,39 @@ function detailsHtml(details: MailDetail[]): string {
     )
     .join("");
   return `<tr><td style="padding:6px 40px 4px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb">${body}</table></td></tr>`;
+}
+
+function sectionHtml(section: MailSection): string {
+  const rows = section.rows
+    .map((row) => {
+      const label = row.url
+        ? `<a href="${escapeHtml(row.url)}" style="color:#0f172a;text-decoration:none;font-weight:600">${escapeHtml(row.label)}</a>`
+        : `<span style="color:#0f172a;font-weight:600">${escapeHtml(row.label)}</span>`;
+      const hint = row.hint ? `<br><span style="font-size:12px;color:#64748b;font-weight:400">${escapeHtml(row.hint)}</span>` : "";
+      const value = row.value
+        ? `<td valign="top" align="right" style="padding:8px 0 8px 12px;font-family:${FONT};font-size:13px;line-height:1.45;color:#334155;white-space:nowrap;border-bottom:1px solid #f0f1f3">${escapeHtml(row.value)}</td>`
+        : `<td style="border-bottom:1px solid #f0f1f3"></td>`;
+      return `<tr><td valign="top" style="padding:8px 0;font-family:${FONT};font-size:14px;line-height:1.45;border-bottom:1px solid #f0f1f3">${label}${hint}</td>${value}</tr>`;
+    })
+    .join("");
+  const aside = section.aside
+    ? `<td align="right" style="padding-top:14px;font-family:${FONT};font-size:12px;color:#64748b;font-weight:600;white-space:nowrap">${escapeHtml(section.aside)}</td>`
+    : "";
+  const intro = section.intro ? `<p style="margin:0 0 6px;font-family:${FONT};font-size:14px;line-height:1.55;color:#334155">${escapeHtml(section.intro)}</p>` : "";
+  const more = section.more
+    ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:13px"><a href="${escapeHtml(section.more.url)}" style="color:${SOUNDTEC_BLUE};font-weight:600;text-decoration:none">${escapeHtml(section.more.label)} &rarr;</a></p>`
+    : "";
+  return `<tr><td style="padding:14px 40px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #e5e7eb;margin:0 0 6px"><tr><td style="padding-top:14px;font-family:${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#0f172a;font-weight:700">${escapeHtml(section.title)}</td>${aside}</tr></table>
+${intro}${rows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>` : ""}${more}
+</td></tr>`;
+}
+
+function sectionText(section: MailSection): string {
+  const lines = section.rows.map((row) => `- ${row.label}${row.value ? `: ${row.value}` : ""}${row.hint ? ` (${row.hint})` : ""}${row.url ? `\n  ${row.url}` : ""}`);
+  return [`${section.title.toUpperCase()}${section.aside ? ` · ${section.aside}` : ""}`, section.intro ?? "", ...lines, section.more ? `${section.more.label}: ${section.more.url}` : ""]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function footerLines(portalUrl: string): string[] {
@@ -88,6 +129,7 @@ export function renderTransactional(content: TransactionalContent, portalUrl: st
 <h1 style="margin:10px 0 20px;font-family:${FONT};font-size:26px;line-height:1.25;color:#0f172a;font-weight:700;letter-spacing:-0.3px">${escapeHtml(content.title)}</h1>
 ${paragraphs}
 </td></tr>
+${(content.sections ?? []).map(sectionHtml).join("\n")}
 ${detailsHtml(content.details ?? [])}
 ${button}
 ${note}
@@ -102,6 +144,7 @@ ${footer}
   const text = [
     content.title,
     content.paragraphs.join("\n\n"),
+    ...(content.sections ?? []).map(sectionText),
     detailText,
     content.button ? `${content.button.label}: ${content.button.url}` : "",
     content.note ?? "",

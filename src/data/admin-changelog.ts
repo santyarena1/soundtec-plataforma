@@ -3450,4 +3450,16 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "FIX", text: "Un modelo de la web cuyo color está separado por espacio en el sistema (BSP125 → BSP125 BLK) ya no se ofrece como nuevo." },
     ],
   },
+  {
+    id: "ship-2026-12-15-reportes",
+    version: "2.73.0",
+    releasedAt: "2026-12-16T00:00:00.000Z",
+    summary: "Reportes: las novedades de la semana en una pantalla y por mail, y aviso apenas una sincronización encuentra productos nuevos.",
+    items: [
+      { kind: "NUEVO", text: "Ventas › Reportes: novedades de los últimos 7 días, 30 días o de una fecha a otra. Nuevos detectados para aprobar por marca (con link a la corrida), productos creados, cambios de costo de proveedores (subas y bajas por marca y las más grandes en %), los que quedaron sin stock o volvieron, fichas y fotos actualizadas, sincronizaciones que fallaron o están atrasadas, revisiones de precio pendientes y activos con costo 0, búsquedas sin resultados (lo que buscan y no tenemos cargado), lo más buscado y lo más visto, favoritos, solicitudes de cuenta con los días que llevan esperando, clientes más activos, cotizaciones nuevas y emitidas por vendedor, pedidos sin responder y mails del portal que no salieron. Cada línea lleva a donde se resuelve." },
+      { kind: "NUEVO", text: "Resumen por mail «Novedades de la semana»: sale los lunes a las 9 a los super admin con nuevos detectados, cambios de costo, búsquedas sin resultados y solicitudes pendientes. En Reportes › Configurar mails se cambia a diario (días hábiles a las 9) o se apaga, se eligen destinatarios (usuarios del equipo y mails sueltos) y qué bloques incluye, con vista previa y «Mandarme una prueba». Si no hay novedades, ese día no sale." },
+      { kind: "NUEVO", text: "Aviso inmediato cuando una sincronización detecta productos nuevos: un mail con la lista por marca (código, nombre y link para aprobar), por ejemplo «Soundtec · 12 productos nuevos de Atlona para revisar». Cada código se avisa una sola vez y si corren varias sincronizaciones seguidas llegan juntas, como mucho un mail por hora. Se puede apagar." },
+      { kind: "MEJORA", text: "Los mails salen por portal@ y respetan el tope por hora de la casilla (lo que no entra queda en cola). Nuevo permiso de rol «Reportes» para el equipo: sin acceso a costos no ven los cambios de costo; las sincronizaciones y los mails son solo de administradores." },
+    ],
+  },
 ];

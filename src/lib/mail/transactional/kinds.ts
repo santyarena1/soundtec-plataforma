@@ -17,7 +17,7 @@ export const NOTICE_KINDS = ["account_request", "order", "lead", "form_response"
 export type ClientMailKind = (typeof CLIENT_MAIL_KINDS)[number];
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export type NoticeMailKind = `notice_${NoticeKind}`;
-export type MailKind = ClientMailKind | NoticeMailKind | "test" | "form_invite";
+export type MailKind = ClientMailKind | NoticeMailKind | "test" | "form_invite" | "report_digest" | "report_new_products";
 
 export const MAIL_KIND_LABELS: Record<MailKind, string> = {
   access_invite: "Invitación de acceso",
@@ -33,6 +33,8 @@ export const MAIL_KIND_LABELS: Record<MailKind, string> = {
   notice_ticket: "Aviso: ticket",
   test: "Prueba",
   form_invite: "Invitación de formulario",
+  report_digest: "Resumen de novedades",
+  report_new_products: "Aviso: productos nuevos detectados",
 };
 
 /** Avisos al equipo: qué los dispara (para la pantalla). */

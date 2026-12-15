@@ -16,6 +16,8 @@
 
 export type PermissionScope =
   | "dashboard"
+  /** Reportes: novedades del catálogo, búsquedas, clientes y ventas por período. */
+  | "reports.view"
   | "products.view"
   | "products.edit"
   | "products.delete"
@@ -109,6 +111,7 @@ export const PERMISSION_GROUPS: Array<{
     title: "Panel",
     items: [
       { scope: "dashboard", label: "Inicio con resumen", help: "Indicadores de pedidos, cotizaciones y clientes. Los datos de costos solo aparecen con acceso a costos." },
+      { scope: "reports.view", label: "Reportes", help: "Novedades por período: búsquedas sin resultados, productos más vistos, clientes activos y cotizaciones. Costos y sincronizaciones solo con acceso a costos o siendo administrador." },
     ],
   },
   {

@@ -8,6 +8,7 @@ import {
   ONBOARDING_INACTIVE_EVENT,
 } from "@/lib/onboarding/events";
 import {
+  BarChart3,
   BookOpen,
   Box,
   Building2,
@@ -80,6 +81,7 @@ const groups: NavGroup[] = [
     tourId: "nav-operacion",
     items: [
       { href: "/admin", label: "Inicio", icon: LayoutDashboard, exact: true, scope: "dashboard", tourId: "nav-link-dashboard" },
+      { href: "/admin/reportes", label: "Reportes", icon: BarChart3, scope: "reports.view" },
       { href: "/admin/requests", label: "Pedidos", icon: ListChecks, scope: "requests.view", tourId: "nav-link-requests" },
       { href: "/admin/quotes", label: "Cotizaciones", icon: FileSpreadsheet, scope: "quotes.view_own", tourId: "nav-link-quotes" },
       { href: "/admin/room-builder", label: "Room Builder", icon: Box, scope: "room_builder.use" },
