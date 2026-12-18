@@ -30,6 +30,9 @@ import { CatalogCategoryBar, CatalogCategoryRail } from "./catalog-side-rails";
 import { logCatalogSearch } from "@/server/catalog/search-log";
 import { canUseFeature } from "@/lib/portal-access";
 import { loadPortalAccess } from "@/server/portal-access";
+import { getQuoterContext } from "@/server/cotizador/access";
+import { activePriceClient } from "@/server/cotizador/quotes";
+import { quoterPrices } from "@/server/cotizador/pricing";
 
 export const metadata = { title: "Catálogo" };
 
@@ -56,7 +59,15 @@ export default async function ProductsPage({
   const canFavorite = canUseFeature(portalAccess, "favorites");
   const canCompare = canUseFeature(portalAccess, "compare");
   const conditions = internal || !showPrices ? null : await getConditionsView(user.id, commercialClientId);
-  const ctx = { commercialClientId, userId: user.id, isAdmin: internal, priceClientId: conditions ? conditions.priceClientId : commercialClientId };
+  // Cotizador prendido (equipo): el catálogo muestra los precios del cliente de la cotización.
+  const quoterCtx = internal ? await getQuoterContext() : null;
+  const quoter = quoterCtx ? await activePriceClient(quoterCtx) : null;
+  const ctx = {
+    commercialClientId,
+    userId: user.id,
+    isAdmin: internal,
+    priceClientId: quoter?.portalClientId ? quoter.portalClientId : conditions ? conditions.priceClientId : commercialClientId,
+  };
   const conditionsToggle = conditions?.offerToggle ? <ConditionsToggle on={conditions.conditionsOn} /> : null;
   // Editar precios desde el catálogo: quien gestiona márgenes y ve costos.
   const permissions = internal ? (await getCurrentPermissions()).permissions : null;
@@ -113,6 +124,8 @@ export default async function ProductsPage({
   const brands = listed.brands;
   // «Destacar rubro en su marca» en cada tarjeta (equipo con permiso de estrella).
   const rubroHighlights = canFeature ? await getRubroHighlights(items.map((i) => i.id)) : undefined;
+  // Por producto: si el cliente de la cotización lo ve, de dónde sale el precio y si se puede cotizar.
+  const quoterFlags = quoter?.on ? Object.fromEntries(await quoterPrices(items.map((i) => i.id), quoter.portalClientId, quoter.clientName)) : undefined;
   // Series del fabricante: debajo de Rubros (columna en PC; mismo desplegable en tablet y celular).
   const seriesProps = { series: brandSeries, brandIds: urlState.brandIds, crestronOnly: urlState.crestronOnly, activeIds: urlState.lineIds, params: rawParams, basePath: "/portal/products" };
   const series = hasSeriesFilter(seriesProps)
@@ -199,10 +212,10 @@ export default async function ProductsPage({
             description="Probá con otra palabra, otra marca o «Todos los rubros»."
           />
         ) : urlState.view === "table" ? (
-          <CatalogTable items={items} internal={internal} canFavorite={canFavorite} canCompare={canCompare} />
+          <CatalogTable items={items} internal={internal} canFavorite={canFavorite} canCompare={canCompare} quoterFlags={quoterFlags} />
         ) : (
           // Una sola grilla continua (destacados primero, después los rubros en el orden de la marca), sin títulos.
-          <CatalogGrid items={items} internal={internal} canFeature={canFeature} rubroHighlights={rubroHighlights} withSidebar canFavorite={canFavorite} canCompare={canCompare} />
+          <CatalogGrid items={items} internal={internal} canFeature={canFeature} rubroHighlights={rubroHighlights} withSidebar canFavorite={canFavorite} canCompare={canCompare} quoterFlags={quoterFlags} />
         )}
 
         {totalPages > 1 ? (

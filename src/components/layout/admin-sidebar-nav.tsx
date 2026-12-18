@@ -40,6 +40,7 @@ import {
   ScrollText,
   Wrench,
   Inbox,
+  BadgePercent,
 } from "lucide-react";
 import type { PermissionScope } from "@/lib/permissions";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
@@ -54,7 +55,7 @@ type NavItem = {
   anyScope?: PermissionScope[];
   /** data-tour para el paseo de bienvenida. */
   tourId?: string;
-  badgeKey?: "accountRequests" | "soundtubeReview";
+  badgeKey?: "accountRequests" | "soundtubeReview" | "discountRequests";
   /** Pantalla con costos, márgenes, proveedores o importación: solo con acceso a costos. */
   costs?: boolean;
   /** Pantalla con precios de venta: con acceso «solo venta» o «todo». */
@@ -84,6 +85,7 @@ const groups: NavGroup[] = [
       { href: "/admin/reportes", label: "Reportes", icon: BarChart3, scope: "reports.view" },
       { href: "/admin/requests", label: "Pedidos", icon: ListChecks, scope: "requests.view", tourId: "nav-link-requests" },
       { href: "/admin/quotes", label: "Cotizaciones", icon: FileSpreadsheet, scope: "quotes.view_own", tourId: "nav-link-quotes" },
+      { href: "/admin/cotizador", label: "Cotizador: descuentos", icon: BadgePercent, adminOnly: true, badgeKey: "discountRequests" },
       { href: "/admin/room-builder", label: "Room Builder", icon: Box, scope: "room_builder.use" },
       { href: "/admin/clients", label: "Clientes", icon: Users, anyScope: ["clients.view", "clients.view_all"], tourId: "nav-link-clients" },
       { href: "/admin/account-requests", label: "Solicitudes de cuenta", icon: UserPlus, anyScope: ["account_requests.create", "account_requests.review"], badgeKey: "accountRequests", tourId: "nav-link-account-requests" },
@@ -168,7 +170,7 @@ interface Props {
   seesSalePrices?: boolean;
   /** En el drawer mobile conviene ver todos los grupos abiertos. */
   expandAll?: boolean;
-  counts?: Partial<Record<"accountRequests" | "soundtubeReview", number>>;
+  counts?: Partial<Record<"accountRequests" | "soundtubeReview" | "discountRequests", number>>;
   /** Módulos temporales activos. */
   active?: Partial<Record<"soundtubeReview", boolean>>;
 }

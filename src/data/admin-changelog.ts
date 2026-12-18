@@ -3462,4 +3462,30 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Los mails salen por portal@ y respetan el tope por hora de la casilla (lo que no entra queda en cola). Nuevo permiso de rol «Reportes» para el equipo: sin acceso a costos no ven los cambios de costo; las sincronizaciones y los mails son solo de administradores." },
     ],
   },
+  {
+    id: "ship-2026-12-17-cotizador",
+    version: "2.74.0",
+    releasedAt: "2026-12-17T23:00:00.000Z",
+    summary: "Cotizador: el equipo arma cotizaciones desde el catálogo del portal con el precio de cada cliente y las manda por mail, WhatsApp, PDF o link.",
+    items: [
+      { kind: "NUEVO", text: "Portal › botón «Cotizador» arriba (solo el equipo con el permiso «Usar el Cotizador», que el rol Vendedor trae prendido). Se elige para quién es la cotización (sus clientes primero, buscador para el resto) o se carga un cliente nuevo con nombre y WhatsApp o mail; si el CUIT, el mail o el teléfono ya existen, ofrece «Usar ese cliente». Desde ahí todo el catálogo y las fichas muestran el precio de ese cliente con sus descuentos, y avisa si no ve un producto o lo ve sin precio." },
+      { kind: "NUEVO", text: "Cada tarjeta y cada ficha tienen «+ Agregar a la cotización». La cotización se arma en un panel abajo a la derecha (o desde abajo en el celular) con fotos, cantidades, «Quitar» y el total + IVA; se guarda sola. Numeración propia COTR-0001, aparte de las COT del admin." },
+      { kind: "NUEVO", text: "Ficha del producto: «Precio por cliente» muestra cuánto le sale a cada cliente del vendedor, con su condición en palabras («10 % en Crestron · 5 % general») y «Cotizar» para arrancar la cotización con ese cliente." },
+      { kind: "NUEVO", text: "Cotización completa: cantidades, nota por línea, vencimiento (7 días por defecto), observaciones y condiciones. Se manda por mail (con la plantilla del portal y el link al PDF), por WhatsApp (abre el chat con el texto y el link), se descarga en PDF o se copia el link. El link es una página para ver sin login, sin costos ni datos internos; al abrirla queda «Vista» con fecha y cantidad de veces." },
+      { kind: "NUEVO", text: "El vendedor no pone descuentos: los pide por línea o para toda la cotización con un comentario. Les llega un mail a los administradores y aparecen en Ventas › Cotizador: descuentos, donde se aprueban fijando el % o el precio, o se rechazan. Lo aprobado se aplica al instante y queda quién lo aprobó." },
+      { kind: "NUEVO", text: "Mis cotizaciones (portal): número, cliente, total, estado (Borrador, Enviada, Vista, Aceptada, No avanzó, Vencida), filtros y buscador; duplicar, seguir cargando y marcar cómo terminó. Los admins ven las de todos con filtro por vendedor. Cada cotización tiene su historial, incluido «Cotizado por X, cliente de Y» cuando se cotiza a un cliente de otro vendedor." },
+      { kind: "MEJORA", text: "Los precios quedan congelados al mandarla; si después cambian, la cotización lo avisa y ofrece «Actualizar precios». Un admin configura el próximo número, los días de validez y las condiciones por defecto." },
+    ],
+  },
+  {
+    id: "ship-2026-12-18-cotizador-diseno",
+    version: "2.74.1",
+    releasedAt: "2026-12-18T03:00:00.000Z",
+    summary: "Cotizador: mismos colores del portal, precio del cliente sin carteles y panel lateral que no desarma el catálogo.",
+    items: [
+      { kind: "MEJORA", text: "El Cotizador usa los colores del portal: azul marino y el azul de las acciones, sin verde. Botón «Cotizador» del encabezado del mismo tamaño que «Modo admin» (relleno cuando está prendido) y franja de arriba más sobria." },
+      { kind: "MEJORA", text: "Con un cliente elegido las tarjetas y la ficha ya no muestran el cartel rojo «Descuento» sobre la foto: el precio del cliente se ve en su tamaño de siempre, debajo el de lista tachado chico y una línea gris «Precio de QA Hotel · 10 % en Crestron». Lo que ve cada cliente en su portal no cambia." },
+      { kind: "MEJORA", text: "La cotización arranca achicada en una pestaña abajo a la derecha «Cotización · 3 productos · USD … + IVA». Al tocarla se abre un panel lateral de 400 px que se pone encima del catálogo, con su propio scroll y «Cerrar»: el catálogo mantiene sus columnas y se sigue moviendo por debajo. Agregar un producto avisa «Agregado a la cotización» y deja el panel como estaba." },
+    ],
+  },
 ];

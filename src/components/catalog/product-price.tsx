@@ -19,15 +19,31 @@ export function ProductPrice({
   regularUsd,
   discountPercent,
   size,
+  regularSmall = false,
   className,
 }: {
   finalUsd: number;
   regularUsd?: number | null;
   discountPercent?: number | null;
   size: PriceSize;
+  /** Cotizador: el precio de lista tachado va chico, debajo (el del cliente manda). */
+  regularSmall?: boolean;
   className?: string;
 }) {
   const showRegular = !!regularUsd && !!discountPercent && discountPercent > 0 && regularUsd > finalUsd;
+  if (regularSmall) {
+    return (
+      <p className={cn("flex flex-col font-semibold leading-tight tabular-nums", className)}>
+        <span className={cn("text-foreground", SIZE[size], size === "detail" && "tracking-tight")}>{formatUsd(finalUsd)}</span>
+        {showRegular ? (
+          <span className="mt-0.5 text-[13px] font-normal text-muted-foreground line-through">
+            <span className="sr-only">Precio de lista: </span>
+            {formatUsd(regularUsd!)}
+          </span>
+        ) : null}
+      </p>
+    );
+  }
   return (
     <p className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-0.5 font-semibold leading-tight tabular-nums", SIZE[size], size === "detail" && "tracking-tight", className)}>
       <span className="text-foreground">{formatUsd(finalUsd)}</span>

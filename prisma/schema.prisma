@@ -2860,3 +2860,160 @@ model MailLog {
   @@index([status, createdAt])
   @@index([channel, sentAt])
 }
+
+// ─── Cotizador (cotizaciones desde la vitrina del portal) ─────────────────────
+// Separado del módulo de Cotizaciones del admin: tablas, numeración (COTR-) y
+// pantallas propias. Sin relaciones con User/Client (solo ids) para no tocar
+// esos modelos; los nombres se leen aparte.
+
+enum CotizadorStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  NOT_ADVANCED
+}
+
+enum CotizadorDiscountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Clientes del Cotizador: los rápidos (sin cuenta) y una copia enlazada de cada cliente del portal que se cotiza.
+model CotizadorClient {
+  id             String   @id @default(cuid())
+  name           String
+  contactName    String?
+  company        String?
+  email          String?
+  whatsapp       String?
+  /// Solo dígitos del WhatsApp (para detectar duplicados).
+  phoneDigits    String?
+  taxId          String?
+  notes          String?
+  /// Cliente del portal (Client.id): los precios salen de sus condiciones.
+  linkedClientId String?  @unique
+  /// Vendedor a cargo (User.id).
+  ownerId        String?
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  quotes CotizadorQuote[]
+
+  @@index([ownerId])
+  @@index([name])
+  @@index([email])
+  @@index([phoneDigits])
+  @@index([taxId])
+}
+
+model CotizadorQuote {
+  id              String           @id @default(cuid())
+  /// COTR-0001
+  number          String           @unique
+  status          CotizadorStatus  @default(DRAFT)
+  /// Vendedor que la armó (User.id).
+  ownerId         String
+  clientId        String?
+  client          CotizadorClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Vendedor a cargo del cliente al momento de cotizar (para «cliente de otro vendedor»).
+  clientOwnerId   String?
+  validUntil      DateTime?
+  notes           String?
+  terms           String?
+  /// Descuento aprobado sobre toda la cotización (%).
+  discountPercent Decimal?         @db.Decimal(6, 3)
+  shareToken      String           @unique
+  sentAt          DateTime?
+  firstViewedAt   DateTime?
+  lastViewedAt    DateTime?
+  viewCount       Int              @default(0)
+  decidedAt       DateTime?
+  /// Momento en que se calcularon los precios de las líneas.
+  pricedAt        DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  items            CotizadorItem[]
+  events           CotizadorEvent[]
+  discountRequests CotizadorDiscountRequest[]
+
+  @@index([ownerId, updatedAt])
+  @@index([clientId])
+  @@index([status])
+}
+
+model CotizadorItem {
+  id                      String         @id @default(cuid())
+  quoteId                 String
+  quote                   CotizadorQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  productId               String?
+  position                Int            @default(0)
+  quantity                Int            @default(1)
+  code                    String?
+  brand                   String?
+  name                    String
+  imageUrl                String?
+  note                    String?
+  /// Precio de lista (sin condiciones del cliente), USD sin IVA.
+  listPriceUsd            Decimal        @db.Decimal(14, 2)
+  /// Precio con las condiciones del cliente, USD sin IVA (congelado).
+  unitPriceUsd            Decimal        @db.Decimal(14, 2)
+  /// «Con 10 % de Hotel Alvear» / «Precio de lista».
+  conditionLabel          String?
+  /// Descuento aprobado por un admin para esta línea (%).
+  approvedDiscountPercent Decimal?       @db.Decimal(6, 3)
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  @@index([quoteId, position])
+}
+
+model CotizadorEvent {
+  id        String         @id @default(cuid())
+  quoteId   String
+  quote     CotizadorQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  kind      String
+  message   String
+  actorId   String?
+  meta      Json?
+  createdAt DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
+}
+
+model CotizadorDiscountRequest {
+  id              String                  @id @default(cuid())
+  quoteId         String
+  quote           CotizadorQuote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  /// null = sobre toda la cotización.
+  itemId          String?
+  comment         String
+  status          CotizadorDiscountStatus @default(PENDING)
+  requestedById   String
+  approvedPercent Decimal?                @db.Decimal(6, 3)
+  decidedById     String?
+  decidedAt       DateTime?
+  decisionNote    String?
+  createdAt       DateTime                @default(now())
+
+  @@index([status, createdAt])
+  @@index([quoteId])
+}
+
+/// Correlativo de la numeración COTR (una fila por serie).
+model CotizadorCounter {
+  id   String @id
+  next Int
+}
+
+/// Estado del Cotizador de cada usuario del equipo: prendido, cotización abierta y panel achicado.
+model CotizadorState {
+  userId    String   @id
+  isOn      Boolean  @default(false)
+  quoteId   String?
+  collapsed Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}

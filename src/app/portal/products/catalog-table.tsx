@@ -13,6 +13,7 @@ import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
 import { CommercialTagBadge, ProductLabelChips } from "@/components/catalog/commercial-tag-badge";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { CompareToggle } from "@/components/compare/compare-toggle";
+import { AddToQuoteButton, QuoterPriceLabel, type QuoterProductFlags } from "@/components/cotizador/add-to-quote-button";
 
 interface TableProps {
   items: CatalogProduct[];
@@ -23,13 +24,16 @@ interface TableProps {
   /** «Qué puede ver y usar» de la empresa: sin favoritos o sin comparar no se muestran los botones. */
   canFavorite?: boolean;
   canCompare?: boolean;
+  /** Cotizador prendido: precio de qué cliente, si lo ve y si se puede cotizar (por producto). */
+  quoterFlags?: Record<string, QuoterProductFlags>;
 }
 
 /** Cartel comercial sobre la foto (ver lib/commercial-tags): siempre en la misma esquina. */
-function promoTag(p: CatalogProduct) {
+function promoTag(p: CatalogProduct, quoterOn: boolean) {
   return commercialTagFor({
     commercialTag: p.commercialTag,
-    discountPercent: p.pricing?.discountPercent ?? null,
+    // Con el Cotizador prendido el descuento del cliente se lee en el precio, no en un cartel sobre la foto.
+    discountPercent: quoterOn ? null : p.pricing?.discountPercent ?? null,
     priceOnRequest: priceOnRequest(p),
   });
 }
@@ -40,7 +44,7 @@ function promoTag(p: CatalogProduct) {
  * de corrido y, a la derecha, el precio grande con su acción. Pensada para
  * leerse cómoda (letra generosa, buen contraste) y para invitar a abrir la ficha.
  */
-export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true }: TableProps) {
+export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true, quoterFlags }: TableProps) {
   return (
     <ul className="space-y-4">
       {items.map((p) => {
@@ -49,7 +53,7 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
         // Código Tango: solo el equipo de Soundtec (en el portal; nunca en el público).
         const code = internal && !publicMode ? tangoCode(p.internalSku) : null;
         const onRequest = priceOnRequest(p);
-        const promo = promoTag(p);
+        const promo = promoTag(p, Boolean(quoterFlags));
         const crumbs = [p.categoryName, seriesChipLabel(p)].filter(Boolean).join(" · ");
         return (
           <li
@@ -142,12 +146,15 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                           regularUsd={p.pricing!.priceBeforeDiscountUsd}
                           discountPercent={p.pricing!.discountPercent}
                           size="row"
+                          regularSmall={Boolean(quoterFlags)}
                         />
                         <p className="text-xs text-muted-foreground">+ IVA</p>
                       </>
                     )}
+                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.cardLabel} className="mt-1" /> : null}
                   </div>
                   <AddToDraftButton productId={p.id} productName={p.normalizedName} />
+                  {quoterFlags ? <AddToQuoteButton productId={p.id} flags={quoterFlags[p.id]} /> : null}
                   {canFavorite ? (
                     <div className="flex justify-center">
                       <FavoriteButton productId={p.id} isFavorite={p.isFavorite} label />

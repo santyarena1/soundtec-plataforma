@@ -18,6 +18,13 @@ import { getSessionOnboardingState } from "@/server/onboarding-state";
 import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
 import { canUseFeature } from "@/lib/portal-access";
 import { getViewerPortalAccess } from "@/server/portal-access-viewer";
+import { getQuoterContext } from "@/server/cotizador/access";
+import { loadSnapshot } from "@/server/cotizador/quotes";
+import { QuoterProvider } from "@/components/cotizador/quoter-context";
+import { QuoterHeaderButton, QuoterStrip } from "@/components/cotizador/quoter-bar";
+import { QuoterPanel } from "@/components/cotizador/quoter-panel";
+import { ClientPicker } from "@/components/cotizador/client-picker";
+import { FileText } from "lucide-react";
 
 const navItems = [
   { href: "/portal", label: "Inicio", icon: LayoutDashboard },
@@ -49,12 +56,19 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
     getSessionOnboardingState(),
   ]);
 
+  // Cotizador: solo el equipo con el permiso (con «Ver como» la sesión es la del cliente y no aparece).
+  const quoterCtx = viewing ? null : await getQuoterContext();
+  const quoterSnapshot = quoterCtx ? await loadSnapshot(quoterCtx).catch((error) => {
+    console.error("[cotizador] no se pudo leer el estado", error);
+    return null;
+  }) : null;
+
   async function handleSignOut() {
     "use server";
     await signOut({ redirectTo: "/login" });
   }
 
-  return (
+  const shell = (
     <div className="flex min-h-dvh min-w-0 max-w-full flex-col">
       {/* Primero: lo guardado en el navegador (comparar, último catálogo…) es de este usuario. */}
       <BrowserOwnerSync owner={browserOwner} />
@@ -83,12 +97,22 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
+            {quoterSnapshot ? (
+              <Link
+                href="/portal/cotizaciones"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <FileText className="h-4 w-4" />
+                Cotizaciones
+              </Link>
+            ) : null}
             {comingSoonItems.map((item) => (
               <span
                 key={item.label}
                 aria-disabled="true"
                 title="Próximamente"
-                className="inline-flex h-9 cursor-not-allowed items-center gap-2 rounded-md px-3 text-sm text-muted-foreground/60"
+                // Con el Cotizador (equipo) el menú suma «Cotizaciones»: los «Próximamente» solo entran en pantallas anchas.
+                className={`${quoterSnapshot ? "hidden 2xl:inline-flex" : "inline-flex"} h-9 cursor-not-allowed items-center gap-2 rounded-md px-3 text-sm text-muted-foreground/60`}
               >
                 <item.icon className="h-4 w-4" />
                 {/* «Próximamente» en una línea mínima debajo: el botón no crece. */}
@@ -102,6 +126,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <PortalOnboardingButton />
+            {quoterSnapshot ? <QuoterHeaderButton /> : null}
             {(session.user.role === "ADMIN" || session.user.role === "SUPER_ADMIN" || session.user.role === "STAFF") && (
               <ButtonLink
                 href="/admin"
@@ -128,8 +153,9 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      {quoterSnapshot ? <QuoterStrip /> : null}
 
-      <main className="container-page 2xl:max-w-[96rem] min-w-0 flex-1 py-5 pb-28 sm:py-8 md:pb-8">{children}</main>
+      <main id="portal-main" className="container-page 2xl:max-w-[96rem] min-w-0 flex-1 py-5 pb-28 sm:py-8 md:pb-8">{children}</main>
 
       <footer className="mb-16 border-t border-border bg-card md:mb-0">
         <div className="container-page 2xl:max-w-[96rem] flex flex-col gap-1 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
@@ -141,8 +167,16 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
       {CUSTOMER_ORDERS_ENABLED ? <DraftMiniCart draft={draftSummary} /> : null}
       {showCompare ? <CompareTray basePath="/portal" /> : null}
       <PortalBottomNav showFavorites={showFavorites} />
+      {quoterSnapshot ? (
+        <>
+          <QuoterPanel />
+          <ClientPicker />
+        </>
+      ) : null}
       <PortalToaster />
       {viewing ? null : <OnboardingHost surface="portal" initialState={onboardingState} />}
     </div>
   );
+
+  return quoterSnapshot ? <QuoterProvider initial={quoterSnapshot}>{shell}</QuoterProvider> : shell;
 }

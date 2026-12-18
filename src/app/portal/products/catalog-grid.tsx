@@ -16,6 +16,7 @@ import { seriesChipLabel } from "@/lib/product-lines/chip";
 import { CommercialTagBadge, ProductLabelChips } from "@/components/catalog/commercial-tag-badge";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { CompareToggle } from "@/components/compare/compare-toggle";
+import { AddToQuoteButton, QuoterPriceLabel, type QuoterProductFlags } from "@/components/cotizador/add-to-quote-button";
 
 interface GridProps {
   items: CatalogProduct[];
@@ -34,6 +35,8 @@ interface GridProps {
   /** «Qué puede ver y usar» de la empresa: sin favoritos o sin comparar no se muestran los botones. */
   canFavorite?: boolean;
   canCompare?: boolean;
+  /** Cotizador prendido: precio de qué cliente, si lo ve y si se puede cotizar (por producto). */
+  quoterFlags?: Record<string, QuoterProductFlags>;
 }
 
 /**
@@ -52,9 +55,9 @@ interface GridProps {
  *  │ [ Agregar ]          │
  *  └──────────────────────┘
  */
-export function CatalogGrid({ items, publicMode = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights, canFavorite = true, canCompare = true }: GridProps) {
+export function CatalogGrid({ items, publicMode = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights, canFavorite = true, canCompare = true, quoterFlags }: GridProps) {
   return (
-    <div className={withSidebar ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
+    <div data-catalog-grid className={withSidebar ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
       {items.map((p) => {
         const href = `${basePath}/${p.id}`;
         const card = (
@@ -87,7 +90,8 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
                 // Cartel comercial (descuento, A pedido, liquidación…) y etiquetas del panel: abajo a la izquierda de la foto.
                 const tag = commercialTagFor({
                   commercialTag: p.commercialTag,
-                  discountPercent: p.pricing?.discountPercent ?? null,
+                  // Con el Cotizador prendido el descuento del cliente no va en cartel sobre la foto: se lee en el precio.
+                  discountPercent: quoterFlags ? null : p.pricing?.discountPercent ?? null,
                   priceOnRequest: priceOnRequest(p),
                 });
                 if (!tag && p.labels.length === 0) return null;
@@ -161,10 +165,13 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
                           regularUsd={p.pricing.priceBeforeDiscountUsd}
                           discountPercent={p.pricing.discountPercent}
                           size="card"
+                          regularSmall={Boolean(quoterFlags)}
                         />
                       )}
                     </div>
+                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.cardLabel} className="-mt-1" /> : null}
                     <AddToDraftButton productId={p.id} productName={p.normalizedName} />
+                    {quoterFlags ? <AddToQuoteButton productId={p.id} flags={quoterFlags[p.id]} /> : null}
                   </>
                 )}
               </div>

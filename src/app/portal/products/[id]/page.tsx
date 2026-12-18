@@ -50,6 +50,11 @@ import { getMoreFromSeries } from "@/lib/catalog";
 import { AdminQuickEdit } from "@/components/admin-quick-edit/admin-quick-edit";
 import { canUseFeature, productPriceHidden } from "@/lib/portal-access";
 import { loadPortalAccess, withoutHiddenPrices } from "@/server/portal-access";
+import { getQuoterContext } from "@/server/cotizador/access";
+import { activePriceClient } from "@/server/cotizador/quotes";
+import { quoterPrices } from "@/server/cotizador/pricing";
+import { AddToQuoteButton, QuoterPriceLabel } from "@/components/cotizador/add-to-quote-button";
+import { PriceByClientBox } from "@/components/cotizador/price-by-client";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -109,7 +114,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const isAdminViewer = isPanelRole(user.role);
   const commercialClientId = !isAdminViewer ? await resolveCommercialClientId(user.id) : null;
   // «Activá tus descuentos»: con condiciones propias se ve lista hasta que el cliente lo prende.
-  const priceClientId = commercialClientId ? (await getConditionsView(user.id, commercialClientId)).priceClientId : null;
+  // Cotizador prendido (equipo): la ficha muestra el precio del cliente de la cotización.
+  const quoterCtx = isAdminViewer ? await getQuoterContext() : null;
+  const quoter = quoterCtx ? await activePriceClient(quoterCtx) : null;
+  const priceClientId = commercialClientId ? (await getConditionsView(user.id, commercialClientId)).priceClientId : quoter?.portalClientId ?? null;
+  const quoterFlags = quoter?.on ? (await quoterPrices([id], quoter.portalClientId, quoter.clientName)).get(id) ?? null : null;
   if (!isAdminViewer) {
     if (!commercialClientId) notFound();
     if (product.brand?.hiddenFromCatalog) notFound();
@@ -194,7 +203,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   // Cartel comercial (descuento, A pedido…) y etiquetas del panel, junto al título.
   const commercialTag = commercialTagFor({
     commercialTag: product.commercialTag,
-    discountPercent: pricing.discountPercent,
+    // Con el Cotizador prendido el descuento del cliente se lee en el precio, sin cartel.
+    discountPercent: quoterFlags ? 0 : pricing.discountPercent,
     priceOnRequest: product.requiresQuote || pricing.finalPriceUsd <= 0,
   });
   const productLabels = product.labels.map((l) => l.label).sort((a, b) => a.name.localeCompare(b.name, "es-AR", { sensitivity: "base" }));
@@ -370,7 +380,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <StockBadge status={product.stockStatus} qty={product.stockQuantity} internal={isAdminViewer} />
               {hasConfigurator({ isCustomizable: product.isCustomizable, optionCount: product.options.length }) ? <Badge tone="accent">Configurable</Badge> : null}
               {product.kind === "ACCESORIO" ? <Badge tone="warning">Accesorio</Badge> : <Badge tone="primary">Producto principal</Badge>}
-              {pricing.discountPercent > 0 && commercialTag?.kind !== "discount" ? (
+              {pricing.discountPercent > 0 && !quoterFlags && commercialTag?.kind !== "discount" ? (
                 <Badge tone="success">Descuento {formatPercent(pricing.discountPercent)}</Badge>
               ) : null}
               {/* Dato del fabricante, solo para el equipo: al cliente no se le muestra ningún cartel por esto. */}
@@ -401,10 +411,13 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                     regularUsd={pricing.priceBeforeDiscountUsd}
                     discountPercent={pricing.discountPercent}
                     size="detail"
+                    regularSmall={Boolean(quoterFlags)}
                   />
                   <PriceTaxNotice compact />
+                  <QuoterPriceLabel label={quoterFlags?.cardLabel} className="text-sm" />
                 </>
               )}
+              {quoterFlags ? <AddToQuoteButton productId={product.id} flags={quoterFlags} size="detail" /> : null}
 
               {isAdmin ? (
                 <div className="rounded-md border border-dashed border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
@@ -420,6 +433,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                   </ul>
                 </div>
               ) : null}
+
+              {quoterCtx ? <PriceByClientBox productId={product.id} /> : null}
 
               {isAdminViewer ? (
                 <div className="space-y-2">
