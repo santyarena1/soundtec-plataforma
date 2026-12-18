@@ -65,7 +65,7 @@ export function QuoteSideActions({
           type="button"
           disabled={busy !== null || status === "ACCEPTED"}
           onClick={() => void run("acc", () => changeStatus(quoteId, "ACCEPTED"))}
-          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-success text-[15px] font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-50"
+          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-semibold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
         >
           {spin("acc")} Aceptada
         </button>

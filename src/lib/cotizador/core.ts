@@ -223,6 +223,18 @@ export function lineConditionLabel(input: { listPriceUsd: number; finalPriceUsd:
   return "Precio de lista (sin descuento)";
 }
 
+/**
+ * Línea discreta debajo del precio (tarjetas y ficha) con el Cotizador
+ * prendido: «Precio de QA Hotel · 10 % en Crestron».
+ */
+export function cardConditionLabel(input: { listPriceUsd: number; finalPriceUsd: number; discountPercent: number; clientName: string | null; clientRule: boolean; brandName: string | null }): string {
+  if (!input.clientName) return "Precio de lista";
+  const of = `Precio de ${input.clientName}`;
+  if (input.clientRule && input.discountPercent > 0) return `${of} · ${pct(input.discountPercent)} ${input.brandName ? `en ${input.brandName}` : "de descuento"}`;
+  if (input.finalPriceUsd + 0.005 < input.listPriceUsd) return `Precio especial de ${input.clientName}`;
+  return `${of} · sin descuento`;
+}
+
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
 
 export function formatUsdPlain(n: number): string {

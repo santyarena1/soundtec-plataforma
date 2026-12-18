@@ -48,11 +48,19 @@ test.describe("vendedor", () => {
     await slow(strip).toContainText("10 % en Crestron");
     // Las tarjetas muestran el precio de ese cliente.
     const card = page.locator("article").first();
-    await slow(card).toContainText("Con 10 % de QA Hotel");
+    await slow(card).toContainText("Precio de QA Hotel");
+    await slow(card).toContainText("10 % en Crestron");
+    // Sin cartel rojo de descuento sobre la foto con el Cotizador prendido.
+    await expect(card.getByText(/^Descuento/)).toHaveCount(0);
 
     const add = card.getByTestId("add-to-quote");
     await add.click();
     await slow(add).toContainText("En la cotización (1)");
+    // Agregar no abre el panel: la pestaña de abajo muestra el total y lo abre.
+    const pill = page.getByTestId("quoter-pill");
+    await slow(pill).toContainText("1 producto");
+    await slow(pill).toContainText("+ IVA");
+    await pill.click();
     await slow(page.getByTestId("quoter-panel")).toContainText("+ IVA");
 
     await page.getByRole("link", { name: "Ver cotización completa y enviar" }).click();

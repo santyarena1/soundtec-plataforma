@@ -77,7 +77,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
             </p>
           ) : null}
           {doc.validUntil ? (
-            <p className={`mt-3 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-medium ${expired ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}`}>
+            <p className={`mt-3 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-medium ${expired ? "bg-warning/10 text-warning" : "bg-secondary text-primary"}`}>
               <CalendarClock className="h-4 w-4" aria-hidden />
               {expired ? `Venció el ${date(doc.validUntil)}: consultá los precios actualizados con tu vendedor.` : `Vale hasta el ${date(doc.validUntil)}`}
             </p>
@@ -115,7 +115,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
             {doc.totals.discountUsd > 0 ? (
               <>
                 <p className="flex justify-between text-[15px]"><span>Subtotal</span><span className="tabular-nums">{formatUsd(doc.totals.subtotalUsd)}</span></p>
-                <p className="flex justify-between text-[15px] text-success"><span>Descuento especial ({doc.totals.discountPercent.toLocaleString("es-AR")} %)</span><span className="tabular-nums">− {formatUsd(doc.totals.discountUsd)}</span></p>
+                <p className="flex justify-between text-[15px] text-primary"><span>Descuento especial ({doc.totals.discountPercent.toLocaleString("es-AR")} %)</span><span className="tabular-nums">− {formatUsd(doc.totals.discountUsd)}</span></p>
               </>
             ) : null}
             <p className="flex items-baseline justify-between gap-3">

@@ -87,7 +87,8 @@ export async function quoterSnapshot(): Promise<Result<{ snapshot: QuoterSnapsho
 
 export async function turnQuoterOn(): Promise<Result<{ snapshot: QuoterSnapshot }>> {
   return run(async (ctx) => {
-    await saveQuoterState(ctx.user.id, { isOn: true, collapsed: false });
+    // Arranca con la pestaña achicada: el vendedor la abre cuando quiere (no tapa el catálogo).
+    await saveQuoterState(ctx.user.id, { isOn: true, collapsed: true });
     return snap(ctx);
   });
 }

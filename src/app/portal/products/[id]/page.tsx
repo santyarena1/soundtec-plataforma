@@ -203,7 +203,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   // Cartel comercial (descuento, A pedido…) y etiquetas del panel, junto al título.
   const commercialTag = commercialTagFor({
     commercialTag: product.commercialTag,
-    discountPercent: pricing.discountPercent,
+    // Con el Cotizador prendido el descuento del cliente se lee en el precio, sin cartel.
+    discountPercent: quoterFlags ? 0 : pricing.discountPercent,
     priceOnRequest: product.requiresQuote || pricing.finalPriceUsd <= 0,
   });
   const productLabels = product.labels.map((l) => l.label).sort((a, b) => a.name.localeCompare(b.name, "es-AR", { sensitivity: "base" }));
@@ -379,7 +380,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <StockBadge status={product.stockStatus} qty={product.stockQuantity} internal={isAdminViewer} />
               {hasConfigurator({ isCustomizable: product.isCustomizable, optionCount: product.options.length }) ? <Badge tone="accent">Configurable</Badge> : null}
               {product.kind === "ACCESORIO" ? <Badge tone="warning">Accesorio</Badge> : <Badge tone="primary">Producto principal</Badge>}
-              {pricing.discountPercent > 0 && commercialTag?.kind !== "discount" ? (
+              {pricing.discountPercent > 0 && !quoterFlags && commercialTag?.kind !== "discount" ? (
                 <Badge tone="success">Descuento {formatPercent(pricing.discountPercent)}</Badge>
               ) : null}
               {/* Dato del fabricante, solo para el equipo: al cliente no se le muestra ningún cartel por esto. */}
@@ -410,9 +411,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                     regularUsd={pricing.priceBeforeDiscountUsd}
                     discountPercent={pricing.discountPercent}
                     size="detail"
+                    regularSmall={Boolean(quoterFlags)}
                   />
                   <PriceTaxNotice compact />
-                  <QuoterPriceLabel label={quoterFlags?.label} withIva className="text-[15px]" />
+                  <QuoterPriceLabel label={quoterFlags?.cardLabel} className="text-sm" />
                 </>
               )}
               {quoterFlags ? <AddToQuoteButton productId={product.id} flags={quoterFlags} size="detail" /> : null}

@@ -91,7 +91,7 @@ export default async function CotizadorAdminPage({ searchParams }: { searchParam
                     </td>
                     <td className="px-3 py-2">{r.target.kind === "line" ? r.target.name : "Toda la cotización"}</td>
                     <td className="px-3 py-2">{r.sellerName}</td>
-                    <td className={`px-3 py-2 font-medium ${r.status === "APPROVED" ? "text-success" : "text-destructive"}`}>
+                    <td className={`px-3 py-2 font-medium ${r.status === "APPROVED" ? "text-primary" : "text-destructive"}`}>
                       {r.status === "APPROVED" ? `Aprobado ${pct(r.approvedPercent ?? 0)}` : "Rechazado"} · {r.decidedBy}
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{r.decidedAt ? formatDate(r.decidedAt) : "—"}</td>

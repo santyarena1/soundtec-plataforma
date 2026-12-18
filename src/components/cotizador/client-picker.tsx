@@ -77,7 +77,7 @@ function SearchClients({ onNew }: { onNew: () => void }) {
         <button
           type="button"
           onClick={onNew}
-          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-success text-base font-semibold text-success-foreground hover:bg-success/90"
+          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-accent text-base font-semibold text-accent-foreground hover:bg-accent/90"
         >
           <UserPlus className="h-5 w-5" aria-hidden /> Cliente nuevo
         </button>
@@ -111,7 +111,7 @@ function SearchClients({ onNew }: { onNew: () => void }) {
                     type="button"
                     disabled={quoter.busy}
                     onClick={() => void quoter.choose(c.kind === "portal" ? { kind: "portal", clientId: c.id } : { kind: "quick", quickClientId: c.id })}
-                    className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-success/50 hover:bg-success/5 disabled:opacity-60"
+                    className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-accent/50 hover:bg-secondary/60 disabled:opacity-60"
                     aria-current={selected || undefined}
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
@@ -124,7 +124,7 @@ function SearchClients({ onNew }: { onNew: () => void }) {
                     {!c.mine && c.ownerName ? (
                       <span className="shrink-0 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">Cliente de {c.ownerName}</span>
                     ) : c.mine ? (
-                      <span className="shrink-0 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">Tuyo</span>
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">Tuyo</span>
                     ) : null}
                   </button>
                 </li>
@@ -199,7 +199,7 @@ function NewClientForm({ onBack }: { onBack: () => void }) {
                 type="button"
                 disabled={quoter.busy}
                 onClick={() => void quoter.choose(d.kind === "portal" ? { kind: "portal", clientId: d.id } : { kind: "quick", quickClientId: d.id })}
-                className="mt-2 inline-flex h-11 items-center rounded-lg bg-success px-4 text-base font-semibold text-success-foreground hover:bg-success/90"
+                className="mt-2 inline-flex h-11 items-center rounded-lg bg-accent px-4 text-base font-semibold text-accent-foreground hover:bg-accent/90"
               >
                 Usar ese cliente
               </button>
@@ -255,7 +255,7 @@ function NewClientForm({ onBack }: { onBack: () => void }) {
           </Field>
         </div>
       ) : (
-        <button type="button" onClick={() => setMore(true)} className="text-base font-semibold text-success hover:underline">
+        <button type="button" onClick={() => setMore(true)} className="text-base font-semibold text-accent hover:underline">
           + Más datos (empresa, CUIT, notas)
         </button>
       )}
@@ -263,7 +263,7 @@ function NewClientForm({ onBack }: { onBack: () => void }) {
       {error ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-base text-destructive">{error}</p> : null}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        <button type="submit" disabled={saving} className="inline-flex h-12 items-center gap-2 rounded-lg bg-success px-5 text-base font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-60">
+        <button type="submit" disabled={saving} className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-5 text-base font-semibold text-accent-foreground hover:bg-accent/90 disabled:opacity-60">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Guardar y cotizarle
         </button>

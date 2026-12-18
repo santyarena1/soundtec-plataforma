@@ -29,10 +29,11 @@ interface TableProps {
 }
 
 /** Cartel comercial sobre la foto (ver lib/commercial-tags): siempre en la misma esquina. */
-function promoTag(p: CatalogProduct) {
+function promoTag(p: CatalogProduct, quoterOn: boolean) {
   return commercialTagFor({
     commercialTag: p.commercialTag,
-    discountPercent: p.pricing?.discountPercent ?? null,
+    // Con el Cotizador prendido el descuento del cliente se lee en el precio, no en un cartel sobre la foto.
+    discountPercent: quoterOn ? null : p.pricing?.discountPercent ?? null,
     priceOnRequest: priceOnRequest(p),
   });
 }
@@ -52,7 +53,7 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
         // Código Tango: solo el equipo de Soundtec (en el portal; nunca en el público).
         const code = internal && !publicMode ? tangoCode(p.internalSku) : null;
         const onRequest = priceOnRequest(p);
-        const promo = promoTag(p);
+        const promo = promoTag(p, Boolean(quoterFlags));
         const crumbs = [p.categoryName, seriesChipLabel(p)].filter(Boolean).join(" · ");
         return (
           <li
@@ -145,11 +146,12 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                           regularUsd={p.pricing!.priceBeforeDiscountUsd}
                           discountPercent={p.pricing!.discountPercent}
                           size="row"
+                          regularSmall={Boolean(quoterFlags)}
                         />
                         <p className="text-xs text-muted-foreground">+ IVA</p>
                       </>
                     )}
-                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.label} className="mt-1" /> : null}
+                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.cardLabel} className="mt-1" /> : null}
                   </div>
                   <AddToDraftButton productId={p.id} productName={p.normalizedName} />
                   {quoterFlags ? <AddToQuoteButton productId={p.id} flags={quoterFlags[p.id]} /> : null}

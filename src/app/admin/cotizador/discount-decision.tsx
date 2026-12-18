@@ -123,7 +123,7 @@ export function DiscountDecision({ request, highlighted }: { request: DiscountRe
           type="button"
           disabled={busy !== null || percent == null}
           onClick={() => void decide("approve")}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-success px-4 text-sm font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
         >
           {busy === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Aprobar{percent != null ? ` ${Number(percent.toFixed(2)).toLocaleString("es-AR")} %` : ""}

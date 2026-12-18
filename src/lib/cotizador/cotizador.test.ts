@@ -8,6 +8,7 @@ import {
   effectiveStatus,
   formatCotrNumber,
   isEditable,
+  cardConditionLabel,
   lineConditionLabel,
   lineSubtotal,
   lineUnitFinal,
@@ -115,6 +116,14 @@ test("etiqueta del precio por producto", () => {
   assert.equal(lineConditionLabel({ listPriceUsd: 100, finalPriceUsd: 100, discountPercent: 0, clientName: null, clientRule: false }), "Precio de lista");
   assert.equal(lineConditionLabel({ listPriceUsd: 100, finalPriceUsd: 90, discountPercent: 10, clientName: "Hotel", clientRule: true }), "Con 10 % de Hotel");
   assert.equal(lineConditionLabel({ listPriceUsd: 100, finalPriceUsd: 100, discountPercent: 0, clientName: "Hotel", clientRule: false }), "Precio de lista (sin descuento)");
+});
+
+test("etiqueta sobria de la tarjeta con el Cotizador", () => {
+  assert.equal(cardConditionLabel({ listPriceUsd: 100, finalPriceUsd: 100, discountPercent: 0, clientName: null, clientRule: false, brandName: "Crestron" }), "Precio de lista");
+  assert.equal(cardConditionLabel({ listPriceUsd: 100, finalPriceUsd: 90, discountPercent: 10, clientName: "QA Hotel", clientRule: true, brandName: "Crestron" }), "Precio de QA Hotel · 10 % en Crestron");
+  assert.equal(cardConditionLabel({ listPriceUsd: 100, finalPriceUsd: 90, discountPercent: 10, clientName: "QA Hotel", clientRule: true, brandName: null }), "Precio de QA Hotel · 10 % de descuento");
+  assert.equal(cardConditionLabel({ listPriceUsd: 100, finalPriceUsd: 95, discountPercent: 5, clientName: "QA Hotel", clientRule: false, brandName: "Shure" }), "Precio especial de QA Hotel");
+  assert.equal(cardConditionLabel({ listPriceUsd: 100, finalPriceUsd: 100, discountPercent: 0, clientName: "QA Hotel", clientRule: false, brandName: "Shure" }), "Precio de QA Hotel · sin descuento");
 });
 
 // ─── WhatsApp ───────────────────────────────────────────────────────────────

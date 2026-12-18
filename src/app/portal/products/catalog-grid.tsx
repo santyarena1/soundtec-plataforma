@@ -90,7 +90,8 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
                 // Cartel comercial (descuento, A pedido, liquidación…) y etiquetas del panel: abajo a la izquierda de la foto.
                 const tag = commercialTagFor({
                   commercialTag: p.commercialTag,
-                  discountPercent: p.pricing?.discountPercent ?? null,
+                  // Con el Cotizador prendido el descuento del cliente no va en cartel sobre la foto: se lee en el precio.
+                  discountPercent: quoterFlags ? null : p.pricing?.discountPercent ?? null,
                   priceOnRequest: priceOnRequest(p),
                 });
                 if (!tag && p.labels.length === 0) return null;
@@ -164,10 +165,11 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
                           regularUsd={p.pricing.priceBeforeDiscountUsd}
                           discountPercent={p.pricing.discountPercent}
                           size="card"
+                          regularSmall={Boolean(quoterFlags)}
                         />
                       )}
                     </div>
-                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.label} className="-mt-1" /> : null}
+                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.cardLabel} className="-mt-1" /> : null}
                     <AddToDraftButton productId={p.id} productName={p.normalizedName} />
                     {quoterFlags ? <AddToQuoteButton productId={p.id} flags={quoterFlags[p.id]} /> : null}
                   </>

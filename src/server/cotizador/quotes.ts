@@ -211,7 +211,8 @@ export async function createQuote(ctx: QuoterContext): Promise<LoadedQuote> {
     },
   });
   await addEvent(quote.id, "created", `${ctx.user.name ?? "Alguien"} creó la cotización`, ctx.user.id);
-  await saveQuoterState(ctx.user.id, { isOn: true, quoteId: quote.id, collapsed: false });
+  // El panel queda como estaba (abierto o achicado).
+  await saveQuoterState(ctx.user.id, { isOn: true, quoteId: quote.id });
   return (await loadQuote(quote.id))!;
 }
 

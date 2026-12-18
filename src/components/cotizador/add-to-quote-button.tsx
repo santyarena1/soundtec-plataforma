@@ -8,6 +8,8 @@ import { useQuoter } from "./quoter-context";
 export interface QuoterProductFlags {
   /** «Con 10 % de Hotel Alvear» / «Precio de lista». */
   label: string;
+  /** Línea sobria de la tarjeta: «Precio de QA Hotel · 10 % en Crestron». */
+  cardLabel: string;
   hiddenForClient: boolean;
   priceHiddenForClient: boolean;
   noPrice: boolean;
@@ -52,7 +54,7 @@ export function AddToQuoteButton({ productId, flags, size = "card", className }:
         className={cn(
           "flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-semibold leading-tight transition-colors disabled:opacity-70",
           height,
-          qty > 0 ? "border-2 border-success bg-success/10 text-success hover:bg-success/15" : "bg-success text-success-foreground shadow-sm hover:bg-success/90"
+          qty > 0 ? "border border-primary/30 bg-card text-primary hover:bg-primary/5" : "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90"
         )}
       >
         {pending ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : qty > 0 ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : <Plus className="h-4 w-4 shrink-0" aria-hidden />}
@@ -66,5 +68,10 @@ export function AddToQuoteButton({ productId, flags, size = "card", className }:
 export function QuoterPriceLabel({ label, withIva = false, className }: { label?: string | null; withIva?: boolean; className?: string }) {
   const quoter = useQuoter();
   if (!quoter || !quoter.snapshot.on || !label) return null;
-  return <p className={cn("text-[13px] font-medium leading-snug text-success", className)}>{withIva ? `${label} · + IVA` : label}</p>;
+  const text = withIva ? `${label} · + IVA` : label;
+  return (
+    <p className={cn("line-clamp-2 text-xs leading-snug text-muted-foreground", className)} title={text} data-testid="quoter-price-label">
+      {text}
+    </p>
+  );
 }

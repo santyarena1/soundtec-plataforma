@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { PRICING_PRODUCT_SELECT, calculatePricesForProducts, getClientVisibility, toPricingInput } from "@/lib/pricing";
 import { customerHiddenCategoryIds } from "@/lib/customer-hidden-categories";
 import { portalPriceHiddenPredicate, portalProductPredicate } from "@/server/portal-access";
-import { conditionWords, lineConditionLabel, round2, type ClientRuleSummary } from "@/lib/cotizador/core";
+import { cardConditionLabel, conditionWords, lineConditionLabel, round2, type ClientRuleSummary } from "@/lib/cotizador/core";
 import { tangoPathLabel } from "@/lib/tango-tree";
 
 export interface QuoterPrice {
@@ -19,6 +19,8 @@ export interface QuoterPrice {
   finalPriceUsd: number;
   discountPercent: number;
   label: string;
+  /** Línea sobria para la tarjeta y la ficha: «Precio de QA Hotel · 10 % en Crestron». */
+  cardLabel: string;
   /** El cliente no ve este producto en el portal: no se puede cotizar. */
   hiddenForClient: boolean;
   /** El cliente lo ve «Sin precios» (se avisa; se puede cotizar igual). */
@@ -50,7 +52,7 @@ export async function quoterPrices(productIds: string[], portalClientId: string 
   if (!ids.length) return new Map();
   const products = await prisma.product.findMany({
     where: { id: { in: ids } },
-    select: { ...PRICING_PRODUCT_SELECT, requiresQuote: true, brand: { select: { hiddenFromCatalog: true } } },
+    select: { ...PRICING_PRODUCT_SELECT, requiresQuote: true, brand: { select: { hiddenFromCatalog: true, name: true } } },
   });
   const inputs = products.map(toPricingInput);
   const [list, forClient, sees, priceHidden] = await Promise.all([
@@ -73,6 +75,7 @@ export async function quoterPrices(productIds: string[], portalClientId: string 
       finalPriceUsd,
       discountPercent,
       label: lineConditionLabel({ listPriceUsd, finalPriceUsd, discountPercent, clientName: portalClientId ? clientName : null, clientRule }),
+      cardLabel: cardConditionLabel({ listPriceUsd, finalPriceUsd, discountPercent, clientName: portalClientId ? clientName : null, clientRule, brandName: p.brand?.name ?? null }),
       hiddenForClient: sees ? !sees({ ...p, brandHidden: p.brand?.hiddenFromCatalog ?? false }) : false,
       priceHiddenForClient: priceHidden ? priceHidden(p) : false,
       noPrice: p.requiresQuote || finalPriceUsd <= 0,

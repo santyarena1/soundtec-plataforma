@@ -3477,4 +3477,15 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Los precios quedan congelados al mandarla; si después cambian, la cotización lo avisa y ofrece «Actualizar precios». Un admin configura el próximo número, los días de validez y las condiciones por defecto." },
     ],
   },
+  {
+    id: "ship-2026-12-18-cotizador-diseno",
+    version: "2.74.1",
+    releasedAt: "2026-12-18T03:00:00.000Z",
+    summary: "Cotizador: mismos colores del portal, precio del cliente sin carteles y panel lateral que no desarma el catálogo.",
+    items: [
+      { kind: "MEJORA", text: "El Cotizador usa los colores del portal: azul marino y el azul de las acciones, sin verde. Botón «Cotizador» del encabezado del mismo tamaño que «Modo admin» (relleno cuando está prendido) y franja de arriba más sobria." },
+      { kind: "MEJORA", text: "Con un cliente elegido las tarjetas y la ficha ya no muestran el cartel rojo «Descuento» sobre la foto: el precio del cliente se ve en su tamaño de siempre, debajo el de lista tachado chico y una línea gris «Precio de QA Hotel · 10 % en Crestron». Lo que ve cada cliente en su portal no cambia." },
+      { kind: "MEJORA", text: "La cotización arranca achicada en una pestaña abajo a la derecha «Cotización · 3 productos · USD … + IVA». Al tocarla se abre un panel lateral de 400 px que se pone encima del catálogo, con su propio scroll y «Cerrar»: el catálogo mantiene sus columnas y se sigue moviendo por debajo. Agregar un producto avisa «Agregado a la cotización» y deja el panel como estaba." },
+    ],
+  },
 ];

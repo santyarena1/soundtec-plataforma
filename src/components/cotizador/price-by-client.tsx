@@ -58,15 +58,15 @@ export function PriceByClientBox({ productId }: { productId: string }) {
   }
 
   return (
-    <div className="rounded-lg border border-success/30 bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-semibold text-foreground hover:bg-success/5"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-semibold text-foreground hover:bg-secondary/60"
       >
         <span>Precio por cliente</span>
-        <ChevronDown className={cn("h-5 w-5 text-success transition-transform", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("h-5 w-5 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open ? (
         <div className="space-y-3 border-t border-border px-4 py-3">
@@ -109,7 +109,7 @@ export function PriceByClientBox({ productId }: { productId: string }) {
                       type="button"
                       disabled={row.hiddenForClient || row.finalPriceUsd <= 0 || quoting !== null}
                       onClick={() => void cotizar(row)}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-success px-4 text-[15px] font-semibold text-success-foreground hover:bg-success/90 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-[15px] font-semibold text-accent-foreground hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {quoting === row.clientId ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
                       Cotizar

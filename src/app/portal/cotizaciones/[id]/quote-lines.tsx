@@ -63,7 +63,7 @@ export function QuoteLines({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
         <h2 className="text-lg font-semibold">Productos</h2>
         {editable ? (
-          <a href="/portal/products" className="text-[15px] font-semibold text-success hover:underline">
+          <a href="/portal/products" className="text-[15px] font-semibold text-accent hover:underline">
             + Agregar más desde el catálogo
           </a>
         ) : null}
@@ -94,7 +94,7 @@ export function QuoteLines({
                         {line.approvedDiscountPercent ? (
                           <>
                             <span className="line-through">{formatUsd(line.unitPriceUsd)}</span>{" "}
-                            <span className="font-semibold text-success">{formatUsd(line.unitFinalUsd)} c/u · descuento aprobado {pct(line.approvedDiscountPercent)}</span>
+                            <span className="font-semibold text-primary">{formatUsd(line.unitFinalUsd)} c/u · descuento aprobado {pct(line.approvedDiscountPercent)}</span>
                           </>
                         ) : (
                           <>
@@ -169,7 +169,7 @@ export function QuoteLines({
         {totals.discountUsd > 0 ? (
           <>
             <p className="flex justify-between text-[15px]"><span>Subtotal</span><span className="tabular-nums">{formatUsd(totals.subtotalUsd)}</span></p>
-            <p className="flex justify-between text-[15px] text-success"><span>Descuento aprobado ({pct(totals.discountPercent)})</span><span className="tabular-nums">− {formatUsd(totals.discountUsd)}</span></p>
+            <p className="flex justify-between text-[15px] text-primary"><span>Descuento aprobado ({pct(totals.discountPercent)})</span><span className="tabular-nums">− {formatUsd(totals.discountUsd)}</span></p>
           </>
         ) : null}
         <p className="flex items-baseline justify-between gap-3">
@@ -205,7 +205,7 @@ export function QuoteLines({
                 <p
                   className={cn(
                     "mt-0.5 text-sm font-medium",
-                    r.status === "PENDING" ? "text-warning" : r.status === "APPROVED" ? "text-success" : "text-destructive"
+                    r.status === "PENDING" ? "text-warning" : r.status === "APPROVED" ? "text-primary" : "text-destructive"
                   )}
                 >
                   {r.status === "PENDING"
@@ -338,7 +338,7 @@ function DiscountRequestDialog({
               onClose();
               onDone();
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-success px-5 text-[15px] font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-[15px] font-semibold text-accent-foreground hover:bg-accent/90 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Mandar pedido

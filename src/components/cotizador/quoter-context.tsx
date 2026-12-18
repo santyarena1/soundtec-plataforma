@@ -150,7 +150,7 @@ export function QuoterProvider({ initial, children }: { initial: QuoterSnapshot;
             return false;
           }
           replace(res.snapshot);
-          showToast({ type: "success", title: `Agregado: ${res.name}`, description: res.quantity > 1 ? `Ahora hay ${res.quantity} en la cotización.` : `Va en la ${res.snapshot.quote?.number ?? "cotización"}.` });
+          showToast({ type: "success", title: "Agregado a la cotización", description: res.quantity > 1 ? `${res.name} · ahora hay ${res.quantity}.` : res.name });
           return true;
         } catch {
           showToast({ type: "error", title: "No se pudo agregar. Revisá la conexión y probá de nuevo." });

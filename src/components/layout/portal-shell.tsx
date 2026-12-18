@@ -100,7 +100,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
             {quoterSnapshot ? (
               <Link
                 href="/portal/cotizaciones"
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-success transition-colors hover:bg-success/10"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <FileText className="h-4 w-4" />
                 Cotizaciones

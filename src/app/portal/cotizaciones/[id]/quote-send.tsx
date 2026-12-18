@@ -82,7 +82,7 @@ export function QuoteSendBox({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border-2 border-success/40 bg-card p-5 shadow-card" data-testid="send-box">
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-card" data-testid="send-box">
       <h2 className="text-lg font-semibold">Enviar cotización</h2>
       {pendingDiscount ? <p className="rounded-md bg-warning/10 px-3 py-2 text-[15px] text-warning">Hay un descuento esperando aprobación. Podés mandarla así o esperar a que lo aprueben.</p> : null}
       {!hasLines ? <p className="text-[15px] text-muted-foreground">Agregá productos para poder mandarla.</p> : null}
@@ -98,7 +98,7 @@ export function QuoteSendBox({
             <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1500} className="w-full rounded-md border border-input bg-card px-3 py-2 text-[15px] shadow-sm" placeholder="Si lo dejás vacío va un saludo corto con el detalle." />
           </label>
           <div className="flex gap-2">
-            <button type="button" disabled={busy !== null || !email} onClick={() => void sendMail()} className={`${big} bg-success text-success-foreground hover:bg-success/90`}>
+            <button type="button" disabled={busy !== null || !email} onClick={() => void sendMail()} className={`${big} bg-accent text-accent-foreground hover:bg-accent/90`}>
               {busy === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" aria-hidden />}
               Mandar
             </button>
@@ -108,12 +108,12 @@ export function QuoteSendBox({
           </div>
         </div>
       ) : (
-        <button type="button" disabled={!hasLines || busy !== null} onClick={() => setMailOpen(true)} className={`${big} bg-success text-success-foreground hover:bg-success/90`}>
+        <button type="button" disabled={!hasLines || busy !== null} onClick={() => setMailOpen(true)} className={`${big} bg-accent text-accent-foreground hover:bg-accent/90`}>
           <Mail className="h-5 w-5" aria-hidden /> Enviar por mail
         </button>
       )}
 
-      <button type="button" disabled={!hasLines || busy !== null} onClick={() => void sendWhatsapp()} className={`${big} border-2 border-success bg-card text-success hover:bg-success/10`}>
+      <button type="button" disabled={!hasLines || busy !== null} onClick={() => void sendWhatsapp()} className={`${big} border-2 border-primary/30 bg-card text-primary hover:bg-primary/5`}>
         {busy === "wa" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-5 w-5" aria-hidden />}
         Enviar por WhatsApp
       </button>

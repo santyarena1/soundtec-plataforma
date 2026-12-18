@@ -57,7 +57,7 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
             {ctx.isAdmin ? "Las de todos los vendedores; filtrá por vendedor para ver las de uno." : "Las que armaste desde el catálogo."} Tocá una para verla, mandarla o marcar cómo terminó. Los precios son en USD + IVA.
           </p>
         </div>
-        <Link href="/portal/products" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-success px-5 text-[15px] font-semibold text-success-foreground hover:bg-success/90">
+        <Link href="/portal/products" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-[15px] font-semibold text-accent-foreground hover:bg-accent/90">
           <FileText className="h-4 w-4" aria-hidden /> Ir al catálogo a cotizar
         </Link>
       </header>
