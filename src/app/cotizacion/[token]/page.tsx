@@ -164,7 +164,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
           </div>
         </section>
 
-        <p className="pb-6 text-center text-xs text-muted-foreground">SOUNDTEC · Integración audiovisual</p>
+        <p className="pb-6 text-center text-xs text-muted-foreground">SOUNDTEC · Equipamiento audiovisual para tus proyectos</p>
       </main>
     </div>
   );

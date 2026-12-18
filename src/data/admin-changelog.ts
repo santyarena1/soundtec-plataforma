@@ -3488,4 +3488,17 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "La cotización arranca achicada en una pestaña abajo a la derecha «Cotización · 3 productos · USD … + IVA». Al tocarla se abre un panel lateral de 400 px que se pone encima del catálogo, con su propio scroll y «Cerrar»: el catálogo mantiene sus columnas y se sigue moviendo por debajo. Agregar un producto avisa «Agregado a la cotización» y deja el panel como estaba." },
     ],
   },
+  {
+    id: "ship-2026-12-18-mails-marca",
+    version: "2.75.0",
+    releasedAt: "2026-12-18T15:00:00.000Z",
+    summary: "Mails rediseñados con el logo de SOUNDTEC, textos nuevos de alta y aprobación de cuenta, link de activación de 96 horas y SOUNDTEC en mayúsculas en todo el portal.",
+    items: [
+      { kind: "MEJORA", text: "Todos los mails (solicitud recibida, cuenta aprobada, invitaciones, restablecer y cambio de clave, avisos al equipo, reportes, Cotizador, campañas e invitaciones de formularios) usan una plantilla nueva: logo de SOUNDTEC arriba con la franja azul, título grande, botón sólido que también se ve bien en Outlook, recuadro gris para las condiciones y pie con teléfono, comercial@soundtec.com.ar, la web y la dirección de Av. Donato Álvarez." },
+      { kind: "MEJORA", text: "«Solicitud recibida» y «Cuenta aprobada» con los textos de la gerencia comercial y los asuntos «SOUNDTEC | Solicitud de alta de cuenta recibida» y «PORTAL SOUNDTEC | APROBAMOS TU CUENTA». Los mails a clientes llegan a nombre de «SOUNDTEC | Portal Clientes» (desde la misma casilla de siempre)." },
+      { kind: "MEJORA", text: "El link para crear la contraseña ahora vence a las 96 horas (antes 72), en la aprobación, en las invitaciones y en los links nuevos." },
+      { kind: "MEJORA", text: "Inicio del portal: el aviso de pedidos explica que pronto se podrán enviar desde el portal, que los precios publicados son de lista (con los descuentos del ejecutivo de cuentas) y que por ahora se gestionan con el contacto comercial habitual." },
+      { kind: "MEJORA", text: "SOUNDTEC siempre en mayúsculas en el portal, la web, el catálogo, los mails, el PDF de cotizaciones, las vistas previas al compartir links y el asistente. Se sacaron «integramos tecnología» e «integración audiovisual» de la web, los mails, el PDF (logo sin leyenda) y las instrucciones de la IA: ahora dice «Equipamiento audiovisual para tus proyectos»." },
+    ],
+  },
 ];

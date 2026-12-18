@@ -171,7 +171,7 @@ footer { margin-top: 16px; color: #64748b; font-size: 10px; border-top: 1px soli
 <div class="totals"><table>${discountRow}<tr class="total"><td>Total</td><td>${usd(doc.totals.totalUsd)} + IVA</td></tr></table></div>
 <p class="iva">Precios en dólares estadounidenses (USD). No incluyen IVA.</p>
 ${notes}${terms}
-<footer><span>SOUNDTEC · Integración audiovisual · ${esc(SOUNDTEC_PHONE)} · ${esc(SOUNDTEC_SALES_EMAIL)}</span><span>Online: ${esc(doc.publicUrl.replace(/^https?:\/\//, ""))}</span></footer>
+<footer><span>SOUNDTEC · Equipamiento audiovisual para tus proyectos · ${esc(SOUNDTEC_PHONE)} · ${esc(SOUNDTEC_SALES_EMAIL)}</span><span>Online: ${esc(doc.publicUrl.replace(/^https?:\/\//, ""))}</span></footer>
 </body></html>`;
 }
 
