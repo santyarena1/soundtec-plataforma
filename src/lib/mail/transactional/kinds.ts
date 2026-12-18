@@ -17,7 +17,7 @@ export const NOTICE_KINDS = ["account_request", "order", "lead", "form_response"
 export type ClientMailKind = (typeof CLIENT_MAIL_KINDS)[number];
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export type NoticeMailKind = `notice_${NoticeKind}`;
-export type MailKind = ClientMailKind | NoticeMailKind | "test" | "form_invite" | "report_digest" | "report_new_products" | "cotizador_quote" | "cotizador_discount_request";
+export type MailKind = ClientMailKind | NoticeMailKind | "test" | "form_invite" | "report_digest" | "report_new_products" | "cotizador_quote" | "cotizador_discount_request" | "cotizador_assigned" | "cotizador_review_request";
 
 export const MAIL_KIND_LABELS: Record<MailKind, string> = {
   access_invite: "Invitación de acceso",
@@ -37,6 +37,8 @@ export const MAIL_KIND_LABELS: Record<MailKind, string> = {
   report_new_products: "Aviso: productos nuevos detectados",
   cotizador_quote: "Cotización del Cotizador al cliente",
   cotizador_discount_request: "Aviso: pedido de descuento del Cotizador",
+  cotizador_assigned: "Aviso: cotización asignada",
+  cotizador_review_request: "Aviso: revisión de cotización",
 };
 
 /** Avisos al equipo: qué los dispara (para la pantalla). */

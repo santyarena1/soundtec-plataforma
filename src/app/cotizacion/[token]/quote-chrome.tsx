@@ -4,8 +4,8 @@
  * SOUNDTEC y la barra fija de acciones en el celular.
  */
 import Link from "next/link";
-import { ArrowLeft, Download, Mail, MessageCircle, Phone } from "lucide-react";
-import { SOUNDTEC_PHONE, SOUNDTEC_PHONE_HREF, SOUNDTEC_SALES_EMAIL } from "@/lib/company-contact";
+import { ArrowLeft, Download, Mail, MessageCircle } from "lucide-react";
+import { SOUNDTEC_PHONE, SOUNDTEC_SALES_EMAIL } from "@/lib/company-contact";
 import { sellerMailHref } from "@/lib/cotizador/public-view";
 import { cn } from "@/lib/utils";
 import type { ClientQuoteDoc } from "@/server/cotizador/document";
@@ -17,7 +17,6 @@ export const BTN_PRIMARY = `${BTN} bg-primary text-primary-foreground shadow-sm 
 export const BTN_ACCENT = `${BTN} bg-accent text-accent-foreground shadow-sm hover:bg-accent/90`;
 export const BTN_OUTLINE = `${BTN} border border-border bg-card text-foreground hover:border-primary/40 hover:bg-secondary`;
 
-const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /** Lo primero que se ofrece para escribirle al vendedor: WhatsApp si tiene celular, si no, mail. */
 export function primaryContactHref(seller: Seller, number: string): string {
@@ -45,7 +44,7 @@ export function QuoteTopBar({ token, number, back }: { token: string; number: st
   );
 }
 
-/** Botones para escribirle al vendedor (WhatsApp, mail y teléfono). */
+/** Botones para escribirle al vendedor: WhatsApp (si tiene celular) y mail. Nada de «llamar»: desde la compu no sirve. */
 export function SellerButtons({ seller, number, className }: { seller: Seller; number: string; className?: string }) {
   const email = seller.email ?? SOUNDTEC_SALES_EMAIL;
   return (
@@ -56,13 +55,8 @@ export function SellerButtons({ seller, number, className }: { seller: Seller; n
         </a>
       ) : null}
       <a href={sellerMailHref(email, number)} className={seller.whatsappHref ? BTN_OUTLINE : BTN_ACCENT}>
-        <Mail className="h-4 w-4" aria-hidden /> {seller.whatsappHref ? "Mandar un mail" : "Escribir al vendedor"}
+        <Mail className="h-4 w-4" aria-hidden /> Escribir por mail
       </a>
-      {seller.phone && !seller.whatsappHref ? (
-        <a href={telHref(seller.phone)} className={BTN_OUTLINE}>
-          <Phone className="h-4 w-4" aria-hidden /> {seller.phone}
-        </a>
-      ) : null}
     </div>
   );
 }
@@ -77,7 +71,7 @@ export function QuoteFooter() {
           <p className="leading-relaxed">
             <strong className="font-semibold text-foreground">SOUNDTEC</strong> · Equipamiento audiovisual
             <br />
-            <a href={SOUNDTEC_PHONE_HREF} className="hover:text-foreground hover:underline">{SOUNDTEC_PHONE}</a>
+            <span>{SOUNDTEC_PHONE}</span>
             {" · "}
             <a href={`mailto:${SOUNDTEC_SALES_EMAIL}`} className="hover:text-foreground hover:underline">{SOUNDTEC_SALES_EMAIL}</a>
           </p>

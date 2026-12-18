@@ -39,7 +39,7 @@ export function quoteMail(doc: ClientQuoteDoc, message: string | null): Rendered
         ...(doc.totals.discountUsd > 0 ? [{ label: "Descuento especial", value: `− ${formatUsdPlain(doc.totals.discountUsd)}` }] : []),
         { label: "Total", value: `${formatUsdPlain(doc.totals.totalUsd)} + IVA` },
         ...(doc.validUntil ? [{ label: VALIDITY_LABEL, value: `hasta el ${date(doc.validUntil)}` }] : []),
-        { label: "Te atiende", value: [doc.seller.name, doc.seller.email, doc.seller.phone].filter(Boolean).join(" · ") },
+        { label: "Te atiende", value: [doc.seller.name, doc.seller.email, doc.seller.whatsappDisplay ? `WhatsApp ${doc.seller.whatsappDisplay}` : null].filter(Boolean).join(" · ") },
         { label: "PDF", value: doc.pdfUrl },
       ],
       button: { label: "Ver la cotización", url: doc.publicUrl },

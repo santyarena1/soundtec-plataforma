@@ -18,8 +18,11 @@ import {
   quoteTotals,
   round2,
   validUntilFrom,
+  endOfTodayBuenosAires,
+  moveInOrder,
   type CotizadorStatusKey,
   type EffectiveStatus,
+  type ManualStatus,
   type QuoteTotals,
 } from "@/lib/cotizador/core";
 import { QuoterError, type QuoterContext } from "./access";
@@ -43,6 +46,10 @@ export type EventKind =
   | "duplicated"
   | "reopened"
   | "edited_after_sent"
+  | "follow_up"
+  | "assigned"
+  | "review_requested"
+  | "review_answered"
   | "discount_requested"
   | "discount_approved"
   | "discount_rejected"
@@ -68,6 +75,7 @@ const quoteInclude = {
   client: true,
   items: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
   discountRequests: { orderBy: { createdAt: "desc" } },
+  reviews: { orderBy: { createdAt: "desc" } },
 } satisfies Prisma.CotizadorQuoteInclude;
 
 export type LoadedQuote = Prisma.CotizadorQuoteGetPayload<{ include: typeof quoteInclude }>;
@@ -76,10 +84,27 @@ export async function loadQuote(id: string): Promise<LoadedQuote | null> {
   return prisma.cotizadorQuote.findUnique({ where: { id }, include: quoteInclude });
 }
 
-/** La cotización, si el usuario puede verla (su dueño o un admin). */
+/** Quienes participan sin tenerla: revisores y a quien se le pidió un descuento. */
+export function quoteParticipants(quote: Pick<LoadedQuote, "reviews" | "discountRequests">): string[] {
+  return [...quote.reviews.map((r) => r.reviewerId), ...quote.discountRequests.map((r) => r.assigneeId).filter((x): x is string => Boolean(x))];
+}
+
+/** La cotización, si el usuario puede verla (quien la tiene, quien la armó, un participante o un admin). */
 export async function quoteForViewer(ctx: QuoterContext, id: string): Promise<LoadedQuote> {
   const quote = await loadQuote(id);
-  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin }, quote)) throw new QuoterError("No encontramos esa cotización.");
+  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin || ctx.viewAll }, quote, quoteParticipants(quote))) throw new QuoterError("No encontramos esa cotización.");
+  return quote;
+}
+
+/** ¿Puede cambiarla? Quien la tiene ahora o un admin (nunca en «Ver como»). */
+export function canEditQuote(ctx: QuoterContext, quote: Pick<LoadedQuote, "ownerId">): boolean {
+  return !ctx.readOnly && (ctx.isAdmin || quote.ownerId === ctx.user.id);
+}
+
+/** Para cambiarla: la ve y además la puede editar. */
+export async function quoteForEditor(ctx: QuoterContext, id: string): Promise<LoadedQuote> {
+  const quote = await quoteForViewer(ctx, id);
+  if (!canEditQuote(ctx, quote)) throw new QuoterError(ctx.readOnly ? "Estás viendo como otro usuario: las cotizaciones son solo lectura." : "Esta cotización la tiene otro vendedor: la podés ver, pero no cambiar.");
   return quote;
 }
 
@@ -240,6 +265,7 @@ export async function createQuote(ctx: QuoterContext, client?: { id: string; own
     data: {
       number,
       ownerId: ctx.user.id,
+      createdById: ctx.user.id,
       clientId: client?.id ?? null,
       clientOwnerId: client?.ownerId ?? null,
       shareToken: newShareToken(),
@@ -305,7 +331,7 @@ export async function setQuoteClient(
   quoteId: string,
   choice: { kind: "portal"; clientId: string } | { kind: "quick"; quickClientId: string } | { kind: "none" }
 ): Promise<void> {
-  const quote = await quoteForViewer(ctx, quoteId);
+  const quote = await quoteForEditor(ctx, quoteId);
   assertEditable(quote);
   let client: { id: string; name: string; ownerId: string | null; linkedClientId: string | null } | null = null;
   if (choice.kind === "portal") {
@@ -386,10 +412,21 @@ export async function addProduct(ctx: QuoterContext, productId: string): Promise
 async function itemForViewer(ctx: QuoterContext, itemId: string) {
   const item = await prisma.cotizadorItem.findUnique({ where: { id: itemId }, select: { id: true, quoteId: true, name: true } });
   if (!item) throw new QuoterError("Esa línea ya no está.");
-  const quote = await quoteForViewer(ctx, item.quoteId);
+  const quote = await quoteForEditor(ctx, item.quoteId);
   assertEditable(quote);
   await noteEditAfterSent(ctx, quote, `cambió ${item.name}`);
   return { item, quote };
+}
+
+/** Mueve una línea a la posición `toIndex` (0 = primera) y guarda el orden de todas (1, 2, 3…). */
+export async function moveItem(ctx: QuoterContext, itemId: string, toIndex: number): Promise<string> {
+  const { item, quote } = await itemForViewer(ctx, itemId);
+  const order = moveInOrder(quote.items.map((i) => i.id), item.id, toIndex);
+  await prisma.$transaction([
+    ...order.map((id, index) => prisma.cotizadorItem.update({ where: { id }, data: { position: index + 1 } })),
+    prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { updatedAt: new Date() } }),
+  ]);
+  return quote.id;
 }
 
 export async function setItemQuantity(ctx: QuoterContext, itemId: string, quantity: number): Promise<string> {
@@ -417,7 +454,7 @@ export async function setItemNote(ctx: QuoterContext, itemId: string, note: stri
 }
 
 export async function updateQuoteDetails(ctx: QuoterContext, input: { quoteId: string; validUntil?: string | null; notes: string | null; terms: string | null }): Promise<void> {
-  const quote = await quoteForViewer(ctx, input.quoteId);
+  const quote = await quoteForEditor(ctx, input.quoteId);
   assertEditable(quote);
   const validUntil = input.validUntil ? new Date(`${input.validUntil}T23:59:00-03:00`) : quote.validUntil;
   await prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { validUntil, notes: input.notes, terms: input.terms } });
@@ -456,7 +493,7 @@ export async function repriceQuote(ctx: QuoterContext, quoteId: string, options:
       updates.push({ id: item.id, list: p.listPriceUsd, unit: p.finalPriceUsd, label: p.label });
     }
   }
-  if (options.apply && isEditable(quote.status as CotizadorStatusKey)) {
+  if (options.apply && isEditable(quote.status as CotizadorStatusKey) && canEditQuote(ctx, quote)) {
     await prisma.$transaction([
       ...updates.map((u) => prisma.cotizadorItem.update({ where: { id: u.id }, data: { listPriceUsd: u.list, unitPriceUsd: u.unit, conditionLabel: u.label } })),
       prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { pricedAt: new Date() } }),
@@ -477,7 +514,7 @@ export type SendChannel = keyof typeof SEND_CHANNEL_LABEL;
 
 /** Queda «Enviada» (si era borrador) y se registra por dónde. Los precios quedan congelados desde acá. */
 export async function markSent(ctx: QuoterContext, quoteId: string, channel: SendChannel, detail?: string): Promise<void> {
-  const quote = await quoteForViewer(ctx, quoteId);
+  const quote = await quoteForEditor(ctx, quoteId);
   if (!quote.items.length) throw new QuoterError("La cotización no tiene productos todavía.");
   const now = new Date();
   const settings = quote.validUntil && quote.validUntil > now ? null : await getCotizadorSettings();
@@ -492,11 +529,11 @@ export async function markSent(ctx: QuoterContext, quoteId: string, channel: Sen
   await addEvent(quote.id, "sent", `${ctx.user.name ?? "Alguien"} la mandó ${SEND_CHANNEL_LABEL[channel]}${detail ? ` (${detail})` : ""}`, ctx.user.id, { channel });
 }
 
-export async function setManualStatus(ctx: QuoterContext, quoteId: string, status: "ACCEPTED" | "NOT_ADVANCED" | "SENT"): Promise<void> {
-  const quote = await quoteForViewer(ctx, quoteId);
+export async function setManualStatus(ctx: QuoterContext, quoteId: string, status: ManualStatus): Promise<void> {
+  const quote = await quoteForEditor(ctx, quoteId);
   if (status === quote.status) return;
-  const label = status === "ACCEPTED" ? "Aceptada" : status === "NOT_ADVANCED" ? "No avanzó" : "Enviada (de nuevo abierta)";
-  await prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { status, decidedAt: status === "SENT" ? null : new Date() } });
+  const label = status === "ACCEPTED" ? "Aceptada" : status === "NOT_ADVANCED" ? "No avanzó" : status === "ON_HOLD" ? "En espera" : "Enviada (de nuevo abierta)";
+  await prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { status, decidedAt: status === "ACCEPTED" || status === "NOT_ADVANCED" ? new Date() : null } });
   await addEvent(quote.id, "status", `La marcó como «${label}»`, ctx.user.id, { status });
 }
 
@@ -508,6 +545,7 @@ export async function duplicateQuote(ctx: QuoterContext, quoteId: string): Promi
     data: {
       number,
       ownerId: ctx.user.id,
+      createdById: ctx.user.id,
       clientId: source.clientId,
       clientOwnerId: source.client?.ownerId ?? null,
       shareToken: newShareToken(),
@@ -576,20 +614,23 @@ export interface ListFilters {
   q?: string;
   status?: EffectiveStatus | "";
   sellerId?: string;
+  /** Solo las que tienen el próximo contacto hoy o vencido. */
+  due?: boolean;
 }
 
 export async function listQuotes(ctx: QuoterContext, filters: ListFilters) {
   const q = filters.q?.trim().slice(0, 80) ?? "";
   const where: Prisma.CotizadorQuoteWhereInput = {
-    ...(ctx.isAdmin ? (filters.sellerId ? { ownerId: filters.sellerId } : {}) : { ownerId: ctx.user.id }),
+    ...(ctx.isAdmin ? (filters.sellerId ? { ownerId: filters.sellerId } : {}) : { OR: [{ ownerId: ctx.user.id }, { createdById: ctx.user.id }] }),
+    ...(filters.due ? { nextContactAt: { lte: endOfTodayBuenosAires() }, status: { notIn: ["ACCEPTED", "NOT_ADVANCED"] } } : {}),
     ...(q
       ? {
-          OR: [
+          AND: [{ OR: [
             { number: { contains: q, mode: "insensitive" } },
             { client: { name: { contains: q, mode: "insensitive" } } },
             { client: { company: { contains: q, mode: "insensitive" } } },
             { items: { some: { name: { contains: q, mode: "insensitive" } } } },
-          ],
+          ] }],
         }
       : {}),
     ...(filters.status && filters.status !== "EXPIRED" ? { status: filters.status } : {}),
@@ -601,7 +642,7 @@ export async function listQuotes(ctx: QuoterContext, filters: ListFilters) {
     orderBy: { updatedAt: "desc" },
     take: 200,
   });
-  const names = await userNames(rows.flatMap((r) => [r.ownerId, r.client?.ownerId]));
+  const names = await userNames(rows.flatMap((r) => [r.ownerId, r.client?.ownerId, r.createdById]));
   return rows
     .map((r) => {
       const status = effectiveStatus(r.status as CotizadorStatusKey, r.validUntil);
@@ -625,6 +666,10 @@ export async function listQuotes(ctx: QuoterContext, filters: ListFilters) {
           num(r.discountPercent)
         ).totalUsd,
         pendingDiscounts: r.discountRequests.length,
+        createdById: r.createdById,
+        creatorName: r.createdById && r.createdById !== r.ownerId ? names.get(r.createdById) ?? null : null,
+        lastContactAt: r.lastContactAt,
+        nextContactAt: r.nextContactAt,
       };
     })
     .filter((r) => !filters.status || r.status === filters.status);

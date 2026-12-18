@@ -9,14 +9,35 @@ import { toWhatsAppNumber } from "@/lib/expo/whatsapp";
 /** El teléfono fijo de SOUNDTEC: no tiene WhatsApp. */
 const SOUNDTEC_LANDLINE_DIGITS = "1145860400";
 
-/** WhatsApp del vendedor con el mensaje armado; null si no tiene celular cargado. */
-export function sellerWhatsAppHref(phone: string | null | undefined, quoteNumber: string): string | null {
+/** Celular del vendedor en el formato de wa.me (549…, sin + ni espacios); null si no tiene o es el fijo de SOUNDTEC. */
+export function sellerWhatsAppNumber(phone: string | null | undefined): string | null {
   const raw = (phone ?? "").trim();
   if (!raw) return null;
   const digits = toWhatsAppNumber(raw);
   if (digits.length < 11 || digits.endsWith(SOUNDTEC_LANDLINE_DIGITS)) return null;
-  const text = `Hola, te escribo por la cotización ${quoteNumber} de SOUNDTEC.`;
+  return digits;
+}
+
+/** WhatsApp del vendedor con el mensaje armado («Hola Ana, te escribo por la cotización COTR-0010»); null si no tiene celular. */
+export function sellerWhatsAppHref(phone: string | null | undefined, quoteNumber: string, sellerName?: string | null): string | null {
+  const digits = sellerWhatsAppNumber(phone);
+  if (!digits) return null;
+  const first = (sellerName ?? "").trim().split(/\s+/)[0];
+  const text = `Hola${first ? ` ${first}` : ""}, te escribo por la cotización ${quoteNumber}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/** «+54 9 11 5555-0101» para mostrar (celulares de Argentina); otro número, «+» y los dígitos. */
+export function whatsAppDisplay(digits: string | null): string | null {
+  if (!digits) return null;
+  if (digits.startsWith("549") && digits.length === 13) {
+    const rest = digits.slice(3);
+    // Buenos Aires (11) tiene 2 dígitos de área; el resto se muestra con 3 (los más comunes).
+    const area = rest.startsWith("11") ? 2 : 3;
+    const local = rest.slice(area);
+    return `+54 9 ${rest.slice(0, area)} ${local.slice(0, local.length - 4)}-${local.slice(-4)}`;
+  }
+  return `+${digits}`;
 }
 
 /** Mail al vendedor con el asunto de la cotización. */

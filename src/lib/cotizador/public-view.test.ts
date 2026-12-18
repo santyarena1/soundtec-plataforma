@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { expiredText, quoterPanelHiddenOn, validityText, whatsappMessage } from "./core";
-import { briefText, internalKeysIn, lineImages, PUBLIC_SHEET_SELECT, sellerMailHref, sellerWhatsAppHref, toPublicSheet, type PublicSheetSource } from "./public-view";
+import { briefText, internalKeysIn, lineImages, PUBLIC_SHEET_SELECT, sellerMailHref, sellerWhatsAppHref, sellerWhatsAppNumber, toPublicSheet, whatsAppDisplay, type PublicSheetSource } from "./public-view";
 
 // ─── Validez: un solo texto profesional en todos lados ─────────────────────
 
@@ -26,10 +26,12 @@ test("panel del Cotizador: no se abre en «Mis cotizaciones» ni en la cotizaci�
 // ─── Contacto del vendedor ──────────────────────────────────────────────────
 
 test("WhatsApp del vendedor: celular sí, fijo de SOUNDTEC o vacío no", () => {
-  const href = sellerWhatsAppHref("11 5555-0101", "COTR-0010");
+  const href = sellerWhatsAppHref("11 5555-0101", "COTR-0010", "Ana Pérez");
   assert.ok(href);
   assert.match(href!, /^https:\/\/wa\.me\/5491155550101\?text=/);
-  assert.match(decodeURIComponent(href!), /cotización COTR-0010 de SOUNDTEC/);
+  assert.equal(decodeURIComponent(href!.split("text=")[1]!), "Hola Ana, te escribo por la cotización COTR-0010");
+  assert.equal(whatsAppDisplay(sellerWhatsAppNumber("11 5555-0101")), "+54 9 11 5555-0101");
+  assert.equal(whatsAppDisplay(sellerWhatsAppNumber("351 412-3456")), "+54 9 351 412-3456");
   assert.equal(sellerWhatsAppHref("+54 11 4586-0400", "COTR-0010"), null);
   assert.equal(sellerWhatsAppHref(null, "COTR-0010"), null);
   assert.equal(sellerWhatsAppHref("  ", "COTR-0010"), null);

@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { BadgePercent, ImageOff, Loader2, Minus, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, BadgePercent, GripVertical, ImageOff, Loader2, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/dialog";
 import { optimizedImage } from "@/lib/image-url";
 import { cn, formatUsd } from "@/lib/utils";
 import type { QuoteTotals } from "@/lib/cotizador/core";
 import type { PanelLine } from "@/server/cotizador/quotes";
-import { askForDiscount, changeQuantity, removeLine, saveLineNote } from "@/server/actions/cotizador";
+import { askForDiscount, changeQuantity, moveLine, removeLine, saveLineNote } from "@/server/actions/cotizador";
 import { showToast } from "@/components/portal/portal-toaster";
 
 export interface RequestView {
@@ -21,6 +21,14 @@ export interface RequestView {
   decidedBy: string | null;
   note: string | null;
   at: string;
+  /** A quién se lo pidieron (null = a cualquier administrador). */
+  assignee: string | null;
+}
+
+/** Quién puede aprobar descuentos (para elegir a quién pedírselo). */
+export interface ApproverOption {
+  id: string;
+  name: string;
 }
 
 const pct = (n: number) => `${Number(n.toFixed(2)).toLocaleString("es-AR")} %`;
@@ -33,6 +41,7 @@ export function QuoteLines({
   editable,
   pendingItemIds,
   requests,
+  approvers,
 }: {
   quoteId: string;
   lines: PanelLine[];
@@ -40,10 +49,16 @@ export function QuoteLines({
   editable: boolean;
   pendingItemIds: Array<string | null>;
   requests: RequestView[];
+  approvers: ApproverOption[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [asking, setAsking] = React.useState<{ itemId: string | null; label: string } | null>(null);
+  // Arrastrar (compu): la línea que se está moviendo y sobre cuál se suelta.
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [overIndex, setOverIndex] = React.useState<number | null>(null);
+  const canMove = editable && lines.length > 1;
+  const move = (id: string, toIndex: number) => void run(id, () => moveLine(id, toIndex));
 
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(key);
@@ -73,10 +88,29 @@ export function QuoteLines({
         <p className="px-5 py-10 text-center text-[16px] text-muted-foreground">Todavía no tiene productos. Prendé el Cotizador y agregalos desde el catálogo.</p>
       ) : (
         <ul className="divide-y divide-border">
-          {lines.map((line) => {
+          {lines.map((line, index) => {
             const linePending = pendingItemIds.includes(line.id);
             return (
-              <li key={line.id} className="flex gap-4 px-5 py-4" data-testid="quote-line">
+              <li
+                key={line.id}
+                className={cn("flex gap-4 px-5 py-4 transition-colors", dragId === line.id && "opacity-50", overIndex === index && dragId && dragId !== line.id && "bg-accent/5 ring-2 ring-inset ring-accent/40")}
+                data-testid="quote-line"
+                onDragOver={canMove && dragId ? (e) => { e.preventDefault(); setOverIndex(index); } : undefined}
+                onDragLeave={canMove ? () => setOverIndex((v) => (v === index ? null : v)) : undefined}
+                onDrop={canMove && dragId ? (e) => { e.preventDefault(); const id = dragId; setDragId(null); setOverIndex(null); if (id !== line.id) move(id, index); } : undefined}
+              >
+                {canMove ? (
+                  <span
+                    draggable
+                    onDragStart={(e) => { setDragId(line.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", line.id); }}
+                    onDragEnd={() => { setDragId(null); setOverIndex(null); }}
+                    className="hidden w-6 shrink-0 cursor-grab items-center justify-center self-stretch rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground active:cursor-grabbing md:flex"
+                    title="Arrastrá para cambiar el orden"
+                    aria-hidden
+                  >
+                    <GripVertical className="h-5 w-5" />
+                  </span>
+                ) : null}
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1 sm:h-20 sm:w-20">
                   {line.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -132,6 +166,16 @@ export function QuoteLines({
                     ) : (
                       <span className="text-[15px]">Cantidad: <strong>{line.quantity}</strong></span>
                     )}
+                    {canMove ? (
+                      <div className="flex items-center gap-1.5" role="group" aria-label={`Orden de ${line.name}`}>
+                        <button type="button" disabled={busy !== null || index === 0} onClick={() => move(line.id, index - 1)} className="inline-flex h-11 items-center gap-1 rounded-lg border border-border bg-card px-3 text-[15px] font-semibold hover:bg-secondary disabled:opacity-40" aria-label={`Subir ${line.name}`}>
+                          <ArrowUp className="h-4 w-4" aria-hidden /> Subir
+                        </button>
+                        <button type="button" disabled={busy !== null || index === lines.length - 1} onClick={() => move(line.id, index + 1)} className="inline-flex h-11 items-center gap-1 rounded-lg border border-border bg-card px-3 text-[15px] font-semibold hover:bg-secondary disabled:opacity-40" aria-label={`Bajar ${line.name}`}>
+                          <ArrowDown className="h-4 w-4" aria-hidden /> Bajar
+                        </button>
+                      </div>
+                    ) : null}
                     {busy === line.id ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden /> : null}
                     {editable ? (
                       <>
@@ -209,7 +253,7 @@ export function QuoteLines({
                   )}
                 >
                   {r.status === "PENDING"
-                    ? "Esperando aprobación de un administrador"
+                    ? `Descuento pedido a ${r.assignee ?? "cualquier administrador"} · esperando`
                     : r.status === "APPROVED"
                       ? `Aprobado: ${pct(r.percent ?? 0)} por ${r.decidedBy}${r.note ? ` · «${r.note}»` : ""}`
                       : `Rechazado por ${r.decidedBy ?? "—"}${r.note ? ` · «${r.note}»` : ""}`}
@@ -220,7 +264,7 @@ export function QuoteLines({
         </div>
       ) : null}
 
-      <DiscountRequestDialog quoteId={quoteId} target={asking} onClose={() => setAsking(null)} onDone={() => router.refresh()} />
+      <DiscountRequestDialog quoteId={quoteId} target={asking} approvers={approvers} onClose={() => setAsking(null)} onDone={() => router.refresh()} />
     </section>
   );
 }
@@ -293,20 +337,24 @@ function LineNote({ itemId, initial, editable }: { itemId: string; initial: stri
 function DiscountRequestDialog({
   quoteId,
   target,
+  approvers,
   onClose,
   onDone,
 }: {
   quoteId: string;
   target: { itemId: string | null; label: string } | null;
+  approvers: ApproverOption[];
   onClose: () => void;
   onDone: () => void;
 }) {
   const [comment, setComment] = React.useState("");
+  const [assigneeId, setAssigneeId] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (target) {
       setComment("");
+      setAssigneeId("");
       setError(null);
     }
   }, [target]);
@@ -316,7 +364,7 @@ function DiscountRequestDialog({
       open
       onClose={onClose}
       title="Pedir descuento"
-      description={<span className="text-[15px]">Para {target.itemId ? <strong>{target.label}</strong> : "toda la cotización"}. Lo aprueba un administrador; te avisamos acá.</span>}
+      description={<span className="text-[15px]">Para {target.itemId ? <strong>{target.label}</strong> : "toda la cotización"}. Le llega solo a quien elijas; te avisamos acá.</span>}
       footer={
         <>
           <button type="button" onClick={onClose} className="h-11 rounded-lg px-4 text-[15px] font-medium text-muted-foreground hover:bg-secondary">
@@ -328,13 +376,14 @@ function DiscountRequestDialog({
             onClick={async () => {
               setSaving(true);
               setError(null);
-              const res = await askForDiscount({ quoteId, itemId: target.itemId, comment }).catch(() => ({ ok: false as const, error: "No se pudo mandar el pedido." }));
+              const res = await askForDiscount({ quoteId, itemId: target.itemId, comment, assigneeId: assigneeId || null }).catch(() => ({ ok: false as const, error: "No se pudo mandar el pedido." }));
               setSaving(false);
               if (!res.ok) {
                 setError(res.error);
                 return;
               }
-              showToast({ type: "success", title: "Pedido enviado a los administradores", description: "Mientras tanto la podés mandar sin el descuento o esperar." });
+              const to = approvers.find((a) => a.id === assigneeId)?.name;
+              showToast({ type: "success", title: to ? `Pedido enviado a ${to}` : "Pedido enviado a los administradores", description: "Mientras tanto la podés mandar sin el descuento o esperar." });
               onClose();
               onDone();
             }}
@@ -346,6 +395,22 @@ function DiscountRequestDialog({
         </>
       }
     >
+      <label className="mb-4 block space-y-1.5">
+        <span className="text-[15px] font-semibold">¿A quién se lo pedís?</span>
+        <select
+          value={assigneeId}
+          onChange={(e) => setAssigneeId(e.target.value)}
+          aria-label="A quién le pedís el descuento"
+          className="h-11 w-full rounded-md border border-input bg-card px-3 text-base shadow-sm"
+        >
+          <option value="">A cualquier administrador</option>
+          {approvers.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="block space-y-1.5">
         <span className="text-[15px] font-semibold">¿Por qué?</span>
         <textarea

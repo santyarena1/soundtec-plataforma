@@ -4,8 +4,8 @@
  * ya es la del cliente). Los admins ven todas las cotizaciones y aprueban
  * los pedidos de descuento.
  */
-import { getCurrentPermissions, getSessionUser } from "@/lib/auth-helpers";
-import { isAdminRole, isPanelRole, type Permissions } from "@/lib/permissions";
+import { getCurrentPermissions, getImpersonation, getSessionUser } from "@/lib/auth-helpers";
+import { isAdminRole, isPanelRole, permissionsHave, type Permissions } from "@/lib/permissions";
 import { quoterAllowed } from "@/lib/cotizador/core";
 import type { CurrentUser } from "@/lib/auth-helpers";
 
@@ -13,6 +13,10 @@ export interface QuoterContext {
   user: CurrentUser;
   permissions: Permissions;
   isAdmin: boolean;
+  /** «Ver como»: se ven las cotizaciones del usuario visto, sin poder cambiar nada. */
+  readOnly: boolean;
+  /** «Ver las cotizaciones de todos»: puede abrir (sin cambiar) las de otros vendedores. */
+  viewAll: boolean;
 }
 
 /** Para pantallas y la barra del portal: null si no corresponde (nunca redirige). */
@@ -21,7 +25,8 @@ export async function getQuoterContext(): Promise<QuoterContext | null> {
   if (!sessionUser || !isPanelRole(sessionUser.role)) return null;
   const { user, permissions } = await getCurrentPermissions();
   if (!quoterAllowed(user, permissions)) return null;
-  return { user, permissions, isAdmin: isAdminRole(user.role) };
+  const viewing = await getImpersonation().catch(() => null);
+  return { user, permissions, isAdmin: isAdminRole(user.role), readOnly: Boolean(viewing), viewAll: permissionsHave(permissions, "quotes.view_all") };
 }
 
 export class QuoterError extends Error {}
@@ -30,6 +35,7 @@ export class QuoterError extends Error {}
 export async function requireQuoter(): Promise<QuoterContext> {
   const ctx = await getQuoterContext();
   if (!ctx) throw new QuoterError("Tu usuario no tiene habilitado el Cotizador. Pedíselo a un administrador.");
+  if (ctx.readOnly) throw new QuoterError("Estás viendo como otro usuario: las cotizaciones son solo lectura.");
   return ctx;
 }
 
@@ -38,5 +44,6 @@ export async function requireQuoterAdmin(): Promise<QuoterContext> {
   const sessionUser = await getSessionUser().catch(() => null);
   if (!sessionUser || !isAdminRole(sessionUser.role)) throw new QuoterError("Solo un administrador puede hacer esto.");
   const { user, permissions } = await getCurrentPermissions();
-  return { user, permissions, isAdmin: true };
+  if (await getImpersonation().catch(() => null)) throw new QuoterError("Estás viendo como otro usuario: solo lectura.");
+  return { user, permissions, isAdmin: true, readOnly: false, viewAll: true };
 }

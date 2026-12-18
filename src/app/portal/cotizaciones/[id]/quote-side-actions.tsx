@@ -77,8 +77,16 @@ export function QuoteSideActions({
         >
           {spin("no")} No avanzó
         </button>
+        <button
+          type="button"
+          disabled={busy !== null || status === "ON_HOLD"}
+          onClick={() => void run("hold", () => changeStatus(quoteId, "ON_HOLD"))}
+          className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-lg border border-border bg-card text-[15px] font-semibold hover:bg-secondary disabled:opacity-50"
+        >
+          {spin("hold")} En espera
+        </button>
       </div>
-      {status === "ACCEPTED" || status === "NOT_ADVANCED" ? (
+      {status === "ACCEPTED" || status === "NOT_ADVANCED" || status === "ON_HOLD" ? (
         <button type="button" disabled={busy !== null} onClick={() => void run("back", () => changeStatus(quoteId, "SENT"))} className="text-[15px] font-medium text-primary hover:underline">
           {spin("back")} Volver a «Enviada»
         </button>

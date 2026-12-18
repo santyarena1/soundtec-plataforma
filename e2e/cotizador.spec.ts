@@ -76,7 +76,7 @@ test.describe("vendedor", () => {
     await page.getByRole("button", { name: "Pedir descuento", exact: true }).first().click();
     await page.getByPlaceholder(/compra 10 unidades/).fill("Prueba automática: compra varias unidades");
     await page.getByRole("button", { name: "Mandar pedido" }).click();
-    await slow(page.getByText("Descuento pedido · esperando aprobación").first()).toBeVisible();
+    await slow(page.getByText(/Descuento pedido a cualquier administrador · esperando/).first()).toBeVisible();
   });
 });
 
@@ -117,7 +117,7 @@ test.describe("vendedor (después)", () => {
     // Solo para ver: no hay botón de aceptar.
     await slow(pub.getByRole("button", { name: /aceptar/i })).toHaveCount(0);
     // Validez con texto profesional (nunca «Vale hasta»).
-    await slow(pub.getByText(/Validez de la cotización:/).first()).toBeVisible();
+    await slow(pub.getByText(/Validez de la cotización/).first()).toBeVisible();
     await expect(pub.getByText(/Vale hasta/)).toHaveCount(0);
     // HTML y datos de la página (payload incluido): nada interno.
     const html = (await pub.content()).toLowerCase();
@@ -202,7 +202,9 @@ test.describe("vendedor (después)", () => {
 
   test("no ve cotizaciones de otro ni la pantalla de aprobación", async ({ page }) => {
     const admin = await prisma.user.findUniqueOrThrow({ where: { email: process.env.QA_ADMIN_EMAIL! } });
-    const others = await prisma.cotizadorQuote.findFirst({ where: { ownerId: admin.id }, select: { id: true } });
+    const seller = await prisma.user.findUniqueOrThrow({ where: { email: process.env.QA_SELLER_EMAIL! } });
+    // Una del admin que el vendedor no armó ni revisa (las que armó y asignó las sigue viendo).
+    const others = await prisma.cotizadorQuote.findFirst({ where: { ownerId: admin.id, OR: [{ createdById: null }, { createdById: { not: seller.id } }], reviews: { none: { reviewerId: seller.id } }, discountRequests: { none: { assigneeId: seller.id } } }, select: { id: true } });
     if (others) {
       const res = await page.goto(`/portal/cotizaciones/${others.id}`);
       expect(res?.status()).toBe(404);

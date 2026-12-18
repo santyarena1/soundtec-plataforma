@@ -3538,4 +3538,23 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Los términos se agrupan sin mayúsculas, tildes ni espacios de más («Cámara PTZ» y «camara ptz» son lo mismo), no se registra cada tecla (solo cuando deja de escribir) y la misma búsqueda repetida en 10 minutos cuenta una vez. No cuentan los usuarios de prueba ni el «Ver como». Datos completos desde el 18/12/2026: antes de esa fecha el bloque lo avisa." },
     ],
   },
+  {
+    id: "ship-2026-12-18-cotizador-seguimiento",
+    version: "2.78.0",
+    releasedAt: "2026-12-19T00:30:00.000Z",
+    summary: "Cotizador: seguimiento y recontactos, notas internas, asignar, pedir revisión, descuentos a una persona puntual, «Para mí», «En espera», reordenar líneas y WhatsApp del vendedor en el link.",
+    items: [
+      { kind: "NUEVO", text: "Estado «En espera» (además de Borrador, Enviada, Vista, Aceptada, No avanzó y Vencida): se marca desde la cotización y desde «Mis cotizaciones», con su filtro." },
+      { kind: "NUEVO", text: "Seguimiento en cada cotización: cada vez que se habla con el cliente se anota fecha, medio (llamada, WhatsApp, mail, visita u otro), comentario y, si hace falta, el próximo contacto. «Mis cotizaciones» muestra «Último contacto: hace 3 días», resalta las que hay que recontactar hoy o ya vencidas y tiene la vista «Para recontactar»." },
+      { kind: "NUEVO", text: "Notas internas por cotización (con autor y fecha): las ve solo el equipo, nunca el cliente." },
+      { kind: "NUEVO", text: "«Asignar a…»: pasa la cotización a otro usuario del Cotizador; le llega un aviso por mail y en «Para mí». Quien la armó la sigue viendo y el historial guarda quién la creó y quién la tiene." },
+      { kind: "NUEVO", text: "«Pedir revisión»: se elige a quién y qué revisar; el revisor responde «Revisada» o «Devolver con observaciones». Todo queda en el historial y avisa por mail." },
+      { kind: "MEJORA", text: "Pedir descuento: el vendedor elige a quién se lo pide (administradores y roles con el permiso nuevo «Aprobar descuentos del Cotizador») o «A cualquier administrador». Le llega solo a esa persona, con link directo para aprobar o rechazar, y la cotización muestra «Descuento pedido a <nombre> · esperando». Los admins siguen viendo todos los pendientes." },
+      { kind: "NUEVO", text: "«Para mí» en «Mis cotizaciones» (con contador en el menú «Cotizaciones»): revisiones pedidas, descuentos para aprobar, cotizaciones asignadas y recontactos de hoy." },
+      { kind: "NUEVO", text: "Las líneas de la cotización se reordenan con «Subir» y «Bajar» o arrastrando la manija en la compu. El orden se respeta en el panel, la pantalla completa, el PDF, el link y el mail." },
+      { kind: "NUEVO", text: "Admin: la ficha del cliente tiene la pestaña «Cotizaciones del Cotizador» (las de cualquier usuario, también de clientes rápidos vinculados) y la ficha de un usuario muestra «Cotizaciones que hizo» y «Asignadas a él» (para un usuario de cliente, las de su empresa), con estado, último contacto y link para abrirlas." },
+      { kind: "MEJORA", text: "«Ver como» un vendedor muestra su Cotizador y sus «Mis cotizaciones» en solo lectura, con el aviso «Estás viendo las cotizaciones de X, solo lectura»." },
+      { kind: "MEJORA", text: "Link, PDF y mail de la cotización: sin botón de llamar. «Escribir por WhatsApp» abre el WhatsApp del vendedor con el mensaje «Hola <vendedor>, te escribo por la cotización COTR-…» (si tiene celular cargado) y «Escribir por mail». En el PDF figura «WhatsApp: +54 9 …» con link." },
+    ],
+  },
 ];

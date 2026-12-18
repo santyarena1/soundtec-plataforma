@@ -104,7 +104,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
             <h2 className={`${KICKER} text-muted-foreground`}>Tu vendedor</h2>
             <p className="mt-2 text-lg font-semibold leading-snug">{doc.seller.name}</p>
-            <p className="mt-0.5 break-all text-[15px] text-muted-foreground">{doc.seller.email}</p>
+            <p className="mt-0.5 break-all text-[15px] text-muted-foreground">{[doc.seller.email, doc.seller.whatsappDisplay ? `WhatsApp ${doc.seller.whatsappDisplay}` : null].filter(Boolean).join(" · ")}</p>
             <SellerButtons seller={doc.seller} number={doc.number} className="mt-3" />
           </section>
         </div>

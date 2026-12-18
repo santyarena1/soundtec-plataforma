@@ -63,6 +63,8 @@ export const discountRequestSchema = z.object({
   /** null = toda la cotización. */
   itemId: id.nullable(),
   comment: z.string().trim().min(3, "Contá por qué pedís el descuento (ej. «compra 10 unidades»).").max(1000),
+  /** A quién se lo pide (null = a cualquier administrador). */
+  assigneeId: id.nullable().optional().transform((v) => v ?? null),
 });
 
 export const discountDecisionSchema = z.union([
@@ -78,10 +80,41 @@ export const sendMailSchema = z.object({
   message: optText(1500),
 });
 
-export const statusSchema = z.object({ quoteId: id, status: z.enum(["ACCEPTED", "NOT_ADVANCED", "SENT"]) });
+export const statusSchema = z.object({ quoteId: id, status: z.enum(["ACCEPTED", "NOT_ADVANCED", "ON_HOLD", "SENT"]) });
 
 export const settingsSchema = z.object({
   nextNumber: z.number().int().min(1, "El número tiene que ser 1 o más.").max(9_999_999),
   validityDays: z.number().int().min(1, "Mínimo 1 día.").max(180, "Máximo 180 días."),
   terms: z.string().trim().max(5000),
 });
+
+const dateInput = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha no es válida.")
+  .optional()
+  .nullable()
+  .or(z.literal(""))
+  .transform((v) => (v ? v : null));
+
+export const followUpSchema = z.object({
+  quoteId: id,
+  /** Cuándo se habló (vacío = ahora). */
+  contactedAt: dateInput,
+  channel: z.enum(["call", "whatsapp", "mail", "visit", "other"], { errorMap: () => ({ message: "Elegí por dónde hablaron." }) }),
+  comment: z.string().trim().min(2, "Contá qué hablaron.").max(2000),
+  nextContactAt: dateInput,
+});
+export type FollowUpInput = z.input<typeof followUpSchema>;
+
+export const internalNoteSchema = z.object({ quoteId: id, body: z.string().trim().min(2, "Escribí la nota.").max(3000) });
+
+export const assignSchema = z.object({ quoteId: id, userId: id, comment: optText(500) });
+
+export const reviewRequestSchema = z.object({ quoteId: id, reviewerId: id, comment: z.string().trim().min(3, "Contá qué querés que revise.").max(1500) });
+
+export const reviewAnswerSchema = z.object({
+  reviewId: id,
+  decision: z.enum(["REVIEWED", "RETURNED"]),
+  response: optText(1500),
+}).refine((v) => v.decision === "REVIEWED" || (v.response ?? "").length >= 3, { message: "Para devolverla, contá qué hay que cambiar.", path: ["response"] });

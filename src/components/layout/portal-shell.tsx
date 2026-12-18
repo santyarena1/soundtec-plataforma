@@ -20,6 +20,7 @@ import { canUseFeature } from "@/lib/portal-access";
 import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 import { getQuoterContext } from "@/server/cotizador/access";
 import { loadSnapshot } from "@/server/cotizador/quotes";
+import { quoterInboxCount } from "@/server/cotizador/collab";
 import { QuoterProvider } from "@/components/cotizador/quoter-context";
 import { QuoterHeaderButton, QuoterStrip } from "@/components/cotizador/quoter-bar";
 import { QuoterPanel } from "@/components/cotizador/quoter-panel";
@@ -57,8 +58,11 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
   ]);
 
   // Cotizador: solo el equipo con el permiso (con «Ver como» la sesión es la del cliente y no aparece).
-  const quoterCtx = viewing ? null : await getQuoterContext();
-  const quoterSnapshot = quoterCtx ? await loadSnapshot(quoterCtx).catch((error) => {
+  // En «Ver como» el Cotizador del usuario visto se ve en solo lectura: menú y «Mis cotizaciones», sin panel.
+  const quoterCtx = await getQuoterContext();
+  const quoterReadOnly = Boolean(quoterCtx?.readOnly);
+  const quoterInbox = quoterCtx && !quoterReadOnly ? await quoterInboxCount(quoterCtx).catch(() => 0) : 0;
+  const quoterSnapshot = quoterCtx && !quoterReadOnly ? await loadSnapshot(quoterCtx).catch((error) => {
     console.error("[cotizador] no se pudo leer el estado", error);
     return null;
   }) : null;
@@ -97,13 +101,18 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
-            {quoterSnapshot ? (
+            {quoterCtx ? (
               <Link
                 href="/portal/cotizaciones"
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <FileText className="h-4 w-4" />
                 Cotizaciones
+                {quoterInbox ? (
+                  <span className="rounded-full bg-accent px-1.5 text-[11px] font-bold leading-5 text-accent-foreground" aria-label={`${quoterInbox} pendientes para vos`} data-testid="quoter-inbox-count">
+                    {quoterInbox}
+                  </span>
+                ) : null}
               </Link>
             ) : null}
             {comingSoonItems.map((item) => (
@@ -112,7 +121,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
                 aria-disabled="true"
                 title="Próximamente"
                 // Con el Cotizador (equipo) el menú suma «Cotizaciones»: los «Próximamente» solo entran en pantallas anchas.
-                className={`${quoterSnapshot ? "hidden 2xl:inline-flex" : "inline-flex"} h-9 cursor-not-allowed items-center gap-2 rounded-md px-3 text-sm text-muted-foreground/60`}
+                className={`${quoterCtx ? "hidden 2xl:inline-flex" : "inline-flex"} h-9 cursor-not-allowed items-center gap-2 rounded-md px-3 text-sm text-muted-foreground/60`}
               >
                 <item.icon className="h-4 w-4" />
                 {/* «Próximamente» en una línea mínima debajo: el botón no crece. */}
@@ -127,6 +136,11 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <PortalOnboardingButton />
             {quoterSnapshot ? <QuoterHeaderButton /> : null}
+            {quoterReadOnly ? (
+              <Link href="/portal/cotizaciones" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary sm:px-3" title="Cotizaciones del usuario que estás viendo (solo lectura)">
+                <FileText className="h-3.5 w-3.5" aria-hidden /> Cotizador · solo lectura
+              </Link>
+            ) : null}
             {(session.user.role === "ADMIN" || session.user.role === "SUPER_ADMIN" || session.user.role === "STAFF") && (
               <ButtonLink
                 href="/admin"

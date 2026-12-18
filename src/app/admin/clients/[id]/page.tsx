@@ -22,6 +22,7 @@ import { ActivityForm } from "@/components/admin/activity-form";
 import { ActivityTimeline } from "@/components/admin/activity-timeline";
 import { ClientPricingPanel } from "@/components/admin/client-pricing-panel";
 import { formatDate, formatUsd } from "@/lib/utils";
+import { AdminQuotesCard, canSeeQuoterQuotes, parseQuoteFilter } from "@/components/cotizador/admin-quotes-card";
 import { portalUserStatus } from "@/lib/clients/portal-status";
 import { PortalAccessCard } from "@/components/admin/portal-access-card";
 import { loadClientPortalAccessSummary, loadPortalAccessOptions } from "@/server/portal-access-admin";
@@ -47,7 +48,7 @@ const requestStatus: Record<string, string> = {
   CLOSED: "Cerrado",
 };
 
-export default async function Page({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
+export default async function Page({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string; cotr?: string } }) {
   const ctx = await requireStaff(["clients.view", "clients.view_all"]);
   const { id } = params;
   if (!(await canAccessClient(ctx, id))) redirect("/admin/clients");
@@ -270,6 +271,24 @@ export default async function Page({ params, searchParams }: { params: { id: str
     // Reglas avanzadas (márgenes, descuentos por producto, visibilidad): solo con acceso a costos.
     ...(seesCosts
       ? [{ id: "pricing", label: "Precios y visibilidad", content: <ClientPricingPanel clientId={id} clientName={client.companyName} /> }]
+      : []),
+    // Cotizaciones del Cotizador para este cliente, de cualquier usuario (también las de clientes rápidos vinculados).
+    ...(canSeeQuoterQuotes(ctx.user, ctx.permissions)
+      ? [
+          {
+            id: "cotizador",
+            label: "Cotizaciones del Cotizador",
+            content: (
+              <AdminQuotesCard
+                title="Cotizaciones del Cotizador"
+                testId="client-quoter-quotes"
+                where={{ client: { linkedClientId: id } }}
+                status={parseQuoteFilter(searchParams.cotr)}
+                filterHref={(s) => `/admin/clients/${id}?tab=cotizador${s ? `&cotr=${s}` : ""}`}
+              />
+            ),
+          },
+        ]
       : []),
   ];
 

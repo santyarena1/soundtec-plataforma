@@ -3,10 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatUsd } from "@/lib/utils";
-import { STATUS_LABEL, STATUS_TONE, isEditable, timeAgo, type CotizadorStatusKey } from "@/lib/cotizador/core";
+import { STATUS_LABEL, STATUS_TONE, contactDue, isEditable, quoteDate, timeAgo, type CotizadorStatusKey, type FollowUpChannel } from "@/lib/cotizador/core";
 import { permissionsHave } from "@/lib/permissions";
 import { getQuoterContext } from "@/server/cotizador/access";
-import { loadEvents, panelLines, quoteForViewer, repriceQuote, toPanelQuote, type PriceChange } from "@/server/cotizador/quotes";
+import { canEditQuote, loadEvents, panelLines, quoteForViewer, repriceQuote, toPanelQuote, type PriceChange } from "@/server/cotizador/quotes";
+import { loadFollowUps, loadInternalNotes, quoterStaff } from "@/server/cotizador/collab";
+import { FollowUpSection, InternalNotesSection, TeamSection } from "./quote-collab";
+import { ReadOnlyBanner } from "../read-only-banner";
 import { clientQuoteDoc } from "@/server/cotizador/document";
 import { userNames } from "@/server/cotizador/clients";
 import { QuoteLines } from "./quote-lines";
@@ -22,7 +25,9 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   if (!ctx) redirect("/portal");
   let quote = await quoteForViewer(ctx, id).catch(() => null);
   if (!quote) notFound();
-  const editable = isEditable(quote.status as CotizadorStatusKey) && (quote.ownerId === ctx.user.id || ctx.isAdmin);
+  const canEdit = canEditQuote(ctx, quote);
+  const pending = quote.discountRequests.filter((r) => r.status === "PENDING");
+  const editable = isEditable(quote.status as CotizadorStatusKey) && canEdit;
 
   // Borrador: los precios se mantienen al día solos. Mandada: quedan congelados y se avisa si cambiaron.
   let changes: PriceChange[] = [];
@@ -33,10 +38,26 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
     changes = await repriceQuote(ctx, quote.id, { apply: false });
   }
 
-  const [panel, doc, events] = await Promise.all([toPanelQuote(quote, ctx.user.id), clientQuoteDoc(quote), loadEvents(quote.id)]);
-  const names = await userNames([...events.map((e) => e.actorId), quote.ownerId, ...quote.discountRequests.flatMap((r) => [r.requestedById, r.decidedById])]);
+  const [panel, doc, events, followUps, notes, staff] = await Promise.all([
+    toPanelQuote(quote, ctx.user.id),
+    clientQuoteDoc(quote),
+    loadEvents(quote.id),
+    loadFollowUps(quote.id),
+    loadInternalNotes(quote.id),
+    quoterStaff(),
+  ]);
+  const names = await userNames([
+    ...events.map((e) => e.actorId),
+    quote.ownerId,
+    quote.createdById,
+    ...quote.discountRequests.flatMap((r) => [r.requestedById, r.decidedById, r.assigneeId]),
+    ...followUps.map((f) => f.authorId),
+    ...notes.map((n) => n.authorId),
+    ...quote.reviews.flatMap((r) => [r.reviewerId, r.requestedById]),
+  ]);
+  const due = contactDue(quote.nextContactAt);
+  const pendingTo = pending.length ? pending.map((r) => (r.assigneeId ? names.get(r.assigneeId) ?? "—" : "cualquier administrador")) : [];
   const lines = panelLines(quote);
-  const pending = quote.discountRequests.filter((r) => r.status === "PENDING");
   const itemName = new Map(quote.items.map((i) => [i.id, i.name]));
   const mine = quote.ownerId === ctx.user.id;
 
@@ -45,13 +66,14 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
       <Link href="/portal/cotizaciones" className="inline-flex items-center gap-1 text-[15px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Mis cotizaciones
       </Link>
+      {ctx.readOnly ? <ReadOnlyBanner name={ctx.user.name ?? "este usuario"} /> : null}
 
       <header className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-start sm:justify-between sm:p-6">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-primary">{quote.number}</h1>
             <Badge tone={STATUS_TONE[panel.status]} className="text-sm">{STATUS_LABEL[panel.status]}</Badge>
-            {pending.length ? <Badge tone="warning" className="text-sm">Descuento pedido · esperando aprobación</Badge> : null}
+            {pending.length ? <Badge tone="warning" className="text-sm">Descuento pedido a {[...new Set(pendingTo)].join(", ")} · esperando</Badge> : null}
           </div>
           <p className="text-lg">
             {panel.client ? (
@@ -70,7 +92,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           ) : null}
           <p className="text-[15px] text-muted-foreground">
             {[
-              `Armada por ${names.get(quote.ownerId) ?? "—"}`,
+              quote.createdById && quote.createdById !== quote.ownerId ? `Armada por ${names.get(quote.createdById) ?? "—"}, la tiene ${names.get(quote.ownerId) ?? "—"}` : `Armada por ${names.get(quote.ownerId) ?? "—"}`,
+              quote.lastContactAt ? `último contacto ${timeAgo(quote.lastContactAt)}` : null,
               quote.sentAt ? `enviada ${formatDate(quote.sentAt)}` : "todavía no se mandó",
               quote.viewCount ? `el cliente la abrió ${quote.viewCount} ${quote.viewCount === 1 ? "vez" : "veces"} (la última ${quote.lastViewedAt ? timeAgo(quote.lastViewedAt) : "—"})` : quote.sentAt ? "el cliente todavía no la abrió" : null,
             ]
@@ -107,7 +130,9 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               decidedBy: r.decidedById ? names.get(r.decidedById) ?? "—" : null,
               note: r.decisionNote,
               at: r.createdAt.toISOString(),
+              assignee: r.assigneeId ? names.get(r.assigneeId) ?? "—" : null,
             }))}
+            approvers={staff.filter((u) => u.approver && u.id !== ctx.user.id).map((u) => ({ id: u.id, name: u.name }))}
           />
           <QuoteDetailsForm
             quoteId={quote.id}
@@ -116,9 +141,49 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             notes={quote.notes ?? ""}
             terms={quote.terms ?? ""}
           />
+          <FollowUpSection
+            quoteId={quote.id}
+            canAdd={canEdit}
+            due={quote.nextContactAt ? { label: due === "overdue" ? `Recontactar: venció el ${quoteDate(quote.nextContactAt)}` : due === "today" ? "Recontactar hoy" : `Próximo contacto: ${quoteDate(quote.nextContactAt)}`, tone: due ?? "future" } : null}
+            items={followUps.map((f) => ({
+              id: f.id,
+              contactedAt: formatDate(f.contactedAt),
+              channel: f.channel as FollowUpChannel,
+              comment: f.comment,
+              nextContactAt: f.nextContactAt ? quoteDate(f.nextContactAt) : null,
+              author: names.get(f.authorId) ?? "—",
+            }))}
+          />
+          <InternalNotesSection
+            quoteId={quote.id}
+            canAdd={!ctx.readOnly}
+            notes={notes.map((n) => ({ id: n.id, body: n.body, author: names.get(n.authorId) ?? "—", at: formatDate(n.createdAt) }))}
+          />
         </div>
 
         <aside className="space-y-6">
+          <TeamSection
+            quoteId={quote.id}
+            ownerId={quote.ownerId}
+            viewerId={ctx.user.id}
+            ownerName={names.get(quote.ownerId) ?? "—"}
+            creatorName={quote.createdById && quote.createdById !== quote.ownerId ? names.get(quote.createdById) ?? "—" : null}
+            staff={staff.map((u) => ({ id: u.id, name: u.name }))}
+            canManage={canEdit}
+            canAnswer={!ctx.readOnly}
+            reviews={quote.reviews.map((r) => ({
+              id: r.id,
+              reviewer: names.get(r.reviewerId) ?? "—",
+              reviewerId: r.reviewerId,
+              requestedBy: names.get(r.requestedById) ?? "—",
+              comment: r.comment,
+              status: r.status,
+              response: r.response,
+              at: formatDate(r.decidedAt ?? r.createdAt),
+            }))}
+          />
+          {canEdit ? (
+          <>
           <QuoteSendBox
             quoteId={quote.id}
             hasLines={lines.length > 0}
@@ -136,6 +201,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             canGiveAccount={Boolean(quote.client && !quote.client.linkedClientId && permissionsHave(ctx.permissions, "clients.create"))}
             clientName={quote.client?.name ?? null}
           />
+          </>
+          ) : null}
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
             <h2 className="text-base font-semibold">Historial</h2>
             <ol className="mt-3 space-y-3">

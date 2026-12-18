@@ -35,7 +35,8 @@ import {
   ensureOpenQuote,
   loadSnapshot,
   markSent,
-  quoteForViewer,
+  moveItem,
+  quoteForEditor,
   removeItem,
   reopenQuote,
   repriceQuote,
@@ -196,6 +197,15 @@ export async function removeLine(itemId: string): Promise<Result<{ snapshot: Quo
   });
 }
 
+/** Reordenar: mueve la línea a la posición `toIndex` (0 = primera). */
+export async function moveLine(itemId: string, toIndex: number): Promise<Result<{ snapshot: QuoterSnapshot }>> {
+  return run(async (ctx) => {
+    const quoteId = await moveItem(ctx, z.string().min(1).max(64).parse(itemId), z.number().int().min(0).max(999).parse(toIndex));
+    revalidatePath(`/portal/cotizaciones/${quoteId}`);
+    return snap(ctx);
+  });
+}
+
 export async function saveLineNote(itemId: string, note: string): Promise<Result> {
   return run(async (ctx) => {
     const data = itemNoteSchema.parse({ itemId, note });
@@ -227,7 +237,7 @@ export async function updatePrices(quoteId: string): Promise<Result<{ changes: P
 export async function sendQuoteByMail(input: z.input<typeof sendMailSchema>): Promise<Result<{ queued: boolean }>> {
   return run(async (ctx) => {
     const data = sendMailSchema.parse(input);
-    const quote = await quoteForViewer(ctx, data.quoteId);
+    const quote = await quoteForEditor(ctx, data.quoteId);
     if (!quote.items.length) throw new QuoterError("La cotización no tiene productos todavía.");
     const result = await sendQuoteMail(await clientQuoteDoc(quote), data.to, data.message);
     if (!result.sent && !result.queued) throw new QuoterError(`No se pudo mandar el mail${result.error ? ` (${result.error})` : ""}. Probá por WhatsApp o copiando el link.`);
@@ -240,7 +250,7 @@ export async function sendQuoteByMail(input: z.input<typeof sendMailSchema>): Pr
 /** Arma el link de WhatsApp (texto con total + IVA y el link) y la marca enviada. */
 export async function sendQuoteByWhatsapp(quoteId: string): Promise<Result<{ url: string }>> {
   return run(async (ctx) => {
-    const quote = await quoteForViewer(ctx, z.string().min(1).parse(quoteId));
+    const quote = await quoteForEditor(ctx, z.string().min(1).parse(quoteId));
     const doc = await clientQuoteDoc(quote);
     const text = whatsappMessage({ number: doc.number, contactName: doc.contactName, totalUsd: doc.totals.totalUsd, validUntil: doc.validUntil, url: doc.publicUrl, sellerName: ctx.user.name });
     await markSent(ctx, quote.id, "whatsapp", quote.client?.whatsapp ?? undefined);
@@ -251,14 +261,14 @@ export async function sendQuoteByWhatsapp(quoteId: string): Promise<Result<{ url
 
 export async function quoteLinkCopied(quoteId: string): Promise<Result<{ url: string }>> {
   return run(async (ctx) => {
-    const quote = await quoteForViewer(ctx, z.string().min(1).parse(quoteId));
+    const quote = await quoteForEditor(ctx, z.string().min(1).parse(quoteId));
     await markSent(ctx, quote.id, "link");
     revalidatePath(`/portal/cotizaciones/${quote.id}`);
     return { url: (await clientQuoteDoc(quote)).publicUrl };
   });
 }
 
-export async function changeStatus(quoteId: string, status: "ACCEPTED" | "NOT_ADVANCED" | "SENT"): Promise<Result> {
+export async function changeStatus(quoteId: string, status: "ACCEPTED" | "NOT_ADVANCED" | "ON_HOLD" | "SENT"): Promise<Result> {
   return run(async (ctx) => {
     const data = statusSchema.parse({ quoteId, status });
     await setManualStatus(ctx, data.quoteId, data.status);
@@ -293,10 +303,12 @@ export async function askForDiscount(input: z.input<typeof discountRequestSchema
 
 export async function resolveDiscount(input: DiscountDecisionInput): Promise<Result> {
   try {
-    const ctx = await requireQuoterAdmin();
+    // Admins y la persona a quien se le pidió (con «Aprobar descuentos del Cotizador»): lo decide decideDiscount.
+    const ctx = await requireQuoter();
     const data = discountDecisionSchema.parse(input);
     const { quoteId } = await decideDiscount(ctx, data);
     revalidatePath("/admin/cotizador");
+    revalidatePath("/portal/cotizaciones");
     revalidatePath(`/portal/cotizaciones/${quoteId}`);
     return { ok: true };
   } catch (error) {
@@ -384,7 +396,7 @@ export async function quoteForClient(clientId: string, productId: string): Promi
 export async function giveAccount(quoteId: string): Promise<Result<{ clientId: string; invited: boolean }>> {
   return run(async (ctx) => {
     if (!permissionsHave(ctx.permissions, "clients.create")) throw new QuoterError("Tu usuario no puede dar de alta clientes. Pedíselo a un administrador.");
-    const quote = await quoteForViewer(ctx, z.string().min(1).parse(quoteId));
+    const quote = await quoteForEditor(ctx, z.string().min(1).parse(quoteId));
     const client = quote.client;
     if (!client) throw new QuoterError("La cotización no tiene cliente.");
     if (client.linkedClientId) throw new QuoterError("Este cliente ya tiene cuenta en el portal.");

@@ -8,7 +8,7 @@ import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { appUrl } from "@/lib/app-url";
 import { effectiveStatus, lineSubtotal, lineUnitFinal, quoteDate, VALIDITY_LABEL, type CotizadorStatusKey, type EffectiveStatus, type QuoteTotals } from "@/lib/cotizador/core";
-import { briefText, lineImages, sellerWhatsAppHref } from "@/lib/cotizador/public-view";
+import { briefText, lineImages, sellerWhatsAppHref, sellerWhatsAppNumber, whatsAppDisplay } from "@/lib/cotizador/public-view";
 import { SOUNDTEC_PHONE, SOUNDTEC_SALES_EMAIL } from "@/lib/company-contact";
 import { customerHiddenCategoryIds } from "@/lib/customer-hidden-categories";
 import { GALLERY_IMAGE_ORDER } from "@/lib/product-media";
@@ -44,7 +44,8 @@ export interface ClientQuoteDoc {
   clientName: string | null;
   contactName: string | null;
   clientTaxId: string | null;
-  seller: { name: string; email: string | null; phone: string | null; whatsappHref: string | null };
+  /** Sin teléfono para llamar: solo mail y WhatsApp (si el vendedor tiene celular cargado). */
+  seller: { name: string; email: string | null; whatsappHref: string | null; whatsappDisplay: string | null };
   lines: ClientQuoteLine[];
   totals: QuoteTotals;
   notes: string | null;
@@ -102,8 +103,8 @@ export async function clientQuoteDoc(quote: LoadedQuote): Promise<ClientQuoteDoc
     seller: {
       name: seller?.name ?? "SOUNDTEC",
       email: seller?.email && !seller.email.endsWith(".test") ? seller.email : SOUNDTEC_SALES_EMAIL,
-      phone: seller?.phone ?? SOUNDTEC_PHONE,
-      whatsappHref: sellerWhatsAppHref(seller?.phone, quote.number),
+      whatsappHref: sellerWhatsAppHref(seller?.phone, quote.number, seller?.name),
+      whatsappDisplay: whatsAppDisplay(sellerWhatsAppNumber(seller?.phone)),
     },
     lines: quote.items.map((i) => {
       const line = { quantity: i.quantity, unitPriceUsd: Number(i.unitPriceUsd), approvedDiscountPercent: i.approvedDiscountPercent == null ? null : Number(i.approvedDiscountPercent) };
@@ -226,7 +227,10 @@ export async function quotePdfHtml(doc: ClientQuoteDoc): Promise<string> {
   const validity = doc.validUntil
     ? `<div class="valid${expired ? " expired" : ""}">${expired ? `Venció el ${date(doc.validUntil)}` : `${VALIDITY_LABEL}: hasta el ${date(doc.validUntil)}`}</div>`
     : "";
-  const sellerContact = [doc.seller.email, doc.seller.whatsappHref ? `WhatsApp ${doc.seller.phone}` : doc.seller.phone].filter(Boolean);
+  const sellerContact = [
+    doc.seller.email ? `<div class="muted">${esc(doc.seller.email)}</div>` : "",
+    doc.seller.whatsappHref && doc.seller.whatsappDisplay ? `<div class="muted">WhatsApp: <a href="${esc(doc.seller.whatsappHref)}">${esc(doc.seller.whatsappDisplay)}</a></div>` : "",
+  ].join("");
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(doc.number)}</title><style>${PDF_CSS}</style></head><body>
 <header>
   <img src="${logo}" alt="SOUNDTEC">
@@ -235,7 +239,7 @@ export async function quotePdfHtml(doc: ClientQuoteDoc): Promise<string> {
 </header>
 <div class="parties">
   <div><div class="label">Cliente</div><div class="big">${esc(doc.clientName ?? "—")}</div>${doc.contactName ? `<div class="muted">Atención: ${esc(doc.contactName)}</div>` : ""}${doc.clientTaxId ? `<div class="muted">CUIT ${esc(doc.clientTaxId)}</div>` : ""}</div>
-  <div><div class="label">Vendedor</div><div class="big">${esc(doc.seller.name)}</div>${sellerContact.map((c) => `<div class="muted">${esc(c!)}</div>`).join("")}</div>
+  <div><div class="label">Vendedor</div><div class="big">${esc(doc.seller.name)}</div>${sellerContact}</div>
 </div>
 <table class="items"><thead><tr><th></th><th></th><th>Producto</th><th class="q">Cant.</th><th class="m">Precio unitario</th><th class="m">Subtotal</th></tr></thead><tbody>${doc.lines.map(pdfRow).join("")}</tbody></table>
 <div class="totals"><table>${discountRow}<tr class="total"><td>Total</td><td>${usd(doc.totals.totalUsd)} <span class="iva">+ IVA</span></td></tr></table></div>

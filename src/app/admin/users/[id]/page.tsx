@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { UserFormModal } from "@/components/admin/user-form-modal";
 import { UserActions } from "@/components/admin/user-actions";
 import { formatDate } from "@/lib/utils";
+import { AdminQuotesCard, canSeeQuoterQuotes, parseQuoteFilter } from "@/components/cotizador/admin-quotes-card";
 import { USER_TYPE_LABEL, loadUserFormOptions } from "@/server/users-ui";
 import { ViewAsButton } from "@/components/impersonation/view-as-button";
 import { canImpersonate } from "@/lib/impersonation/token";
@@ -26,7 +27,7 @@ const VIEW_END_LABEL: Record<string, string> = {
   objetivo: "Usuario cambió",
 };
 
-export default async function Page({ params, searchParams }: { params: { id: string }; searchParams?: { vista?: string } }) {
+export default async function Page({ params, searchParams }: { params: { id: string }; searchParams?: { vista?: string; hechas?: string; asignadas?: string } }) {
   const { user: actor, permissions: actorPerms, isAdmin } = await requireStaff(["users.view", "clients.portal_users"]);
   const seesTeam = permissionsHave(actorPerms, "users.view");
   const [user, options, pendingInvite] = await Promise.all([
@@ -196,6 +197,8 @@ export default async function Page({ params, searchParams }: { params: { id: str
         </CardContent>
       </Card>
 
+      {canSeeQuoterQuotes(actor, actorPerms) ? <UserQuoterQuotes userId={user.id} role={user.role} clientId={user.clientId} params={searchParams ?? {}} /> : null}
+
       {isAdmin && (canViewAs || viewLogs.length) ? <ViewLogCard logs={viewLogs} /> : null}
     </div>
   );
@@ -237,6 +240,39 @@ function Info({ label, value }: { label: string; value: string }) {
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p>{value}</p>
+    </div>
+  );
+}
+
+/** Cotizaciones del Cotizador del usuario: las que hizo y las que tiene asignadas; para un usuario de cliente, las de su empresa. */
+function UserQuoterQuotes({ userId, role, clientId, params }: { userId: string; role: string; clientId: string | null; params: { hechas?: string; asignadas?: string } }) {
+  const href = (patch: { hechas?: string; asignadas?: string }) => {
+    const sp = new URLSearchParams();
+    const next = { hechas: params.hechas ?? "", asignadas: params.asignadas ?? "", ...patch };
+    for (const [k, v] of Object.entries(next)) if (v) sp.set(k, v);
+    const q = sp.toString();
+    return `/admin/users/${userId}${q ? `?${q}` : ""}`;
+  };
+  if (role === "CLIENT") {
+    if (!clientId) return null;
+    return <AdminQuotesCard title="Cotizaciones de su empresa (Cotizador)" testId="user-client-quotes" where={{ client: { linkedClientId: clientId } }} status={parseQuoteFilter(params.hechas)} filterHref={(s) => href({ hechas: s })} />;
+  }
+  return (
+    <div className="space-y-4">
+      <AdminQuotesCard
+        title="Cotizaciones que hizo (Cotizador)"
+        testId="user-made-quotes"
+        where={{ OR: [{ createdById: userId }, { createdById: null, ownerId: userId }] }}
+        status={parseQuoteFilter(params.hechas)}
+        filterHref={(s) => href({ hechas: s })}
+      />
+      <AdminQuotesCard
+        title="Asignadas a él (Cotizador)"
+        testId="user-assigned-quotes"
+        where={{ ownerId: userId }}
+        status={parseQuoteFilter(params.asignadas)}
+        filterHref={(s) => href({ asignadas: s })}
+      />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { showToast } from "@/components/portal/portal-toaster";
 type Busy = null | "dup" | "reopen" | "status";
 
 /** Abrir, seguir cargando en el catálogo, duplicar y marcar cómo terminó. */
-export function QuoteRowActions({ id, status, mine }: { id: string; status: EffectiveStatus; mine: boolean }) {
+export function QuoteRowActions({ id, status, mine, canEdit }: { id: string; status: EffectiveStatus; mine: boolean; canEdit: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<Busy>(null);
 
@@ -58,6 +58,7 @@ export function QuoteRowActions({ id, status, mine }: { id: string; status: Effe
         {busy === "dup" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Duplicar
       </button>
+      {canEdit ? (
       <label className="ml-auto flex items-center gap-2 text-[15px]">
         <span className="text-muted-foreground">Marcar:</span>
         <select
@@ -65,7 +66,7 @@ export function QuoteRowActions({ id, status, mine }: { id: string; status: Effe
           disabled={busy !== null}
           value=""
           onChange={(e) => {
-            const value = e.target.value as "ACCEPTED" | "NOT_ADVANCED" | "SENT";
+            const value = e.target.value as "ACCEPTED" | "NOT_ADVANCED" | "ON_HOLD" | "SENT";
             if (!value) return;
             void act("status", () => changeStatus(id, value), () => router.refresh());
           }}
@@ -74,9 +75,11 @@ export function QuoteRowActions({ id, status, mine }: { id: string; status: Effe
           <option value="">Elegí…</option>
           <option value="ACCEPTED">Aceptada</option>
           <option value="NOT_ADVANCED">No avanzó</option>
-          {status === "ACCEPTED" || status === "NOT_ADVANCED" ? <option value="SENT">Volver a «Enviada»</option> : null}
+          <option value="ON_HOLD">En espera</option>
+          {status === "ACCEPTED" || status === "NOT_ADVANCED" || status === "ON_HOLD" ? <option value="SENT">Volver a «Enviada»</option> : null}
         </select>
       </label>
+      ) : null}
     </div>
   );
 }

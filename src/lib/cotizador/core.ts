@@ -6,7 +6,7 @@
  */
 import { toWhatsAppNumber } from "@/lib/expo/whatsapp";
 import { normalizeCuit } from "@/lib/expo/cuit";
-import { canSeeSalePrices, isPanelRole, permissionsHave, type Permissions } from "@/lib/permissions";
+import { canSeeSalePrices, isAdminRole, isPanelRole, permissionsHave, type Permissions } from "@/lib/permissions";
 
 // ─── Numeración ──────────────────────────────────────────────────────────────
 
@@ -90,7 +90,7 @@ export function approvedPercentFrom(input: { mode: "percent"; percent: number } 
 
 // ─── Estados ─────────────────────────────────────────────────────────────────
 
-export type CotizadorStatusKey = "DRAFT" | "SENT" | "VIEWED" | "ACCEPTED" | "NOT_ADVANCED";
+export type CotizadorStatusKey = "DRAFT" | "SENT" | "VIEWED" | "ACCEPTED" | "NOT_ADVANCED" | "ON_HOLD";
 export type EffectiveStatus = CotizadorStatusKey | "EXPIRED";
 
 /** Enviada o vista y pasó la fecha de validez sin respuesta: Vencida (se calcula, no se guarda). */
@@ -109,20 +109,23 @@ export const STATUS_LABEL: Record<EffectiveStatus, string> = {
   VIEWED: "Vista",
   ACCEPTED: "Aceptada",
   NOT_ADVANCED: "No avanzó",
+  ON_HOLD: "En espera",
   EXPIRED: "Vencida",
 };
 
-export const STATUS_TONE: Record<EffectiveStatus, "muted" | "primary" | "accent" | "success" | "destructive" | "warning"> = {
+export const STATUS_TONE: Record<EffectiveStatus, "muted" | "neutral" | "primary" | "accent" | "success" | "destructive" | "warning"> = {
   DRAFT: "muted",
   SENT: "primary",
   VIEWED: "accent",
   ACCEPTED: "success",
   NOT_ADVANCED: "destructive",
+  ON_HOLD: "neutral",
   EXPIRED: "warning",
 };
 
 /** Estados que el vendedor marca a mano. */
-export const MANUAL_STATUSES = ["ACCEPTED", "NOT_ADVANCED", "SENT"] as const;
+export const MANUAL_STATUSES = ["ACCEPTED", "NOT_ADVANCED", "ON_HOLD", "SENT"] as const;
+export type ManualStatus = (typeof MANUAL_STATUSES)[number];
 
 // ─── Vencimiento ─────────────────────────────────────────────────────────────
 
@@ -285,8 +288,12 @@ export interface QuoterViewer {
 }
 
 /** Ve y toca la cotización: su dueño o un admin. */
-export function canAccessQuote(viewer: QuoterViewer, quote: { ownerId: string }): boolean {
-  return viewer.isAdmin || quote.ownerId === viewer.id;
+/**
+ * La ve un admin, quien la tiene (ownerId), quien la armó (aunque la haya
+ * asignado a otro) y quien participa: revisor o a quien se le pidió un descuento.
+ */
+export function canAccessQuote(viewer: QuoterViewer, quote: { ownerId: string; createdById?: string | null }, participantIds: ReadonlyArray<string | null | undefined> = []): boolean {
+  return viewer.isAdmin || quote.ownerId === viewer.id || quote.createdById === viewer.id || participantIds.includes(viewer.id);
 }
 
 /** Se puede editar mientras no esté aceptada. */
@@ -313,4 +320,50 @@ export function timeAgo(when: Date, now: Date = new Date()): string {
 /** Usa el Cotizador: equipo SOUNDTEC (no clientes) con «Usar el Cotizador» y precios de venta. */
 export function quoterAllowed(user: { role: string }, permissions: Permissions): boolean {
   return isPanelRole(user.role) && permissionsHave(permissions, "quick_quotes.use") && canSeeSalePrices(permissions);
+}
+
+// ─── Seguimiento ─────────────────────────────────────────────────────────────
+
+export const FOLLOW_UP_CHANNELS = { call: "Llamada", whatsapp: "WhatsApp", mail: "Mail", visit: "Visita", other: "Otro" } as const;
+export type FollowUpChannel = keyof typeof FOLLOW_UP_CHANNELS;
+
+/** ¿Toca recontactar? «overdue» si la fecha ya pasó, «today» si es hoy (hora de Buenos Aires). */
+export function contactDue(nextContactAt: Date | null | undefined, now: Date = new Date()): "overdue" | "today" | null {
+  if (!nextContactAt) return null;
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const next = day(nextContactAt);
+  const today = day(now);
+  if (next < today) return "overdue";
+  if (next === today) return "today";
+  return null;
+}
+
+/** Final del día de hoy en Buenos Aires (para «Para recontactar»: próximo contacto hoy o antes). */
+export function endOfTodayBuenosAires(now: Date = new Date()): Date {
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  return new Date(`${today}T23:59:59.999-03:00`);
+}
+
+/** «2026-12-20» (input date) → fin de ese día en Buenos Aires; vacío → null. */
+export function dateInputToDate(value: string | null | undefined, time: "start" | "end" = "end"): Date | null {
+  const v = (value ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  return new Date(`${v}T${time === "end" ? "23:59:00" : "09:00:00"}-03:00`);
+}
+
+/** Aprueba descuentos del Cotizador: un admin, o quien usa el Cotizador con «Aprobar descuentos del Cotizador». */
+export function canApproveDiscounts(user: { role: string }, permissions: Permissions): boolean {
+  if (isAdminRole(user.role)) return true;
+  return quoterAllowed(user, permissions) && permissionsHave(permissions, "quick_quotes.approve_discounts");
+}
+
+// ─── Orden de las líneas ─────────────────────────────────────────────────────
+
+/** Nuevo orden de las líneas al mover una a la posición `toIndex` (0 = primera). Devuelve una lista nueva. */
+export function moveInOrder(ids: readonly string[], id: string, toIndex: number): string[] {
+  const from = ids.indexOf(id);
+  if (from < 0) return [...ids];
+  const target = Math.max(0, Math.min(ids.length - 1, Math.trunc(toIndex)));
+  const rest = ids.filter((x) => x !== id);
+  return [...rest.slice(0, target), id, ...rest.slice(target)];
 }

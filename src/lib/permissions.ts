@@ -73,6 +73,8 @@ export type PermissionScope =
   | "quotes.manage_library"
   /** Cotizador: cotizaciones rápidas desde el catálogo del portal, con el precio de cada cliente. */
   | "quick_quotes.use"
+  /** Cotizador: aprobar pedidos de descuento (los admins pueden siempre). */
+  | "quick_quotes.approve_discounts"
   | "forms.manage"
   /** Campañas por mail (envíos masivos con Resend): listas, armado y envío. */
   | "marketing.manage";
@@ -141,6 +143,7 @@ export const PERMISSION_GROUPS: Array<{
       { scope: "quotes.approve", label: "Aprobar cotizaciones de otros" },
       { scope: "quotes.manage_library", label: "Biblioteca, numeración y perfiles" },
       { scope: "quick_quotes.use", label: "Usar el Cotizador", help: "Arma cotizaciones desde el catálogo del portal con el precio de cada cliente y las manda por mail o WhatsApp. No puede poner descuentos: los pide y los aprueba un administrador." },
+      { scope: "quick_quotes.approve_discounts", label: "Aprobar descuentos del Cotizador", help: "Aparece en la lista para que los vendedores le pidan descuentos y puede aprobarlos o rechazarlos. Los administradores pueden siempre." },
     ],
   },
   {

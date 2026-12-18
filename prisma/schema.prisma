@@ -2892,6 +2892,8 @@ enum CotizadorStatus {
   VIEWED
   ACCEPTED
   NOT_ADVANCED
+  /// «En espera»: el cliente la está pensando o falta algo para avanzar.
+  ON_HOLD
 }
 
 enum CotizadorDiscountStatus {
@@ -2945,6 +2947,11 @@ model CotizadorQuote {
   terms           String?
   /// Descuento aprobado sobre toda la cotización (%).
   discountPercent Decimal?         @db.Decimal(6, 3)
+  /// Quién la armó (ownerId es quien la tiene ahora: puede cambiar con «Asignar a…»).
+  createdById     String?
+  /// Último contacto con el cliente y próximo recontacto (copias del Seguimiento, para listar y filtrar).
+  lastContactAt   DateTime?
+  nextContactAt   DateTime?
   shareToken      String           @unique
   sentAt          DateTime?
   firstViewedAt   DateTime?
@@ -2959,8 +2966,13 @@ model CotizadorQuote {
   items            CotizadorItem[]
   events           CotizadorEvent[]
   discountRequests CotizadorDiscountRequest[]
+  followUps        CotizadorFollowUp[]
+  internalNotes    CotizadorNote[]
+  reviews          CotizadorReview[]
 
   @@index([ownerId, updatedAt])
+  @@index([createdById])
+  @@index([ownerId, nextContactAt])
   @@index([clientId])
   @@index([status])
 }
@@ -3013,6 +3025,8 @@ model CotizadorDiscountRequest {
   comment         String
   status          CotizadorDiscountStatus @default(PENDING)
   requestedById   String
+  /// A quién se lo pidió (null = a cualquier administrador).
+  assigneeId      String?
   approvedPercent Decimal?                @db.Decimal(6, 3)
   decidedById     String?
   decidedAt       DateTime?
@@ -3020,6 +3034,58 @@ model CotizadorDiscountRequest {
   createdAt       DateTime                @default(now())
 
   @@index([status, createdAt])
+  @@index([quoteId])
+  @@index([assigneeId, status])
+}
+
+/// Seguimiento de una cotización: cada vez que se habló con el cliente.
+model CotizadorFollowUp {
+  id            String         @id @default(cuid())
+  quoteId       String
+  quote         CotizadorQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  contactedAt   DateTime
+  /// call | whatsapp | mail | visit | other
+  channel       String
+  comment       String
+  nextContactAt DateTime?
+  authorId      String
+  createdAt     DateTime       @default(now())
+
+  @@index([quoteId, contactedAt])
+}
+
+/// Notas internas de una cotización (no las ve el cliente).
+model CotizadorNote {
+  id        String         @id @default(cuid())
+  quoteId   String
+  quote     CotizadorQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  body      String
+  authorId  String
+  createdAt DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
+}
+
+enum CotizadorReviewStatus {
+  PENDING
+  REVIEWED
+  RETURNED
+}
+
+/// Pedido de revisión de una cotización a otro usuario.
+model CotizadorReview {
+  id            String                @id @default(cuid())
+  quoteId       String
+  quote         CotizadorQuote        @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  requestedById String
+  reviewerId    String
+  comment       String
+  status        CotizadorReviewStatus @default(PENDING)
+  response      String?
+  decidedAt     DateTime?
+  createdAt     DateTime              @default(now())
+
+  @@index([reviewerId, status])
   @@index([quoteId])
 }
 
