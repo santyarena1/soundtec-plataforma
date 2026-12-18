@@ -3570,4 +3570,16 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "FIX", text: "Bajar el PDF de una cotización del panel controla bien quién la puede ver: antes cualquiera del equipo con un link podía descargar la de otro vendedor." },
     ],
   },
+  {
+    id: "ship-2026-12-18-modo-presentacion",
+    version: "2.80.0",
+    releasedAt: "2026-12-19T04:00:00.000Z",
+    summary: "Portal: «Ocultar precios para mostrar a tus clientes». El cliente muestra el catálogo sin precios ni la marca SOUNDTEC y vuelve a ver precios con un PIN.",
+    items: [
+      { kind: "NUEVO", text: "En el catálogo del portal, debajo de «Activá tus descuentos» (en celular, arriba del listado), los clientes tienen el interruptor «Ocultar precios para mostrar a tus clientes». Al prenderlo se explica qué pasa y se elige un PIN de 4 números (no sirven 1234, 1111 y parecidos)." },
+      { kind: "NUEVO", text: "Con el modo prendido, ese navegador queda en un catálogo neutro: encabezado con «Catálogo» y el buscador, sin logo, pie, teléfono, mail, SOUNDTEC AI ni el nombre de la empresa o del usuario. Se ven fotos, marca, modelo, descripción, especificaciones, documentos, videos, accesorios y comparar." },
+      { kind: "NUEVO", text: "Sin precios en ningún lado (lista, descuento, tachados, «Consultá precio»), sin stock, sin etiquetas comerciales (Liquidación, Precio especial…), sin pedir ni cotizar y sin ordenar por precio. Los precios no se mandan al navegador: el portal entero (catálogo, fichas, favoritos, listas, pedidos) redirige al catálogo sin precios." },
+      { kind: "NUEVO", text: "«Salir del modo presentación» (arriba a la derecha) pide el PIN; si se olvidó, sirve la contraseña de la cuenta. 6 intentos cada 15 minutos. Al salir vuelve a la misma pantalla del portal, con precios." },
+    ],
+  },
 ];

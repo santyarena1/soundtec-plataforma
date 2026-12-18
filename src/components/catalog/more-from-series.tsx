@@ -13,6 +13,7 @@ export function MoreFromSeries({
   seeAllHref,
   basePath,
   publicMode = false,
+  presentation = false,
   internal = false,
 }: {
   seriesName: string | null;
@@ -20,6 +21,7 @@ export function MoreFromSeries({
   seeAllHref: string;
   basePath: string;
   publicMode?: boolean;
+  presentation?: boolean;
   internal?: boolean;
 }) {
   if (!seriesName || items.length === 0) return null;
@@ -33,7 +35,7 @@ export function MoreFromSeries({
           Ver toda la serie
         </Link>
       </div>
-      <CatalogGrid items={items} basePath={basePath} publicMode={publicMode} internal={internal} />
+      <CatalogGrid items={items} basePath={basePath} publicMode={publicMode} presentation={presentation} internal={internal} />
     </section>
   );
 }

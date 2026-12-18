@@ -18,6 +18,8 @@ import { AddToQuoteButton, QuoterPriceLabel, type QuoterProductFlags } from "@/c
 interface TableProps {
   items: CatalogProduct[];
   publicMode?: boolean;
+  /** Modo presentación: sin «Consultá stock», carteles comerciales ni «Ingresá para ver precios». */
+  presentation?: boolean;
   basePath?: string;
   /** Equipo Soundtec: stock en origen (proveedor) en vez de «Consultá stock». */
   internal?: boolean;
@@ -44,7 +46,7 @@ function promoTag(p: CatalogProduct, quoterOn: boolean) {
  * de corrido y, a la derecha, el precio grande con su acción. Pensada para
  * leerse cómoda (letra generosa, buen contraste) y para invitar a abrir la ficha.
  */
-export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true, quoterFlags }: TableProps) {
+export function CatalogTable({ items, publicMode = false, presentation = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true, quoterFlags }: TableProps) {
   return (
     <ul className="space-y-4">
       {items.map((p) => {
@@ -53,7 +55,8 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
         // Código Tango: solo el equipo de Soundtec (en el portal; nunca en el público).
         const code = internal && !publicMode ? tangoCode(p.internalSku) : null;
         const onRequest = priceOnRequest(p);
-        const promo = promoTag(p, Boolean(quoterFlags));
+        const promo = presentation ? null : promoTag(p, Boolean(quoterFlags));
+        const labels = presentation ? [] : p.labels;
         const crumbs = [p.categoryName, seriesChipLabel(p)].filter(Boolean).join(" · ");
         return (
           <li
@@ -81,10 +84,10 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                   Foto a confirmar
                 </span>
               )}
-              {promo || p.labels.length ? (
+              {promo || labels.length ? (
                 <span className="absolute left-3 top-3 flex flex-col items-start gap-1">
                   {promo ? <CommercialTagBadge tag={promo} size="row" /> : null}
-                  <ProductLabelChips labels={p.labels} size="row" max={3} />
+                  <ProductLabelChips labels={labels} size="row" max={3} />
                 </span>
               ) : null}
             </Link>
@@ -112,7 +115,7 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                   <span className="rounded-full border border-primary/25 bg-primary/5 px-2.5 py-0.5 font-medium text-primary">Compatible Crestron Home</span>
                 ) : null}
                 {code ? <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-muted-foreground">Cód. {code}</span> : null}
-                <StockBadge status={p.stockStatus} qty={p.stockQuantity} internal={internal && !publicMode} />
+                {presentation ? null : <StockBadge status={p.stockStatus} qty={p.stockQuantity} internal={internal && !publicMode} />}
                 {canCompare ? <CompareToggle variant="inline" product={{ id: p.id, name: productTitle(p), brand: p.brandName, image: p.primaryImage }} /> : null}
                 <Link href={href} className="ml-auto inline-flex items-center gap-1 font-medium text-primary hover:underline">
                   Ver ficha completa <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -124,7 +127,7 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
             <div className="flex flex-col justify-center gap-3 border-t border-border bg-secondary/30 p-5 sm:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0 lg:p-6">
               {publicMode ? (
                 <>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{CUSTOMER_ORDERS_ENABLED ? "Ingresá con tu cuenta para ver precios y armar tu pedido." : "Ingresá con tu cuenta para ver precios."}</p>
+                  {presentation ? null : <p className="text-sm leading-relaxed text-muted-foreground">{CUSTOMER_ORDERS_ENABLED ? "Ingresá con tu cuenta para ver precios y armar tu pedido." : "Ingresá con tu cuenta para ver precios."}</p>}
                   <Link
                     href={href}
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"

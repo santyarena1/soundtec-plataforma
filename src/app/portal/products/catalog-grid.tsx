@@ -22,6 +22,8 @@ interface GridProps {
   items: CatalogProduct[];
   /** Catálogo público: sin precio, stock, favoritos ni «agregar». */
   publicMode?: boolean;
+  /** Modo presentación (cliente mostrándole a los suyos): además sin «Consultá stock» ni carteles comerciales. */
+  presentation?: boolean;
   /** Base de los links a la ficha (default: portal). */
   basePath?: string;
   /** Equipo Soundtec: ve el stock en origen (proveedor) en vez de «Consultá stock». */
@@ -55,7 +57,7 @@ interface GridProps {
  *  │ [ Agregar ]          │
  *  └──────────────────────┘
  */
-export function CatalogGrid({ items, publicMode = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights, canFavorite = true, canCompare = true, quoterFlags }: GridProps) {
+export function CatalogGrid({ items, publicMode = false, presentation = false, basePath = "/portal/products", internal = false, canFeature = false, withSidebar = false, rubroHighlights, canFavorite = true, canCompare = true, quoterFlags }: GridProps) {
   return (
     <div data-catalog-grid className={withSidebar ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
       {items.map((p) => {
@@ -88,6 +90,7 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
               ) : null}
               {(() => {
                 // Cartel comercial (descuento, A pedido, liquidación…) y etiquetas del panel: abajo a la izquierda de la foto.
+                if (presentation) return null;
                 const tag = commercialTagFor({
                   commercialTag: p.commercialTag,
                   // Con el Cotizador prendido el descuento del cliente no va en cartel sobre la foto: se lee en el precio.
@@ -132,7 +135,7 @@ export function CatalogGrid({ items, publicMode = false, basePath = "/portal/pro
 
               {/* Etiquetas — 1 fila fija, sin wrap; la que no entra se desvanece en vez de cortarse seca */}
               <div className="mt-2 flex h-6 items-center gap-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
-                <StockBadge status={p.stockStatus} qty={p.stockQuantity} internal={internal && !publicMode} />
+                {presentation ? null : <StockBadge status={p.stockStatus} qty={p.stockQuantity} internal={internal && !publicMode} />}
                 {/* La serie va antes que el rubro: es lo más específico y la fila corta lo que no entra. */}
                 {seriesChipLabel(p) ? <Badge tone="primary">{seriesChipLabel(p)}</Badge> : null}
                 {p.categoryName ? <Badge tone="muted">{p.categoryName}</Badge> : null}

@@ -17,8 +17,9 @@ import { useQuoterOn } from "@/components/cotizador/quoter-context";
  *
  * `mobileOffset`: en el celular el portal tiene la barra de navegación abajo y
  * el catálogo público el aviso «¿Querés ver precios?»; la barra va arriba de eso.
+ * «none» (modo presentación): no hay nada abajo, va pegada al borde.
  */
-export function CompareTray({ basePath, mobileOffset = "portal" }: { basePath: string; mobileOffset?: "portal" | "public" }) {
+export function CompareTray({ basePath, mobileOffset = "portal" }: { basePath: string; mobileOffset?: "portal" | "public" | "none" }) {
   const items = useCompareSelection();
   const pathname = usePathname();
   // Con el Cotizador prendido, su panel va abajo a la derecha: Comparar se muda a la izquierda
@@ -38,7 +39,7 @@ export function CompareTray({ basePath, mobileOffset = "portal" }: { basePath: s
           "fixed inset-x-3 z-40",
           quoterOn
             ? "bottom-[max(9.25rem,calc(env(safe-area-inset-bottom)+8.75rem))] md:bottom-[6.75rem] lg:inset-x-auto lg:bottom-6 lg:left-6 lg:w-[30rem]"
-            : cn("md:inset-x-auto md:bottom-6 md:right-6 md:w-[30rem]", mobileOffset === "portal" ? "bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]" : "bottom-[5.25rem] sm:bottom-6")
+            : cn("md:inset-x-auto md:bottom-6 md:right-6 md:w-[30rem]", mobileOffset === "portal" ? "bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]" : mobileOffset === "none" ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6" : "bottom-[5.25rem] sm:bottom-6")
         )}
       >
         <div className="flex items-center gap-3 rounded-2xl border border-primary/25 bg-card/95 p-2.5 pl-3 shadow-2xl ring-1 ring-black/5 backdrop-blur">

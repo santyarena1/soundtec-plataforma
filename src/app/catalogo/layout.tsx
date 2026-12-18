@@ -10,14 +10,33 @@ import { resolveBrowserOwner } from "@/lib/browser-owner";
 import { decideWelcome, isCrawlerUserAgent } from "@/lib/expo/welcome-gate";
 import { LEAD_COOKIE, QR_COOKIE, SKIP_COOKIE, VISITOR_COOKIE } from "@/lib/expo/visitor-cookies";
 import { findLiveQr, visitorHasLead } from "@/server/expo/visits";
+import { isPresentationModeOn } from "@/lib/presentation-mode-server";
+import { PresentationHeader } from "@/components/presentation-mode/presentation-header";
+import type { Metadata } from "next";
 
-export const metadata = {
-  title: "Catálogo",
-  description:
-    "Catálogo público de SOUNDTEC: productos de audio, video, control y videoconferencia de las marcas que representamos. Precios para clientes con cuenta.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Modo presentación: ni en la pestaña aparece SOUNDTEC.
+  if (isPresentationModeOn()) return { title: { absolute: "Catálogo" }, description: null, robots: { index: false } };
+  return {
+    title: "Catálogo",
+    description:
+      "Catálogo público de SOUNDTEC: productos de audio, video, control y videoconferencia de las marcas que representamos. Precios para clientes con cuenta.",
+  };
+}
 
 export default async function PublicCatalogLayout({ children }: { children: React.ReactNode }) {
+  // «Ocultar precios para mostrar a tus clientes»: encabezado neutro, sin pie ni bienvenida de Expo.
+  if (isPresentationModeOn()) {
+    return (
+      <>
+        <BrowserOwnerSync owner={await getSessionBrowserOwner()} />
+        <ImpersonationBanner />
+        <PresentationHeader />
+        <main className="container-page py-6 sm:py-8">{children}</main>
+        <CompareTray basePath="/catalogo" mobileOffset="none" />
+      </>
+    );
+  }
   const store = await cookies();
   const isCrawler = isCrawlerUserAgent((await headers()).get("user-agent"));
   const session = isCrawler ? null : await getViewerSession();

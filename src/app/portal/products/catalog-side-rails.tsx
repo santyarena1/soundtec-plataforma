@@ -45,7 +45,7 @@ export function CatalogCategoryRail({ nodes, activeId, params, basePath, series,
       <div className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-4">
         <CategoryTreeNav nodes={nodes} activeId={activeId} basePath={basePath} baseQuery={baseQueryOf(params)} shrinkable={!!series} />
         {series?.sidebar}
-        {/* Debajo de los rubros: «Activá tus descuentos» (solo clientes con condiciones propias). */}
+        {/* Debajo de los rubros: «Activá tus descuentos» (solo clientes con condiciones propias) y «Ocultar precios para mostrar a tus clientes». */}
         {below ? <div className="shrink-0">{below}</div> : null}
       </div>
     </aside>

@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { isCatalogModeOn } from "@/lib/catalog-mode";
+import { isPresentationModeOn } from "@/lib/presentation-mode-server";
 import { hasImpersonationCookie } from "@/lib/impersonation/server";
 import { VISITOR_COOKIE, VISITOR_COOKIE_OPTIONS } from "@/lib/expo/visitor-cookies";
 import { SEARCH_MAX_PER_HOUR, decideSearchLog, normalizeSearchQuery } from "@/lib/catalog-search-log";
@@ -26,7 +27,8 @@ export async function resolveActor(options: { setCookie?: boolean } = {}): Promi
   if (isAutomatedUserAgent(hdrs.get("user-agent"))) return null;
   const session = await auth().catch(() => null);
   const sessionUser = session?.user as { id?: string; role?: string } | undefined;
-  const catalogMode = isCatalogModeOn();
+  // El cliente mostrándole el catálogo a los suyos (modo presentación) tampoco registra a su nombre.
+  const catalogMode = isCatalogModeOn() || isPresentationModeOn();
   const user = sessionUser?.id && !catalogMode
     ? await prisma.user.findUnique({ where: { id: sessionUser.id }, select: { id: true, role: true, email: true, clientId: true } })
     : null;

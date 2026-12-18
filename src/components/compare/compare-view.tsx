@@ -42,6 +42,8 @@ interface Props {
   priceNote?: string;
   /** Sin precios: qué decir en la fila de precio (público). */
   noPriceNote?: React.ReactNode;
+  /** Modo presentación: sin la fila «Precio». */
+  hidePrice?: boolean;
 }
 
 const DOCS_SHOWN = 4;
@@ -51,7 +53,7 @@ function same(values: Array<string | null>): boolean {
   return present.every((v) => v === present[0]) && present[0] !== "";
 }
 
-export function CompareView({ columns, specs, basePath, catalogHref, memoryKey, priceNote, noPriceNote }: Props) {
+export function CompareView({ columns, specs, basePath, catalogHref, memoryKey, priceNote, noPriceNote, hidePrice = false }: Props) {
   const router = useRouter();
   const selection = useCompareSelection();
   const [diffOnly, setDiffOnly] = useState(false);
@@ -171,14 +173,16 @@ export function CompareView({ columns, specs, basePath, catalogHref, memoryKey, 
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <RowLabel label="Precio" differs={false} />
-              {columns.map((c) => (
-                <td key={c.id} className="border-b border-border p-3 align-top md:p-4">
-                  <PriceCell column={c} note={priceNote} noPriceNote={noPriceNote} />
-                </td>
-              ))}
-            </tr>
+            {hidePrice ? null : (
+              <tr>
+                <RowLabel label="Precio" differs={false} />
+                {columns.map((c) => (
+                  <td key={c.id} className="border-b border-border p-3 align-top md:p-4">
+                    <PriceCell column={c} note={priceNote} noPriceNote={noPriceNote} />
+                  </td>
+                ))}
+              </tr>
+            )}
             {summaryRows.map((row) => (
               <tr key={row.key}>
                 <RowLabel label={row.label} differs={row.differs} />

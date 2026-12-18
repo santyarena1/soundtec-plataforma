@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { IMPERSONATION_COOKIE } from "@/lib/impersonation/token";
 import { impersonationGate } from "@/lib/impersonation/middleware-gate";
+import { PRESENTATION_COOKIE, presentationRedirect } from "@/lib/presentation-mode";
 
 const PREVIEW_BOTS =
   /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|slack-imgproxy|telegrambot|discordbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|google-inspectiontool|googlebot|bingbot/i;
@@ -28,6 +29,14 @@ export default auth(async (req) => {
 
   const { pathname } = req.nextUrl;
   const isLogged = !!req.auth?.user;
+
+  // «Ocultar precios para mostrar a tus clientes» (un cliente le muestra el catálogo a los suyos):
+  // este navegador queda trabado en /catalogo, sin precios ni marca. Se sale con el PIN desde el encabezado.
+  if (req.cookies.get(PRESENTATION_COOKIE)?.value) {
+    const target = presentationRedirect(pathname, req.nextUrl.search);
+    if (target) return NextResponse.redirect(new URL(target, req.nextUrl));
+    return NextResponse.next();
+  }
 
   // Modo "Catálogo sin precios" (un vendedor le muestra el catálogo a un cliente):
   // el portal y el panel quedan cerrados en este navegador; se ve el catálogo público.

@@ -4,6 +4,7 @@ import { CategoryPath } from "@/components/catalog/category-path";
 import { productCategoryCrumbs } from "@/lib/category-tree";
 import { hasConfigurator, productSubtitle, productTitle, tangoCode } from "@/lib/product-display";
 import { isCatalogModeOn } from "@/lib/catalog-mode";
+import { isPresentationModeOn } from "@/lib/presentation-mode-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { customerHiddenCategoryIds } from "@/lib/customer-hidden-categories";
@@ -48,6 +49,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return { title: "Producto" };
   const name = productTitle(product);
   const title = `${name}${product.brand?.name ? ` · ${product.brand.name}` : ""}`;
+  // Modo presentación: ni en la pestaña aparece SOUNDTEC.
+  if (isPresentationModeOn()) return { title: { absolute: title }, description: productSubtitle(product) ?? null };
   const description = productSubtitle(product) ?? "Ficha técnica en el catálogo de SOUNDTEC.";
   return {
     title,
@@ -94,10 +97,12 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   if (!product) notFound();
   // Rubros que solo ve el equipo (Indumentaria): no tienen ficha pública.
   if (product.categoryId && (await customerHiddenCategoryIds()).includes(product.categoryId)) notFound();
+  // «Ocultar precios para mostrar a tus clientes»: solo la ficha, sin avisos de precio ni de cuenta.
+  const presentation = isPresentationModeOn();
   // En modo catálogo (vendedor mostrándolo) se ve como un visitante: sin atajos al portal.
-  const isLogged = !!session?.user && !isCatalogModeOn();
+  const isLogged = !!session?.user && !isCatalogModeOn() && !presentation;
   // Usuario del portal con sesión: un producto fuera de lo que su cuenta ve no tiene ficha (tampoco por URL).
-  const viewer = isLogged ? await getViewerPortalAccess() : null;
+  const viewer = isLogged || (presentation && session?.user) ? await getViewerPortalAccess() : null;
   const accessClientId = viewer?.isPortalClient ? viewer.clientId : null;
   const allowed = await portalProductPredicate(accessClientId);
   if (!allowed(product)) notFound();
@@ -155,7 +160,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
             </div>
           </div>
 
-          {isLogged ? (
+          {presentation ? null : isLogged ? (
             <Card className="border-primary/15 bg-gradient-to-br from-card to-primary/5">
               <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
@@ -224,6 +229,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
         seeAllHref={`/catalogo?brand=${product.brandId}&line=${product.lineId}`}
         basePath="/catalogo"
         publicMode
+        presentation={presentation}
       />
 
       {sections.map((section) => (
@@ -268,7 +274,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
           </CardContent>
         </Card>
       ))}
-      <AdminQuickEdit productId={product.id} />
+      {presentation ? null : <AdminQuickEdit productId={product.id} />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { resolveCommercialClientId } from "@/lib/client-context";
 import { catalogFilterMeta, getCatalog, listBrandSeriesFacet, listCatalogCategoryTree, listQuickFilterCounts, listVisibleCatalogBrands } from "@/lib/catalog";
 import { QuickFilterBar } from "@/components/catalog/quick-filter-bar";
 import { ConditionsToggle } from "@/components/catalog/conditions-toggle";
+import { PresentationToggle } from "@/components/presentation-mode/presentation-toggle";
 import { getConditionsView } from "@/server/catalog/client-conditions";
 import { countActiveCatalogFilters, parseCatalogSearchParams, withoutLegacyFamilyParam } from "@/lib/catalog-url";
 import { redirect } from "next/navigation";
@@ -69,6 +70,15 @@ export default async function ProductsPage({
     priceClientId: quoter?.portalClientId ? quoter.portalClientId : conditions ? conditions.priceClientId : commercialClientId,
   };
   const conditionsToggle = conditions?.offerToggle ? <ConditionsToggle on={conditions.conditionsOn} /> : null;
+  // Debajo: «Ocultar precios para mostrar a tus clientes» (clientes del portal; el equipo tiene «Catálogo sin precios»).
+  const presentationToggle = internal ? null : <PresentationToggle />;
+  const toggles = (layout: string) =>
+    conditionsToggle || presentationToggle ? (
+      <div className={layout}>
+        {conditionsToggle}
+        {presentationToggle}
+      </div>
+    ) : null;
   // Editar precios desde el catálogo: quien gestiona márgenes y ve costos.
   const permissions = internal ? (await getCurrentPermissions()).permissions : null;
   const canEditPrices = !!permissions && permissionsHave(permissions, "margins.manage") && canSeeCosts(permissions);
@@ -103,7 +113,7 @@ export default async function ProductsPage({
     return (
       <>
         <RememberCatalog memoryKey="portal" />
-        {conditionsToggle ? <div className="mx-auto mb-4 max-w-4xl"><div className="sm:max-w-sm">{conditionsToggle}</div></div> : null}
+        {toggles("mx-auto mb-4 grid max-w-4xl gap-2 sm:grid-cols-2")}
         <QuickFilterBar counts={quickCounts} state={urlState} params={rawParams} basePath="/portal/products" className="mx-auto mb-5 max-w-4xl" />
         <BrandGrid brands={listed.brands} total={listed.total} basePath="/portal/products" />
       </>
@@ -166,7 +176,7 @@ export default async function ProductsPage({
         cantidad → resultados.
       */}
       <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-8">
-        <CatalogCategoryRail {...categoryProps} below={conditionsToggle} />
+        <CatalogCategoryRail {...categoryProps} below={toggles("space-y-2")} />
         <div className="min-w-0 space-y-6">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
@@ -188,7 +198,7 @@ export default async function ProductsPage({
           </header>
 
           {/* Celular y tablet (sin columna de rubros): el control va arriba del listado. */}
-          {conditionsToggle ? <div className="xl:hidden sm:max-w-md">{conditionsToggle}</div> : null}
+          {toggles("grid gap-2 sm:grid-cols-2 xl:hidden")}
 
           <BrandBar brands={brands} activeBrandId={activeBrandId ?? (urlState.crestronOnly ? CRESTRON_HOME_ID : null)} activeBrandIds={urlState.brandIds} basePath="/portal/products" />
 
