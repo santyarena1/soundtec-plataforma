@@ -7,6 +7,7 @@ import { COMPARE_MAX, COMPARE_MIN, compareHref } from "@/lib/compare/selection";
 import { optimizedImage } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { compareStore, useCompareSelection } from "./compare-store";
+import { useQuoterOn } from "@/components/cotizador/quoter-context";
 
 /**
  * Barra flotante con los productos elegidos para comparar: miniaturas, quitar
@@ -20,6 +21,9 @@ import { compareStore, useCompareSelection } from "./compare-store";
 export function CompareTray({ basePath, mobileOffset = "portal" }: { basePath: string; mobileOffset?: "portal" | "public" }) {
   const items = useCompareSelection();
   const pathname = usePathname();
+  // Con el Cotizador prendido, su panel va abajo a la derecha: Comparar se muda a la izquierda
+  // (en el celular, arriba de la pestaña de la cotización).
+  const quoterOn = useQuoterOn();
   if (items.length === 0 || pathname.endsWith("/comparar")) return null;
   const ready = items.length >= COMPARE_MIN;
   const slots = Array.from({ length: COMPARE_MAX }, (_, i) => items[i] ?? null);
@@ -31,8 +35,10 @@ export function CompareTray({ basePath, mobileOffset = "portal" }: { basePath: s
       <section
         aria-label="Productos para comparar"
         className={cn(
-          "fixed inset-x-3 z-40 md:inset-x-auto md:bottom-6 md:right-6 md:w-[30rem]",
-          mobileOffset === "portal" ? "bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]" : "bottom-[5.25rem] sm:bottom-6"
+          "fixed inset-x-3 z-40",
+          quoterOn
+            ? "bottom-[max(9.25rem,calc(env(safe-area-inset-bottom)+8.75rem))] md:bottom-[6.75rem] lg:inset-x-auto lg:bottom-6 lg:left-6 lg:w-[30rem]"
+            : cn("md:inset-x-auto md:bottom-6 md:right-6 md:w-[30rem]", mobileOffset === "portal" ? "bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]" : "bottom-[5.25rem] sm:bottom-6")
         )}
       >
         <div className="flex items-center gap-3 rounded-2xl border border-primary/25 bg-card/95 p-2.5 pl-3 shadow-2xl ring-1 ring-black/5 backdrop-blur">

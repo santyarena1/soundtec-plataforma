@@ -71,6 +71,8 @@ export type PermissionScope =
   | "quotes.submit_review"
   | "quotes.approve"
   | "quotes.manage_library"
+  /** Cotizador: cotizaciones rápidas desde el catálogo del portal, con el precio de cada cliente. */
+  | "quick_quotes.use"
   | "forms.manage"
   /** Campañas por mail (envíos masivos con Resend): listas, armado y envío. */
   | "marketing.manage";
@@ -138,6 +140,7 @@ export const PERMISSION_GROUPS: Array<{
       { scope: "quotes.issue", label: "Generar el PDF para el cliente sin revisión" },
       { scope: "quotes.approve", label: "Aprobar cotizaciones de otros" },
       { scope: "quotes.manage_library", label: "Biblioteca, numeración y perfiles" },
+      { scope: "quick_quotes.use", label: "Usar el Cotizador", help: "Arma cotizaciones desde el catálogo del portal con el precio de cada cliente y las manda por mail o WhatsApp. No puede poner descuentos: los pide y los aprueba un administrador." },
     ],
   },
   {
@@ -247,6 +250,7 @@ export const PRESET_SELLER: Permissions = {
     "quotes.create",
     "quotes.edit",
     "quotes.issue",
+    "quick_quotes.use",
     "requests.view",
     "requests.respond",
     "room_builder.use",
@@ -301,6 +305,7 @@ export const PRESET_COMMERCIAL_SENIOR: Permissions = {
     "quotes.edit",
     "quotes.issue",
     "quotes.approve",
+    "quick_quotes.use",
   ],
   priceAccess: "full",
 };

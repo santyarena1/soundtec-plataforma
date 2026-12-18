@@ -13,6 +13,7 @@ import { CUSTOMER_ORDERS_ENABLED } from "@/lib/customer-orders";
 import { CommercialTagBadge, ProductLabelChips } from "@/components/catalog/commercial-tag-badge";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { CompareToggle } from "@/components/compare/compare-toggle";
+import { AddToQuoteButton, QuoterPriceLabel, type QuoterProductFlags } from "@/components/cotizador/add-to-quote-button";
 
 interface TableProps {
   items: CatalogProduct[];
@@ -23,6 +24,8 @@ interface TableProps {
   /** «Qué puede ver y usar» de la empresa: sin favoritos o sin comparar no se muestran los botones. */
   canFavorite?: boolean;
   canCompare?: boolean;
+  /** Cotizador prendido: precio de qué cliente, si lo ve y si se puede cotizar (por producto). */
+  quoterFlags?: Record<string, QuoterProductFlags>;
 }
 
 /** Cartel comercial sobre la foto (ver lib/commercial-tags): siempre en la misma esquina. */
@@ -40,7 +43,7 @@ function promoTag(p: CatalogProduct) {
  * de corrido y, a la derecha, el precio grande con su acción. Pensada para
  * leerse cómoda (letra generosa, buen contraste) y para invitar a abrir la ficha.
  */
-export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true }: TableProps) {
+export function CatalogTable({ items, publicMode = false, basePath = "/portal/products", internal = false, canFavorite = true, canCompare = true, quoterFlags }: TableProps) {
   return (
     <ul className="space-y-4">
       {items.map((p) => {
@@ -146,8 +149,10 @@ export function CatalogTable({ items, publicMode = false, basePath = "/portal/pr
                         <p className="text-xs text-muted-foreground">+ IVA</p>
                       </>
                     )}
+                    {quoterFlags ? <QuoterPriceLabel label={quoterFlags[p.id]?.label} className="mt-1" /> : null}
                   </div>
                   <AddToDraftButton productId={p.id} productName={p.normalizedName} />
+                  {quoterFlags ? <AddToQuoteButton productId={p.id} flags={quoterFlags[p.id]} /> : null}
                   {canFavorite ? (
                     <div className="flex justify-center">
                       <FavoriteButton productId={p.id} isFavorite={p.isFavorite} label />

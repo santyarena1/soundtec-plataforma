@@ -20,6 +20,7 @@ import { HelpDock } from "@/components/help/help-system";
 import { OnboardingHost } from "@/components/onboarding/onboarding-host";
 import { getSessionOnboardingState } from "@/server/onboarding-state";
 import { loadReviewStatus } from "@/server/soundtube/review";
+import { pendingDiscountCount } from "@/server/cotizador/discounts";
 
 export async function AdminShell({ children }: { children: React.ReactNode }) {
   // Usuario vigente (validado contra la base). Con «Ver como», el usuario visto.
@@ -35,7 +36,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
 
   const userName = sessionUser.name;
   const userEmail = sessionUser.email;
-  const [appName, changelogs, onboardingState, pendingRequests, soundtubeReview] = await Promise.all([
+  const [appName, changelogs, onboardingState, pendingRequests, soundtubeReview, pendingDiscounts] = await Promise.all([
     getSetting("app.name", "Soundtec"),
     // Solo el índice (id, versión, fecha): el texto lo pide el aviso cuando hace falta.
     listChangelogIndex(),
@@ -44,6 +45,8 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       ? prisma.accountRequest.count({ where: { status: "PENDING" } }).catch(() => 0)
       : Promise.resolve(0),
     loadReviewStatus(),
+    // Pedidos de descuento del Cotizador: los aprueban los administradores.
+    user.role === "ADMIN" || user.role === "SUPER_ADMIN" ? pendingDiscountCount() : Promise.resolve(0),
   ]);
 
   async function handleSignOut() {
@@ -79,7 +82,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           seesCosts={canSeeCosts(permissions)}
           seesSalePrices={canSeeSalePrices(permissions)}
           expandAll={expandAll}
-          counts={{ accountRequests: pendingRequests, soundtubeReview: soundtubeReview.pending }}
+          counts={{ accountRequests: pendingRequests, soundtubeReview: soundtubeReview.pending, discountRequests: pendingDiscounts }}
           active={{ soundtubeReview: soundtubeReview.active }}
         />
         <div className="border-t border-border p-3">
