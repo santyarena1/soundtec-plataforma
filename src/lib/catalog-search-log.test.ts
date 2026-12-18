@@ -57,6 +57,11 @@ describe("anti-ruido del registro", () => {
     assert.equal(decideSearchLog({ query: "sonance", at: at(0) }, { query: "crestron", at: at(5) }), "insert");
   });
 
+  it("la misma búsqueda repetida con otra en el medio, dentro de 10 minutos, cuenta una vez", () => {
+    assert.equal(decideSearchLog({ query: "crestron", at: at(60) }, { query: "sonance", at: at(120) }, at(0)), "skip");
+    assert.equal(decideSearchLog({ query: "crestron", at: at(60) }, { query: "sonance", at: at(11 * 60) }, at(0)), "insert");
+  });
+
   it("pasado un rato, la misma vuelve a contar", () => {
     const later = new Date(at(0).getTime() + 11 * 60_000);
     assert.equal(decideSearchLog({ query: "dante", at: at(0) }, { query: "dante", at: later }), "insert");

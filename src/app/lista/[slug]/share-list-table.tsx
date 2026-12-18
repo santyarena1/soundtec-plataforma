@@ -5,6 +5,7 @@ import { formatUsd } from "@/lib/utils";
 import { StockBadge } from "@/app/portal/products/catalog-grid";
 import { Search } from "lucide-react";
 import type { PublicShareListItem as Item } from "@/lib/share-list-public";
+import { useActivityBeacon } from "@/components/activity/activity-beacon";
 
 interface Props {
   items: Item[];
@@ -26,6 +27,8 @@ export function ShareListTable({ items, showSku, showStock, hidePrices }: Props)
           (i.categoryName && i.categoryName.toLowerCase().includes(q))
       )
     : items;
+  // «Lo más buscado» del panel: la búsqueda dentro de la lista, cuando deja de escribir.
+  useActivityBeacon(q ? { kind: "search", query, results: filtered.length, surface: "lista" } : null);
 
   return (
     <div className="space-y-4">

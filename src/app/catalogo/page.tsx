@@ -27,7 +27,7 @@ import type { Metadata } from "next";
 import { ogImageUrl, ogMeta, siteCardUrl } from "@/lib/og/meta";
 import { RememberCatalog } from "@/components/catalog/catalog-memory";
 import { ComingSoonBanner } from "@/components/catalog/coming-soon-banner";
-import { logCatalogSearch } from "@/server/catalog/search-log";
+import { ActivityBeacon } from "@/components/activity/activity-beacon";
 
 export const dynamic = "force-dynamic";
 
@@ -124,11 +124,8 @@ export default async function PublicCatalogPage({
     listQuickFilterCounts(filters, ctx),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  // Para «Lo más buscado» del panel. No espera a la base. El equipo interno no cuenta.
-  const viewerRole = session?.user?.role;
-  if (!viewerRole || viewerRole === "CLIENT" || isCatalogModeOn()) {
-    logCatalogSearch({ query: urlState.search, results: total, surface: "catalogo", page, userId: viewerRole === "CLIENT" && !isCatalogModeOn() ? session?.user?.id : null });
-  }
+  // «Lo más buscado» del panel: lo registra el navegador (solo la primera página; paginar no es buscar otra vez).
+  const searchEvent = urlState.search?.trim() && page === 1 ? { kind: "search" as const, query: urlState.search, results: total, surface: "catalogo" as const } : null;
 
   // Series del fabricante: el catálogo público no tiene columna de rubros, va en su desplegable arriba del listado.
   const seriesProps = { series: brandSeries, brandIds: urlState.brandIds, crestronOnly: urlState.crestronOnly, activeIds: urlState.lineIds, params: rawParams, basePath: BASE_PATH };
@@ -152,6 +149,7 @@ export default async function PublicCatalogPage({
   return (
     <div className={isLogged ? "space-y-6" : "space-y-6 pb-20 sm:pb-0"}>
       <RememberCatalog memoryKey="public" />
+      <ActivityBeacon event={searchEvent} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="heading-1">Explorá los productos que representamos.</h1>

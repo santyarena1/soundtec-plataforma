@@ -1,6 +1,6 @@
 /**
  * Registro de búsquedas del catálogo: normalización y reglas anti-ruido.
- * Puro (sin base): lo usa src/server/catalog/search-log.ts y lo prueban los tests.
+ * Puro (sin base): lo usa src/server/activity/track.ts y lo prueban los tests.
  */
 
 /** Más largo que esto no es una búsqueda de producto (y no se guarda entero). */
@@ -41,11 +41,16 @@ export type SearchLogDecision = "insert" | "skip" | "replace";
 
 /**
  * Qué hacer con una búsqueda nueva frente a la última de la misma persona:
- * - igual y reciente → no se cuenta de nuevo;
+ * - igual y reciente → no se cuenta de nuevo (también si en el medio buscó
+ *   otra cosa: sameQueryAt es la última vez que buscó exactamente esto);
  * - una sigue a la otra mientras escribe → se reemplaza la anterior;
  * - si no, se agrega.
  */
-export function decideSearchLog(previous: LoggedSearch | null, next: LoggedSearch): SearchLogDecision {
+export function decideSearchLog(previous: LoggedSearch | null, next: LoggedSearch, sameQueryAt: Date | null = null): SearchLogDecision {
+  if (sameQueryAt) {
+    const since = next.at.getTime() - sameQueryAt.getTime();
+    if (since >= 0 && since <= SEARCH_DEDUPE_MS) return "skip";
+  }
   if (!previous) return "insert";
   const elapsed = next.at.getTime() - previous.at.getTime();
   if (elapsed < 0) return "insert";

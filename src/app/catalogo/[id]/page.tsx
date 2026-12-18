@@ -18,7 +18,7 @@ import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { ProductGallery } from "@/app/portal/products/[id]/product-gallery";
 import { ProductRichInfo } from "@/app/portal/products/[id]/product-rich-info";
 import { ProductAccountCta } from "@/components/catalog/account-cta";
-import { recordProductView } from "@/server/catalog/product-views";
+import { ActivityBeacon } from "@/components/activity/activity-beacon";
 import { ArrowLeft, ArrowRight, FileText, Lock, Package } from "lucide-react";
 import { BackToCatalogLink } from "@/components/catalog/catalog-memory";
 import { MoreFromSeries } from "@/components/catalog/more-from-series";
@@ -102,11 +102,6 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   const allowed = await portalProductPredicate(accessClientId);
   if (!allowed(product)) notFound();
   const canDownload = !viewer || canUseFeature(viewer.access, "downloads");
-  const viewerRole = (session?.user as { role?: string } | undefined)?.role;
-  // Las visitas del equipo interno no cuentan para "Más relevantes".
-  if (viewerRole !== "ADMIN" && viewerRole !== "SUPER_ADMIN") {
-    await recordProductView(product.id, session?.user?.id ?? null);
-  }
   const portalHref = `/portal/products/${product.id}`;
   const [categoryCrumbs, moreFromSeries] = await Promise.all([
     productCategoryCrumbs(product.categoryId, { customer: true }),
@@ -123,6 +118,8 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-8">
+      {/* «Fichas más vistas» y «Más relevantes»: la vista la registra el navegador (los bots no cuentan). */}
+      <ActivityBeacon event={{ kind: "view", productId: product.id, surface: "catalogo" }} />
       <BackToCatalogLink memoryKey="public" fallbackHref="/catalogo" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Volver al catálogo
       </BackToCatalogLink>

@@ -27,7 +27,7 @@ import { RememberCatalog } from "@/components/catalog/catalog-memory";
 import { PriceTaxNotice } from "@/components/catalog/price-tax-notice";
 import { ComingSoonBanner } from "@/components/catalog/coming-soon-banner";
 import { CatalogCategoryBar, CatalogCategoryRail } from "./catalog-side-rails";
-import { logCatalogSearch } from "@/server/catalog/search-log";
+import { ActivityBeacon } from "@/components/activity/activity-beacon";
 import { canUseFeature } from "@/lib/portal-access";
 import { loadPortalAccess } from "@/server/portal-access";
 import { getQuoterContext } from "@/server/cotizador/access";
@@ -144,8 +144,8 @@ export default async function ProductsPage({
 
   const onlyComingSoon = comingSoonBrand !== null && total === 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  // Para «Lo más buscado» del panel: solo clientes (el equipo interno no cuenta). No espera a la base.
-  if (!internal) logCatalogSearch({ query: urlState.search, results: total, surface: "portal", page, userId: user.id, clientId: commercialClientId });
+  // «Lo más buscado» del panel: lo registra el navegador, de todos (el panel separa clientes y equipo). Solo la primera página.
+  const searchEvent = urlState.search?.trim() && page === 1 ? { kind: "search" as const, query: urlState.search, results: total, surface: "portal" as const } : null;
 
   const paginationParams = new URLSearchParams();
   for (const [key, value] of Object.entries(rawParams)) {
@@ -158,6 +158,7 @@ export default async function ProductsPage({
   return (
     <>
       <RememberCatalog memoryKey="portal" />
+      <ActivityBeacon event={searchEvent} />
       {/*
         PC: la columna de rubros arranca a la altura del título y el resto va a su derecha.
         Orden de la derecha: encabezado (título, aviso de precios, Soundtec AI) → marcas (el

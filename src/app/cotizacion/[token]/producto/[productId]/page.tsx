@@ -8,6 +8,7 @@ import { publicSheetFor, quoteByToken } from "@/server/cotizador/public-link";
 import { SheetGallery } from "@/components/cotizador/public/photo-lightbox";
 import { ProductKeyFeatures } from "@/components/catalog/product-key-features";
 import { ProductRichInfo } from "@/app/portal/products/[id]/product-rich-info";
+import { ActivityBeacon } from "@/components/activity/activity-beacon";
 import { BTN_OUTLINE, MobileActionBar, QuoteFooter, QuoteTopBar, SellerButtons } from "../../quote-chrome";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export default async function QuoteProductSheetPage({ params }: { params: Promis
 
   return (
     <div className="min-h-dvh bg-secondary/40">
+      {/* «Fichas más vistas»: también cuentan las que abre el cliente desde el link de la cotización. */}
+      <ActivityBeacon event={{ kind: "view", productId, surface: "cotizacion" }} />
       <QuoteTopBar token={token} number={doc.number} back />
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8">

@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 import { seesMarketing } from "@/server/dashboard/marketing";
 import { seesQuotes, type DashboardViewer } from "@/server/dashboard/viewer";
 import { InboxBlock } from "./inbox-block";
-import { CallBlock, InterestBlock, PortalBlock } from "./clients-blocks";
+import { CallBlock, PortalBlock } from "./clients-blocks";
+import { InterestBlock, type InterestFilters } from "./interest-block";
 import { CommercialBlock } from "./commercial-block";
 import { CatalogHealthBlock, SyncBlock } from "./catalog-blocks";
 import { MarketingBlock } from "./marketing-block";
@@ -16,7 +17,7 @@ import { BlockSkeleton } from "./ui";
  * catálogo, marketing. Grilla de 12 columnas: el ancho de cada bloque sigue
  * lo que pesa, no es una pila de tarjetas iguales.
  */
-export function DashboardBlocks({ viewer }: { viewer: DashboardViewer }) {
+export function DashboardBlocks({ viewer, interest }: { viewer: DashboardViewer; interest: InterestFilters }) {
   const clients = viewer.seesClients;
   const catalog = viewer.isAdmin || viewer.can("products.view");
   const sync = viewer.isAdmin;
@@ -27,7 +28,7 @@ export function DashboardBlocks({ viewer }: { viewer: DashboardViewer }) {
       ...(clients ? [{ key: "call", span: "lg:col-span-5", rows: 5, title: "Para llamar", node: <CallBlock viewer={viewer} /> }] : []),
     ],
     [
-      { key: "interest", span: clients ? "lg:col-span-7" : "lg:col-span-12", rows: 6, title: "Qué miran y qué buscan", node: <InterestBlock viewer={viewer} /> },
+      { key: "interest", span: clients ? "lg:col-span-7" : "lg:col-span-12", rows: 6, title: "Qué miran y qué buscan", node: <InterestBlock viewer={viewer} filters={interest} /> },
       ...(clients ? [{ key: "portal", span: "lg:col-span-5", rows: 6, title: "Clientes en el portal", node: <PortalBlock viewer={viewer} /> }] : []),
     ],
     seesQuotes(viewer) ? [{ key: "commercial", span: "lg:col-span-12", rows: 4, title: "Comercial del mes", node: <CommercialBlock viewer={viewer} /> }] : [],

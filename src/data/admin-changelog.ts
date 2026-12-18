@@ -3526,4 +3526,16 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "FIX", text: "Al entrar a «Mis cotizaciones» ya no se abre encima el panel flotante de la cotización." },
     ],
   },
+  {
+    id: "ship-2026-12-18-rankings-portal",
+    version: "2.77.0",
+    releasedAt: "2026-12-18T22:30:00.000Z",
+    summary: "«Qué miran y qué buscan» y Reportes cuentan todo el portal y a todos, con filtro Todos / Clientes / Equipo SOUNDTEC / Visitantes sin cuenta y sin bots.",
+    items: [
+      { kind: "FIX", text: "«Fichas más vistas» estaba lleno de bots: de las 14.600 vistas registradas, 14.500 eran de lectores automáticos sin cookie (uno abrió 3.578 fichas en dos horas el 16/12), por eso el top mostraba productos con «10 personas» que nadie miró. Ahora la vista la registra el navegador: buscadores, vistas previas de WhatsApp y scripts no cuentan, y la misma persona abriendo la misma ficha en 30 minutos es una sola vista." },
+      { kind: "FIX", text: "«Lo más buscado» y «Búsquedas sin resultados» contaban solo el buscador del catálogo y del portal, y nunca al equipo. Ahora cuentan todo el portal: catálogo público, portal (también el buscador del inicio), consultas a Soundtec AI y el buscador de las listas compartidas. Las fichas abiertas desde el link de una cotización también suman como vistas." },
+      { kind: "NUEVO", text: "Selector «Todos / Clientes / Equipo SOUNDTEC / Visitantes sin cuenta» en el inicio del panel y en Reportes, y el mismo período que Reportes (7 días, 30 días o de una fecha a otra). Cada término muestra personas distintas, cuántas veces, dónde se buscó y cuándo fue la última; con resultados abre el portal con esa búsqueda, sin resultados abre el buscador de productos." },
+      { kind: "MEJORA", text: "Los términos se agrupan sin mayúsculas, tildes ni espacios de más («Cámara PTZ» y «camara ptz» son lo mismo), no se registra cada tecla (solo cuando deja de escribir) y la misma búsqueda repetida en 10 minutos cuenta una vez. No cuentan los usuarios de prueba ni el «Ver como». Datos completos desde el 18/12/2026: antes de esa fecha el bloque lo avisa." },
+    ],
+  },
 ];

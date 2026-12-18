@@ -1,43 +1,46 @@
 import type { ClientsReport, HealthReport, SalesReport } from "@/lib/reports/types";
 import { mailKindLabel } from "@/lib/mail/transactional/kinds";
 import { Panel, Quiet, SubHead, shortDate } from "../_dashboard/ui";
+import { CompletenessNote, SearchRanking, ViewRanking } from "../_dashboard/activity-rankings";
+import { audienceFilterLabel, type AudienceFilter } from "@/lib/activity/audience";
 import { Figure, Row, RowList, codeName, daysSince } from "./_ui";
 
-/** Búsquedas sin resultados: lo que el cliente quiso y no encontró. */
-export function SearchesSection({ data }: { data: ClientsReport }) {
+/**
+ * Qué buscan en todo el portal (catálogo público, portal, Soundtec AI y listas):
+ * primero lo que no encontraron, después lo más buscado. Mismas listas que el
+ * inicio del panel, con el filtro de personas de la pantalla.
+ */
+export function SearchesSection({ data, audience, now }: { data: ClientsReport; audience: AudienceFilter; now: Date }) {
+  const a = data.activity;
+  const who = audience === "todos" ? "todos" : audienceFilterLabel(audience).toLowerCase();
   return (
-    <Panel eyebrow="Catálogo y portal" title="Búsquedas sin resultados">
+    <Panel eyebrow={`Todo el portal · ${who}`} title="Búsquedas sin resultados">
       <div id="busquedas" className="scroll-mt-24" />
+      <CompletenessNote since={a?.completeSince ?? null} />
       <p className="-mt-1 mb-3 text-xs text-muted-foreground">
         {data.noResultsTotal.toLocaleString("es-AR")} de {data.searchesTotal.toLocaleString("es-AR")} búsquedas no trajeron nada. Si es algo que traemos, conviene cargarlo o sumar ese código a la ficha. Cada término abre el buscador de productos.
       </p>
-      {data.noResults.length === 0 ? (
+      {a ? (
+        <SearchRanking rows={a.zeroResults} zero now={now} empty="Todas las búsquedas del período encontraron algo." testId="report-no-results" />
+      ) : data.noResults.length === 0 ? (
         <Quiet>Todas las búsquedas del período encontraron algo.</Quiet>
       ) : (
         <RowList>
           {data.noResults.map((s) => (
-            <Row
-              key={s.query}
-              testId="report-no-results"
-              href={`/admin/products?q=${encodeURIComponent(s.query)}`}
-              label={`«${s.query}»`}
-              hint={`${s.visitors.toLocaleString("es-AR")} ${s.visitors === 1 ? "persona" : "personas"}`}
-              value={`${s.count.toLocaleString("es-AR")} ${s.count === 1 ? "vez" : "veces"}`}
-              tone="warn"
-            />
+            <Row key={s.query} testId="report-no-results" href={`/admin/products?q=${encodeURIComponent(s.query)}`} label={`«${s.query}»`} value={`${s.count} · ${s.visitors} pers.`} tone="warn" />
           ))}
         </RowList>
       )}
-      {data.topSearches.length ? (
-        <>
-          <SubHead>Lo más buscado (con resultados)</SubHead>
-          <RowList>
-            {data.topSearches.map((s) => (
-              <Row key={s.query} href={`/admin/products?q=${encodeURIComponent(s.query)}`} label={`«${s.query}»`} value={`${s.visitors.toLocaleString("es-AR")} pers.`} />
-            ))}
-          </RowList>
-        </>
-      ) : null}
+      <SubHead aside={a ? `${a.totals.searchPeople.toLocaleString("es-AR")} personas buscaron` : undefined}>Lo más buscado (con resultados)</SubHead>
+      {a ? (
+        <SearchRanking rows={a.searches} now={now} empty="Sin búsquedas con resultados en el período." testId="report-top-search" />
+      ) : (
+        <RowList>
+          {data.topSearches.map((s) => (
+            <Row key={s.query} href={`/admin/products?q=${encodeURIComponent(s.query)}`} label={`«${s.query}»`} value={`${s.visitors.toLocaleString("es-AR")} pers.`} />
+          ))}
+        </RowList>
+      )}
     </Panel>
   );
 }
@@ -84,8 +87,10 @@ export function ClientsSection({ data, now }: { data: ClientsReport; now: Date }
           )}
         </>
       ) : null}
-      <SubHead aside="personas distintas">Productos más vistos</SubHead>
-      {data.topViewed.length === 0 ? (
+      <SubHead aside={data.activity ? `${data.activity.totals.views.toLocaleString("es-AR")} vistas · ${data.activity.totals.viewPeople.toLocaleString("es-AR")} personas` : "personas distintas"}>Fichas más vistas</SubHead>
+      {data.activity ? (
+        <ViewRanking rows={data.activity.views} now={now} empty="Sin fichas abiertas en el período." testId="report-viewed" />
+      ) : data.topViewed.length === 0 ? (
         <Quiet>Sin vistas de fichas en el período.</Quiet>
       ) : (
         <RowList>

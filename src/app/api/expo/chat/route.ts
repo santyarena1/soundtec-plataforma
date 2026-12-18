@@ -8,6 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { trackSearch } from "@/server/activity/track";
 import { askAssistant } from "@/services/ai-assistant/answer";
 import { LIMITS } from "@/services/ai-assistant/budget";
 import { checkAssistantLimits, clientIp, hashIp } from "@/services/ai-assistant/rate-limit";
@@ -98,6 +99,8 @@ export async function POST(req: NextRequest) {
     }));
 
     const turn = await recordTurn({ sessionId: session.id, question: message, answer });
+    // «Lo más buscado» del panel: cada consulta a Soundtec AI cuenta como búsqueda (con o sin productos en la respuesta).
+    await trackSearch({ query: message, results: answer.products.length, surface: "asistente" });
 
     const showLeadReminder =
       surface === "EXPO" &&

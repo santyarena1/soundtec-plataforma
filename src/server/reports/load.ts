@@ -14,6 +14,8 @@ import { friendlySyncError } from "@/lib/sync-run-summary";
 import { readStoredDetection } from "@/services/sync/new-detection";
 import { loadSyncStatus } from "@/server/dashboard/sync-status";
 import { quoteScope, seesQuotes, type DashboardViewer } from "@/server/dashboard/viewer";
+import { loadActivityRankings, type RankedSearch } from "@/server/activity/rankings";
+import type { Audience } from "@/lib/activity/audience";
 
 export type ReportRange = { from: Date; to: Date; label: string };
 
@@ -146,13 +148,12 @@ async function loadPrices(range: ReportRange): Promise<PricesReport> {
 
 // ── Clientes y portal ────────────────────────────────────────────────────────
 
-type TermRow = { query: string; n: bigint; visitors: bigint };
-const toTerms = (rows: TermRow[]): SearchTerm[] => rows.map((r) => ({ query: r.query, count: num(r.n), visitors: num(r.visitors) }));
+const toTerms = (rows: RankedSearch[]): SearchTerm[] => rows.map((r) => ({ query: r.query, count: r.count, visitors: r.people }));
 
-async function loadClients(viewer: DashboardViewer, range: ReportRange): Promise<ClientsReport> {
+async function loadClients(viewer: DashboardViewer, range: ReportRange, audience: Audience | null): Promise<ClientsReport> {
   const { from, to } = range;
   const seesRequests = viewer.isAdmin || viewer.can("account_requests.review");
-  const [requests, activated, topClients, noResults, noResultsTotal, topSearches, searchesTotal, viewed, favCount, favTop] = await Promise.all([
+  const [requests, activated, topClients, activity, favCount, favTop] = await Promise.all([
     seesRequests
       ? Promise.all([
           prisma.accountRequest.count({ where: { status: "PENDING" } }),
@@ -192,25 +193,8 @@ async function loadClients(viewer: DashboardViewer, range: ReportRange): Promise
           LIMIT ${REPORT_TOP}
         `
       : Promise.resolve(null),
-    prisma.$queryRaw<TermRow[]>`
-      SELECT query, COUNT(*) AS n, COUNT(DISTINCT "visitorKey") AS visitors FROM "CatalogSearch"
-      WHERE "createdAt" >= ${from} AND "createdAt" < ${to} AND results = 0
-      GROUP BY query ORDER BY COUNT(DISTINCT "visitorKey") DESC, COUNT(*) DESC, query LIMIT 12
-    `,
-    prisma.catalogSearch.count({ where: { createdAt: { gte: from, lt: to }, results: 0 } }),
-    prisma.$queryRaw<TermRow[]>`
-      SELECT query, COUNT(*) AS n, COUNT(DISTINCT "visitorKey") AS visitors FROM "CatalogSearch"
-      WHERE "createdAt" >= ${from} AND "createdAt" < ${to} AND results > 0
-      GROUP BY query ORDER BY COUNT(DISTINCT "visitorKey") DESC, COUNT(*) DESC, query LIMIT ${REPORT_TOP}
-    `,
-    prisma.catalogSearch.count({ where: { createdAt: { gte: from, lt: to } } }),
-    prisma.$queryRaw<Array<{ productId: string; name: string; sku: string | null; brand: string | null; visitors: bigint }>>`
-      SELECT pv."productId", p."normalizedName" AS name, p."internalSku" AS sku, b.name AS brand, COUNT(DISTINCT pv."visitorKey") AS visitors
-      FROM "ProductView" pv JOIN "Product" p ON p.id = pv."productId" LEFT JOIN "Brand" b ON b.id = p."brandId"
-      WHERE pv."createdAt" >= ${from} AND pv."createdAt" < ${to}
-      GROUP BY pv."productId", p."normalizedName", p."internalSku", b.name
-      ORDER BY visitors DESC LIMIT ${REPORT_TOP}
-    `,
+    // Búsquedas y fichas: los mismos rankings que el inicio del panel (todo el portal, todos o el tipo de persona elegido).
+    loadActivityRankings({ from, to, audience, limit: 12 }),
     prisma.wishlistItem.count({ where: { createdAt: { gte: from, lt: to } } }),
     prisma.$queryRaw<Array<{ productId: string; name: string; sku: string | null; brand: string | null; n: bigint }>>`
       SELECT wi."productId", p."normalizedName" AS name, p."internalSku" AS sku, b.name AS brand, COUNT(*) AS n
@@ -231,11 +215,12 @@ async function loadClients(viewer: DashboardViewer, range: ReportRange): Promise
           return { clientId: c.clientId, company: c.company, views, searches, favorites, score: views + 2 * searches + 3 * favorites };
         })
       : null,
-    noResults: toTerms(noResults),
-    noResultsTotal,
-    topSearches: toTerms(topSearches),
-    searchesTotal,
-    topViewed: viewed.map((v) => ({ productId: v.productId, name: v.name, sku: v.sku, brand: v.brand, visitors: num(v.visitors) })),
+    noResults: toTerms(activity.zeroResults),
+    noResultsTotal: activity.totals.zeroSearches,
+    topSearches: toTerms(activity.searches.slice(0, REPORT_TOP)),
+    searchesTotal: activity.totals.searches,
+    topViewed: activity.views.map((v) => ({ productId: v.productId, name: v.name, sku: v.sku, brand: v.brand, visitors: v.people })),
+    activity,
     favorites: { count: favCount, top: favTop.map((f) => ({ productId: f.productId, name: f.name, sku: f.sku, brand: f.brand, count: num(f.n) })) },
   };
 }
@@ -294,16 +279,21 @@ function viewerKey(viewer: DashboardViewer): string {
   return `${viewer.quotesAll ? "all" : viewer.userId}|${flags.map((f) => (f ? 1 : 0)).join("")}`;
 }
 
-export async function loadReport(viewer: DashboardViewer, range: ReportRange, options: { now?: Date; fresh?: boolean; cacheKey?: string } = {}): Promise<ReportData> {
+export async function loadReport(
+  viewer: DashboardViewer,
+  range: ReportRange,
+  options: { now?: Date; fresh?: boolean; cacheKey?: string; audience?: Audience | null } = {}
+): Promise<ReportData> {
   const now = options.now ?? new Date();
-  const key = options.cacheKey ? `${options.cacheKey}|${viewerKey(viewer)}` : null;
+  const audience = options.audience ?? null;
+  const key = options.cacheKey ? `${options.cacheKey}|${audience ?? "todos"}|${viewerKey(viewer)}` : null;
   const hit = key && !options.fresh ? cache.get(key) : undefined;
   if (hit && now.getTime() - hit.at < CACHE_TTL_MS) return hit.data;
 
   const [catalog, prices, clients, sales, health] = await Promise.all([
     viewer.isAdmin ? safe("catálogo", () => loadCatalog(range, now)) : Promise.resolve(null),
     viewer.seesCosts ? safe("precios", () => loadPrices(range)) : Promise.resolve(null),
-    safe("clientes", () => loadClients(viewer, range)),
+    safe("clientes", () => loadClients(viewer, range, audience)),
     seesQuotes(viewer) ? safe("ventas", () => loadSales(viewer, range)) : Promise.resolve(null),
     viewer.isAdmin ? safe("salud", () => loadHealth(range)) : Promise.resolve(null),
   ]);

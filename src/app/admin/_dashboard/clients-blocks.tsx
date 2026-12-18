@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Phone, Search, SearchX } from "lucide-react";
-import { loadCallList, loadPortalActivity, loadProductInterest, ACTIVITY_DAYS, INACTIVE_DAYS } from "@/server/dashboard/activity";
+import { Phone } from "lucide-react";
+import { loadCallList, loadPortalActivity, ACTIVITY_DAYS, INACTIVE_DAYS } from "@/server/dashboard/activity";
 import type { DashboardViewer } from "@/server/dashboard/viewer";
 import { BlockError, Count, Panel, Quiet, SubHead, shortDate, timeOrDate } from "./ui";
 
@@ -137,103 +137,6 @@ export async function PortalBlock({ viewer, className }: { viewer: DashboardView
       ) : (
         <Quiet>Sin preguntas de clientes identificados en los últimos 30 días. Se registran desde esta versión.</Quiet>
       )}
-    </Panel>
-  );
-}
-
-/** Qué miran y qué buscan (portal y /catalogo). */
-export async function InterestBlock({ viewer, className }: { viewer: DashboardViewer; className?: string }) {
-  let data: Awaited<ReturnType<typeof loadProductInterest>>;
-  try {
-    data = await loadProductInterest(viewer);
-  } catch (error) {
-    console.error("[dashboard] interés", error);
-    return <BlockError title="Qué miran y qué buscan" className={className} />;
-  }
-  const maxVisitors = Math.max(1, ...data.topViewed.map((p) => p.visitors));
-  return (
-    <Panel eyebrow={`Catálogo · últimos ${ACTIVITY_DAYS} días`} title="Qué miran y qué buscan" className={className} tour="dash-interest">
-      <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
-        <div className="min-w-0 md:row-span-2">
-          <SubHead aside="personas distintas">Fichas más vistas</SubHead>
-          {data.topViewed.length ? (
-            <ol className="space-y-2.5">
-              {data.topViewed.map((p) => (
-                <li key={p.productId} className="min-w-0">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Link href={`/admin/products/${p.productId}`} className="truncate text-sm font-medium hover:text-accent hover:underline">
-                      {p.name}
-                    </Link>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">{p.visitors}</span>
-                  </div>
-                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full rounded-full bg-accent/70" style={{ width: `${Math.max(6, (p.visitors / maxVisitors) * 100)}%` }} />
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {p.brand ?? "Sin marca"}
-                    {p.clients.length ? (
-                      <>
-                        {" · "}
-                        {p.clients.map((c, i) => (
-                          <span key={c.id}>
-                            {i ? ", " : ""}
-                            <Link href={`/admin/clients/${c.id}`} className="text-foreground/80 hover:text-accent hover:underline">{c.company}</Link>
-                          </span>
-                        ))}
-                      </>
-                    ) : null}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Quiet>Nadie abrió fichas esta semana.</Quiet>
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <SubHead aside={data.totalSearches ? `${data.totalSearches.toLocaleString("es-AR")} búsquedas` : undefined}>Lo más buscado</SubHead>
-          {data.topSearches.length ? (
-            <ul className="space-y-1">
-              {data.topSearches.map((s) => (
-                <li key={s.query} className="flex items-center justify-between gap-2 text-sm">
-                  <Link href={`/portal/products?q=${encodeURIComponent(s.query)}`} className="inline-flex min-w-0 items-center gap-1.5 hover:text-accent">
-                    <Search className="h-3 w-3 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{s.query}</span>
-                  </Link>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {s.people} {s.people === 1 ? "persona" : "personas"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Quiet>Todavía no hay búsquedas registradas. Se cuentan desde esta versión.</Quiet>
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <SubHead>Búsquedas sin resultados</SubHead>
-          {data.zeroResults.length ? (
-            <>
-              <ul className="space-y-1">
-                {data.zeroResults.map((s) => (
-                  <li key={s.query} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="inline-flex min-w-0 items-center gap-1.5">
-                      <SearchX className="h-3 w-3 shrink-0 text-warning" />
-                      <span className="truncate">{s.query}</span>
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">×{s.times}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-muted-foreground">Productos que piden y no tenemos cargados (o con otro nombre).</p>
-            </>
-          ) : (
-            <Quiet>Todo lo que buscaron encontró algo.</Quiet>
-          )}
-        </div>
-      </div>
     </Panel>
   );
 }

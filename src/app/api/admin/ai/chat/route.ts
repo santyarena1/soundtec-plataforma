@@ -8,6 +8,7 @@ import { getCurrentPermissions, getSessionUser } from "@/lib/auth-helpers";
 import { canSeeCosts, isPanelRole, permissionsHave } from "@/lib/permissions";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { trackSearch } from "@/server/activity/track";
 import { askAssistant } from "@/services/ai-assistant/answer";
 import { LIMITS } from "@/services/ai-assistant/budget";
 import { clientIp, hashIp } from "@/services/ai-assistant/rate-limit";
@@ -58,6 +59,8 @@ export async function POST(req: NextRequest) {
       listingOffset: chat.listingOffset,
     });
     await recordTurn({ sessionId: chat.id, question: parsed.data.message, answer });
+    // «Lo más buscado» del panel: las consultas del equipo al asistente también cuentan (filtro «Equipo SOUNDTEC»).
+    await trackSearch({ query: parsed.data.message, results: answer.products.length, surface: "asistente" });
 
     return NextResponse.json({ ok: true, sessionId: chat.id, ...answer, state: undefined });
   } catch (error) {

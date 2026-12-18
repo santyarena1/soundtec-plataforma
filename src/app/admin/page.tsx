@@ -5,14 +5,18 @@ import { requireStaff } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/page-header";
 import { buildViewer } from "@/server/dashboard/viewer";
+import { parseReportPeriod } from "@/lib/reports/period";
+import { parseAudienceFilter } from "@/lib/activity/audience";
 import { StaffHome, ShortcutGrid, staffShortcuts, type Shortcut } from "./staff-home";
 import { DashboardBlocks } from "./_dashboard/dashboard-blocks";
 
 export const metadata = { title: "Admin · Dashboard" };
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams?: { sinPermiso?: string } }) {
+export default async function AdminDashboardPage({ searchParams }: { searchParams?: { sinPermiso?: string; periodo?: string; desde?: string; hasta?: string; quien?: string } }) {
   const { user, isAdmin, permissions } = await requireStaff();
   const viewer = buildViewer(user, permissions, isAdmin);
+  // «Qué miran y qué buscan»: período (igual que Reportes) y tipo de persona.
+  const interest = { period: parseReportPeriod(searchParams ?? {}), audience: parseAudienceFilter(searchParams?.quien) };
   const denied = searchParams?.sinPermiso ? (
     <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
       No tenés permiso para entrar a esa pantalla. Si lo necesitás, pedíselo a un administrador.
@@ -24,7 +28,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {denied}
       {/* Accesos directos: los mismos de siempre. El equipo ve los de su rol; el admin, además, los del sistema. */}
       {isAdmin ? <AdminShortcuts firstName={viewer.firstName} shortcuts={staffShortcuts(permissions)} /> : <StaffHome user={user} permissions={permissions} />}
-      <DashboardBlocks viewer={viewer} />
+      <DashboardBlocks viewer={viewer} interest={interest} />
     </div>
   );
 }

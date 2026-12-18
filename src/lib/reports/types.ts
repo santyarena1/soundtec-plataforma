@@ -3,6 +3,8 @@
  * cuando quien mira no tiene permiso para verlo (o no hay de dónde sacarlo).
  */
 
+import type { ActivityRankings } from "@/lib/activity/types";
+
 export type ProductRef = { productId: string; name: string; sku: string | null; brand: string | null };
 
 export type PendingNewGroup = {
@@ -74,6 +76,8 @@ export type ClientsReport = {
   topSearches: SearchTerm[];
   searchesTotal: number;
   topViewed: Array<ProductRef & { visitors: number }>;
+  /** Rankings completos (todo el portal, con el filtro de personas de la pantalla). Las listas de arriba salen de acá. */
+  activity?: ActivityRankings;
   favorites: { count: number; top: Array<ProductRef & { count: number }> };
 };
 

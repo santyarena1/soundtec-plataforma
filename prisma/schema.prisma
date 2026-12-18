@@ -2467,14 +2467,21 @@ model AccountActivationToken {
   @@index([userId])
 }
 
-/// Vista de una ficha de producto (catálogo público o portal). Señal del orden
-/// "Más relevantes": visitantes únicos por producto en los últimos 90 días.
+/// Vista de una ficha de producto (catálogo público, portal o link de una
+/// cotización). Señal del orden "Más relevantes" (visitantes únicos por
+/// producto en los últimos 90 días, sin el equipo) y de «Fichas más vistas».
+/// Desde dic. 2026 la registra el navegador (lib/activity): los bots que no
+/// ejecutan JavaScript y las vistas previas de links no cuentan.
 model ProductView {
   id         String   @id @default(cuid())
   productId  String
   product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   /// Usuario logueado, cookie de visitante o hash de IP (nunca la IP en claro).
   visitorKey String
+  /// Quién miró: "client" | "staff" | "visitor". Null = fila anterior al registro completo (dic. 2026) (se deduce al leer).
+  audience   String?
+  /// Dónde: "catalogo" | "portal" | "cotizacion". Null = fila anterior al registro completo (dic. 2026).
+  surface    String?
   createdAt  DateTime @default(now())
 
   @@index([productId, createdAt])
@@ -2482,22 +2489,27 @@ model ProductView {
   @@index([visitorKey, productId])
 }
 
-/// Búsqueda en el catálogo (portal o /catalogo), para «Lo más buscado» y
-/// «Búsquedas sin resultados» del inicio del panel. Se guarda solo el texto
-/// normalizado (sin mails ni números largos) y la misma clave de visitante que
-/// ProductView (usuario, cookie o hash de IP; nunca la IP en claro). El equipo
-/// interno no se registra. Escritura best-effort: nunca frena la búsqueda.
+/// Búsqueda en el portal (catálogo público, portal, Soundtec AI, listas
+/// compartidas) para «Lo más buscado» y «Búsquedas sin resultados» del inicio
+/// del panel y de Reportes. Se guarda solo el texto normalizado (sin mails ni
+/// números largos) y la misma clave de visitante que ProductView (usuario,
+/// cookie o hash de IP; nunca la IP en claro). Desde dic. 2026 cuenta a todos
+/// (clientes, equipo y visitantes, separados por `audience`), nunca bots ni
+/// usuarios de prueba. Escritura best-effort: nunca frena la búsqueda.
 model CatalogSearch {
   id         String   @id @default(cuid())
   /// Texto normalizado: minúsculas, sin acentos ni espacios de más (ver lib/catalog-search-log).
   query      String
   /// Cuántos productos devolvió (0 = sin resultados).
   results    Int
-  /// "portal" | "catalogo"
+  /// "portal" | "catalogo" | "asistente" | "lista"
   surface    String
   userId     String?
+  /// Empresa del cliente (solo audience "client").
   clientId   String?
   visitorKey String
+  /// "client" | "staff" | "visitor". Null = fila anterior al registro completo (dic. 2026) (se deduce del usuario al leer).
+  audience   String?
   createdAt  DateTime @default(now())
 
   @@index([createdAt])

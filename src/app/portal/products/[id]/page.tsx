@@ -41,7 +41,7 @@ import { CompatibleAccessoriesSection } from "./compatible-accessories";
 import { AccessoryInfoBanner } from "@/components/portal/accessory-warning";
 import { productCoverImageInclude } from "@/lib/product-cover-image";
 import { ProductRichInfo } from "./product-rich-info";
-import { recordProductView } from "@/server/catalog/product-views";
+import { ActivityBeacon } from "@/components/activity/activity-beacon";
 import { formatUsd, formatPercent } from "@/lib/utils";
 import { ArrowLeft, Sparkles, FileText } from "lucide-react";
 import { BackToCatalogLink } from "@/components/catalog/catalog-memory";
@@ -135,8 +135,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       commercialClientId
     );
     if (!allowed) notFound();
-    // Las visitas del equipo interno no cuentan para "Más relevantes".
-    await recordProductView(product.id, user.id);
   }
   // «Más de la serie»: lo que ve este usuario de la misma serie y marca (no espera al resto).
   const moreFromSeriesPromise = getMoreFromSeries(
@@ -321,6 +319,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
+      {/* «Fichas más vistas»: de todos (clientes y equipo; el panel los separa). La registra el navegador. */}
+      <ActivityBeacon event={{ kind: "view", productId: product.id, surface: "portal" }} />
       <BackToCatalogLink
         memoryKey="portal"
         fallbackHref="/portal/products"

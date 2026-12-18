@@ -4,6 +4,8 @@ import { rankCallList, type CallCandidate, type ClientSignals } from "@/lib/dash
 import { DAY_MS, startOfDayArt } from "@/lib/dashboard/periods";
 import { openQuoteWhere, quoteExpiresAt } from "./quotes";
 import { clientScope, type DashboardViewer } from "./viewer";
+import { loadActivityRankings, type ActivityRankings } from "@/server/activity/rankings";
+import type { Audience } from "@/lib/activity/audience";
 
 /** Ventana de «actividad reciente» del inicio. */
 export const ACTIVITY_DAYS = 7;
@@ -215,63 +217,38 @@ export async function loadPortalActivity(viewer: DashboardViewer, now: Date = ne
   };
 }
 
-export type ProductInterest = {
-  topViewed: Array<{ productId: string; name: string; brand: string | null; visitors: number; clients: Array<{ id: string; company: string }> }>;
-  topSearches: Array<{ query: string; times: number; people: number; results: number }>;
-  zeroResults: Array<{ query: string; times: number; people: number }>;
-  totalSearches: number;
+export type ProductInterest = ActivityRankings & {
+  /** Empresas (de las que le tocan a quien mira) que abrieron cada ficha del ranking. */
+  viewedBy: Map<string, Array<{ id: string; company: string }>>;
 };
 
-/** Qué miran y qué buscan en el catálogo (portal y /catalogo), últimos 7 días. */
-export async function loadProductInterest(viewer: DashboardViewer, now: Date = new Date()): Promise<ProductInterest> {
-  const since = new Date(now.getTime() - ACTIVITY_DAYS * DAY_MS);
-  const [viewed, searches, zero, total] = await Promise.all([
-    prisma.$queryRaw<Array<{ productId: string; visitors: bigint }>>`
-      SELECT "productId", COUNT(DISTINCT "visitorKey") AS visitors
-      FROM "ProductView" WHERE "createdAt" >= ${since}
-      GROUP BY "productId" ORDER BY visitors DESC, MAX("createdAt") DESC LIMIT 8
-    `,
-    prisma.$queryRaw<Array<{ query: string; times: bigint; people: bigint; results: number }>>`
-      SELECT query, COUNT(*) AS times, COUNT(DISTINCT "visitorKey") AS people, MAX(results) AS results
-      FROM "CatalogSearch" WHERE "createdAt" >= ${since}
-      GROUP BY query HAVING MAX(results) > 0 ORDER BY people DESC, times DESC LIMIT 8
-    `,
-    prisma.$queryRaw<Array<{ query: string; times: bigint; people: bigint }>>`
-      SELECT query, COUNT(*) AS times, COUNT(DISTINCT "visitorKey") AS people
-      FROM "CatalogSearch" WHERE "createdAt" >= ${since}
-      GROUP BY query HAVING MAX(results) = 0 ORDER BY people DESC, times DESC LIMIT 8
-    `,
-    prisma.catalogSearch.count({ where: { createdAt: { gte: since } } }),
-  ]);
-  const ids = viewed.map((v) => v.productId);
-  const [products, viewers] = await Promise.all([
-    ids.length
-      ? prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, normalizedName: true, brand: { select: { name: true } } } })
-      : [],
-    ids.length && viewer.seesClients
-      ? prisma.$queryRaw<Array<{ productId: string; clientId: string; company: string; ownerId: string | null }>>`
-          SELECT DISTINCT pv."productId", c.id AS "clientId", c."companyName" AS company, c."ownerId"
-          FROM "ProductView" pv
-          JOIN "User" u ON u.id = substring(pv."visitorKey" from 3)
-          JOIN "Client" c ON c.id = u."clientId"
-          WHERE pv."createdAt" >= ${since} AND pv."visitorKey" LIKE 'u:%' AND pv."productId" = ANY(${ids})
-        `
-      : [],
-  ]);
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const visible = viewers.filter((v) => viewer.clientsAll || v.ownerId === viewer.userId);
-  return {
-    topViewed: viewed
-      .filter((v) => byId.has(v.productId))
-      .map((v) => ({
-        productId: v.productId,
-        name: byId.get(v.productId)!.normalizedName,
-        brand: byId.get(v.productId)!.brand?.name ?? null,
-        visitors: Number(v.visitors),
-        clients: visible.filter((x) => x.productId === v.productId).slice(0, 3).map((x) => ({ id: x.clientId, company: x.company })),
-      })),
-    topSearches: searches.map((s) => ({ query: s.query, times: Number(s.times), people: Number(s.people), results: Number(s.results) })),
-    zeroResults: zero.map((s) => ({ query: s.query, times: Number(s.times), people: Number(s.people) })),
-    totalSearches: total,
-  };
+/**
+ * Qué miran y qué buscan en todo el portal, en el período y para el tipo de
+ * persona elegidos (ver server/activity/rankings). Suma, por ficha, qué
+ * empresas la abrieron (solo si quien mira ve clientes).
+ */
+export async function loadProductInterest(
+  viewer: DashboardViewer,
+  input: { from: Date; to: Date; audience: Audience | null }
+): Promise<ProductInterest> {
+  const data = await loadActivityRankings({ ...input, limit: 8 });
+  const ids = data.views.map((v) => v.productId);
+  const showClients = viewer.seesClients && ids.length > 0 && (input.audience === null || input.audience === "client");
+  const rows = showClients
+    ? await prisma.$queryRaw<Array<{ productId: string; clientId: string; company: string; ownerId: string | null }>>`
+        SELECT DISTINCT pv."productId", c.id AS "clientId", c."companyName" AS company, c."ownerId"
+        FROM "ProductView" pv
+        JOIN "User" u ON u.id = substring(pv."visitorKey" from 3)
+        JOIN "Client" c ON c.id = u."clientId"
+        WHERE pv."createdAt" >= ${input.from} AND pv."createdAt" < ${input.to} AND pv."visitorKey" LIKE 'u:%'
+          AND u.role = 'CLIENT' AND pv."productId" = ANY(${ids})
+      `
+    : [];
+  const viewedBy = new Map<string, Array<{ id: string; company: string }>>();
+  for (const r of rows) {
+    if (!viewer.clientsAll && r.ownerId !== viewer.userId) continue;
+    const list = viewedBy.get(r.productId) ?? [];
+    if (list.length < 3) viewedBy.set(r.productId, [...list, { id: r.clientId, company: r.company }]);
+  }
+  return { ...data, viewedBy };
 }
