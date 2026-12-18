@@ -13,6 +13,7 @@ import {
   PRICE_ACCESS_OPTIONS,
   PRESET_CATALOG_EMPLOYEE,
   PRESET_COMMERCIAL_SENIOR,
+  PRESET_SALES_MANAGER,
   PRESET_SELLER,
   type PermissionScope,
   type PriceAccess,
@@ -30,17 +31,26 @@ export interface RoleSummary {
   type: RoleType | "LEGACY_ADMIN";
   scopes: PermissionScope[];
   priceAccess: PriceAccess;
+  /** «Supervisa a»: ids de otros roles del equipo. */
+  supervises: string[];
   isActive: boolean;
   users: number;
   systemKey: string | null;
 }
 
-type Draft = { name: string; description: string; type: RoleType; scopes: PermissionScope[]; priceAccess: PriceAccess };
+/** Rol que se puede elegir en «Supervisa a». */
+interface RoleOption {
+  id: string;
+  name: string;
+}
 
-const EMPTY: Draft = { name: "", description: "", type: "STAFF", scopes: ["dashboard"], priceAccess: "sale" };
+type Draft = { name: string; description: string; type: RoleType; scopes: PermissionScope[]; priceAccess: PriceAccess; supervises: string[] };
+
+const EMPTY: Draft = { name: "", description: "", type: "STAFF", scopes: ["dashboard"], priceAccess: "sale", supervises: [] };
 
 const PRESETS: Array<{ label: string; scopes: PermissionScope[]; priceAccess: PriceAccess }> = [
   { label: "Vendedor", scopes: PRESET_SELLER.scopes, priceAccess: PRESET_SELLER.priceAccess ?? "sale" },
+  { label: "Jefe de ventas", scopes: PRESET_SALES_MANAGER.scopes, priceAccess: PRESET_SALES_MANAGER.priceAccess ?? "sale" },
   { label: "Comercial senior", scopes: PRESET_COMMERCIAL_SENIOR.scopes, priceAccess: "full" },
   { label: "Carga de catálogo", scopes: PRESET_CATALOG_EMPLOYEE.scopes, priceAccess: "none" },
 ];
@@ -49,6 +59,7 @@ const priceLabel = (p: PriceAccess) => PRICE_ACCESS_OPTIONS.find((o) => o.value 
 
 export function CustomRolesManager({ roles }: { roles: RoleSummary[] }) {
   const [creating, setCreating] = useState(false);
+  const staffRoles: RoleOption[] = roles.filter((r) => r.type === "STAFF").map((r) => ({ id: r.id, name: r.name }));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,19 +78,19 @@ export function CustomRolesManager({ roles }: { roles: RoleSummary[] }) {
         ) : null}
       </div>
 
-      {creating ? <RoleForm initial={EMPTY} onDone={() => setCreating(false)} /> : null}
+      {creating ? <RoleForm initial={EMPTY} staffRoles={staffRoles} onDone={() => setCreating(false)} /> : null}
 
       {roles.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay roles.</p> : null}
       <div className="space-y-3">
         {roles.map((r) => (
-          <RoleRow key={r.id} role={r} />
+          <RoleRow key={r.id} role={r} staffRoles={staffRoles} />
         ))}
       </div>
     </div>
   );
 }
 
-function RoleRow({ role }: { role: RoleSummary }) {
+function RoleRow({ role, staffRoles }: { role: RoleSummary; staffRoles: RoleOption[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -92,6 +103,7 @@ function RoleRow({ role }: { role: RoleSummary }) {
       router.refresh();
     });
   const legacy = role.type === "LEGACY_ADMIN";
+  const supervisedNames = staffRoles.filter((r) => role.supervises.includes(r.id)).map((r) => r.name);
   return (
     <div className={`rounded-lg border bg-card ${role.isActive ? "border-border" : "border-dashed border-border opacity-75"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -105,6 +117,7 @@ function RoleRow({ role }: { role: RoleSummary }) {
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {role.description || "Sin descripción"} · {role.scopes.length} permiso(s)
           </p>
+          {supervisedNames.length ? <p className="mt-0.5 text-xs text-muted-foreground">Supervisa a: {supervisedNames.join(", ")}</p> : null}
         </button>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/admin/users?rol=${role.id}`} className="text-xs text-primary hover:underline">
@@ -145,7 +158,8 @@ function RoleRow({ role }: { role: RoleSummary }) {
         <div className="border-t border-border p-4">
           <RoleForm
             id={role.id}
-            initial={{ name: role.name, description: role.description ?? "", type: role.type === "CLIENT" ? "CLIENT" : "STAFF", scopes: role.scopes, priceAccess: role.priceAccess }}
+            initial={{ name: role.name, description: role.description ?? "", type: role.type === "CLIENT" ? "CLIENT" : "STAFF", scopes: role.scopes, priceAccess: role.priceAccess, supervises: role.supervises }}
+            staffRoles={staffRoles}
             isActive={role.isActive}
             onDone={() => setOpen(false)}
           />
@@ -155,7 +169,7 @@ function RoleRow({ role }: { role: RoleSummary }) {
   );
 }
 
-function RoleForm({ id, initial, isActive, onDone }: { id?: string; initial: Draft; isActive?: boolean; onDone: () => void }) {
+function RoleForm({ id, initial, staffRoles, isActive, onDone }: { id?: string; initial: Draft; staffRoles: RoleOption[]; isActive?: boolean; onDone: () => void }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(initial);
   const [pending, start] = useTransition();
@@ -165,7 +179,10 @@ function RoleForm({ id, initial, isActive, onDone }: { id?: string; initial: Dra
     set({ scopes: on ? [...new Set([...draft.scopes, scope])] : draft.scopes.filter((s) => s !== scope) });
   const groups = PERMISSION_GROUPS.filter((g) => (draft.type === "CLIENT" ? g.portal : !g.portal));
   // Aviso al salir con el rol a medio editar (los permisos se comparan sin importar el orden).
-  const tracked = useMemo(() => ({ ...draft, scopes: [...draft.scopes].sort() }), [draft]);
+  const tracked = useMemo(() => ({ ...draft, scopes: [...draft.scopes].sort(), supervises: [...draft.supervises].sort() }), [draft]);
+  const supervisable = staffRoles.filter((r) => r.id !== id);
+  const toggleSupervised = (roleId: string, on: boolean) =>
+    set({ supervises: on ? [...new Set([...draft.supervises, roleId])] : draft.supervises.filter((r) => r !== roleId) });
   const { isDirty, markSaved } = useUnsavedValue(tracked);
 
   function save() {
@@ -177,6 +194,7 @@ function RoleForm({ id, initial, isActive, onDone }: { id?: string; initial: Dra
         description: draft.description || null,
         baseSystemRole: draft.type,
         permissions: { scopes: draft.scopes, priceAccess: draft.priceAccess },
+        supervises: draft.type === "STAFF" ? draft.supervises.filter((r) => supervisable.some((o) => o.id === r)) : [],
         isActive: isActive ?? true,
       });
       if (!r.ok) return setError(r.error);
@@ -239,6 +257,26 @@ function RoleForm({ id, initial, isActive, onDone }: { id?: string; initial: Dra
                 </label>
               ))}
             </div>
+          </fieldset>
+
+          <fieldset className="rounded-md border border-border p-3" data-testid="role-supervises">
+            <legend className="px-1 text-sm font-medium">Supervisa a:</legend>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Quien tenga este rol ve, además de lo suyo, las cotizaciones, los clientes y los pedidos de descuento de los usuarios con los
+              roles que marques, y puede hacerles el seguimiento. Nunca ve lo de los administradores ni lo de roles que no marques.
+            </p>
+            {supervisable.length ? (
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {supervisable.map((r) => (
+                  <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="checkbox" checked={draft.supervises.includes(r.id)} onChange={(e) => toggleSupervised(r.id, e.target.checked)} />
+                    {r.name}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No hay otros roles del equipo para elegir.</p>
+            )}
           </fieldset>
         </>
       ) : null}

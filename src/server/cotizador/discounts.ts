@@ -8,7 +8,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { appUrl } from "@/lib/app-url";
-import { approvedPercentFrom, canApproveDiscounts, formatUsdPlain, lineUnitFinal, round2 } from "@/lib/cotizador/core";
+import { approvedPercentFrom, canApproveDiscounts, canDecideDiscountRequest, formatUsdPlain, lineUnitFinal, round2 } from "@/lib/cotizador/core";
 import type { Prisma } from "@prisma/client";
 import { renderTransactional } from "@/lib/mail/transactional/template";
 import { sendTransactional } from "@/server/mail/transactional";
@@ -76,13 +76,15 @@ async function notifyAdmins(input: { to: string[] | null; requestId: string; quo
 /**
  * Pedidos de descuento (pendientes primero). Sin `forUserId`: todos (pantalla
  * del admin). Con `forUserId`: los que le pidieron a esa persona y, si es
- * admin, también los «a cualquier administrador».
+ * admin, también los «a cualquier administrador»; con `supervisedIds`, los
+ * «a cualquier administrador» que pidieron los usuarios que supervisa.
  */
-export async function listDiscountRequests(options: { status?: "PENDING" | "DONE"; forUserId?: string; includeUnassigned?: boolean } = {}) {
+export async function listDiscountRequests(options: { status?: "PENDING" | "DONE"; forUserId?: string; includeUnassigned?: boolean; supervisedIds?: string[] } = {}) {
+  const fromTeam: Prisma.CotizadorDiscountRequestWhereInput[] = options.supervisedIds?.length ? [{ assigneeId: null, requestedById: { in: options.supervisedIds } }] : [];
   const who: Prisma.CotizadorDiscountRequestWhereInput = options.forUserId
     ? options.includeUnassigned
       ? { OR: [{ assigneeId: options.forUserId }, { assigneeId: null }] }
-      : { assigneeId: options.forUserId }
+      : { OR: [{ assigneeId: options.forUserId }, ...fromTeam] }
     : {};
   const rows = await prisma.cotizadorDiscountRequest.findMany({
     where: { ...who, ...(options.status === "DONE" ? { status: { in: ["APPROVED", "REJECTED"] } } : { status: "PENDING" }) },
@@ -121,11 +123,14 @@ export async function pendingDiscountCount(): Promise<number> {
   return prisma.cotizadorDiscountRequest.count({ where: { status: "PENDING" } }).catch(() => 0);
 }
 
-/** ¿Puede resolver este pedido? Un admin cualquiera; si no, solo la persona a quien se lo pidieron (con el permiso). */
-export function canDecideDiscount(ctx: QuoterContext, request: { assigneeId: string | null }): boolean {
+/**
+ * ¿Puede resolver este pedido? Un admin cualquiera; si no, con el permiso: la
+ * persona a quien se lo pidieron, o quien supervisa al que lo pidió «a
+ * cualquier administrador».
+ */
+export function canDecideDiscount(ctx: QuoterContext, request: { assigneeId: string | null; requestedById: string }): boolean {
   if (ctx.readOnly) return false;
-  if (ctx.isAdmin) return true;
-  return request.assigneeId === ctx.user.id && canApproveDiscounts(ctx.user, ctx.permissions);
+  return canDecideDiscountRequest({ id: ctx.user.id, isAdmin: ctx.isAdmin, supervisedIds: ctx.supervisedIds, approver: canApproveDiscounts(ctx.user, ctx.permissions) }, request);
 }
 
 export async function decideDiscount(ctx: QuoterContext, input: DiscountDecisionInput): Promise<{ quoteId: string }> {

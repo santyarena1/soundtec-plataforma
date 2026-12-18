@@ -3,6 +3,7 @@ import { getCurrentPermissions } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { generateAndStoreQuotePdf, loadStoredQuotePdf } from "@/lib/quote-pdf-store";
 import { canViewQuote } from "@/lib/quote-access";
+import { supervisedUserIds } from "@/server/supervision";
 import { parseQuoteAttachments } from "@/lib/request-quote-link";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   // Del staff, solo quien puede ver ESTA cotización: antes alcanzaba con
   // tener cualquier permiso de cotizaciones para bajar la de otro vendedor.
+  // (canViewQuote es async: sin await, la promesa contaba como «sí» para cualquiera del equipo.)
   const isStaff =
     user.role !== "CLIENT" &&
-    canViewQuote({ ownerId: quote.ownerId, userId: user.id, permissions });
+    (await canViewQuote({ ownerId: quote.ownerId, userId: user.id, permissions, supervisedIds: await supervisedUserIds(user, permissions) }));
   if (!isStaff) {
     if (!quote.sourceRequestId) return NextResponse.json({ error: "Sin acceso" }, { status: 403 });
     const request = await prisma.customerRequest.findFirst({

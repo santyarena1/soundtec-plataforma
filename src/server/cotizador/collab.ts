@@ -96,6 +96,10 @@ export async function loadInternalNotes(quoteId: string) {
 export async function assignQuote(ctx: QuoterContext, input: { quoteId: string; userId: string; comment: string | null }): Promise<void> {
   const quote = await quoteForEditor(ctx, input.quoteId);
   if (input.userId === quote.ownerId) throw new QuoterError("Ya la tiene ese usuario.");
+  // Quien la gestiona por supervisar al que la tiene la reparte solo entre él y los suyos.
+  if (!ctx.isAdmin && quote.ownerId !== ctx.user.id && input.userId !== ctx.user.id && !ctx.supervisedIds.includes(input.userId)) {
+    throw new QuoterError("Solo la podés pasar a vos o a alguien de tu equipo.");
+  }
   const target = await staffById(input.userId);
   const previous = await prisma.user.findUnique({ where: { id: quote.ownerId }, select: { name: true } });
   await prisma.cotizadorQuote.update({ where: { id: quote.id }, data: { ownerId: target.id, createdById: quote.createdById ?? quote.ownerId } });
@@ -145,7 +149,8 @@ export async function answerReview(ctx: QuoterContext, input: { reviewId: string
   if (ctx.readOnly) throw new QuoterError("Estás viendo como otro usuario: solo lectura.");
   const review = await prisma.cotizadorReview.findUnique({ where: { id: input.reviewId }, include: { quote: { select: { id: true, number: true, ownerId: true } } } });
   if (!review) throw new QuoterError("Ese pedido de revisión ya no existe.");
-  if (review.reviewerId !== ctx.user.id && !ctx.isAdmin) throw new QuoterError("Esta revisión se la pidieron a otra persona.");
+  const supervisor = ctx.supervisedIds.includes(review.quote.ownerId);
+  if (review.reviewerId !== ctx.user.id && !ctx.isAdmin && !supervisor) throw new QuoterError("Esta revisión se la pidieron a otra persona.");
   if (review.status !== "PENDING") throw new QuoterError("Esa revisión ya se respondió.");
   await prisma.cotizadorReview.update({ where: { id: review.id }, data: { status: input.decision, response: input.response, decidedAt: new Date() } });
   const verb = input.decision === "REVIEWED" ? "la marcó como revisada" : "la devolvió con observaciones";
@@ -165,12 +170,21 @@ export async function answerReview(ctx: QuoterContext, input: { reviewId: string
 
 // ─── «Para mí» ──────────────────────────────────────────────────────────────
 
+/**
+ * Pedidos de descuento pendientes que le tocan: los que le pidieron a él; un
+ * admin, también los «a cualquier administrador»; quien supervisa, también
+ * los «a cualquier administrador» de los suyos.
+ */
+export function pendingDiscountsWhere(ctx: QuoterContext): Prisma.CotizadorDiscountRequestWhereInput {
+  if (ctx.isAdmin) return { status: "PENDING", OR: [{ assigneeId: null }, { assigneeId: ctx.user.id }] };
+  if (ctx.supervisedIds.length) return { status: "PENDING", OR: [{ assigneeId: ctx.user.id }, { assigneeId: null, requestedById: { in: ctx.supervisedIds } }] };
+  return { status: "PENDING", assigneeId: ctx.user.id };
+}
+
 /** Lo pendiente del usuario: revisiones que le pidieron, descuentos para aprobar, asignadas a él y recontactos de hoy. */
 export async function quoterInbox(ctx: QuoterContext) {
   const dueBefore = endOfTodayBuenosAires();
-  const discountWhere: Prisma.CotizadorDiscountRequestWhereInput = ctx.isAdmin
-    ? { status: "PENDING", OR: [{ assigneeId: null }, { assigneeId: ctx.user.id }] }
-    : { status: "PENDING", assigneeId: ctx.user.id };
+  const discountWhere = pendingDiscountsWhere(ctx);
   const [reviews, discounts, assigned, due] = await Promise.all([
     prisma.cotizadorReview.findMany({ where: { reviewerId: ctx.user.id, status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { quote: { select: { id: true, number: true, client: { select: { name: true } } } } } }),
     prisma.cotizadorDiscountRequest.count({ where: discountWhere }),
@@ -192,9 +206,7 @@ export async function quoterInbox(ctx: QuoterContext) {
 
 /** Número para el menú: revisiones + descuentos para aprobar + recontactos de hoy o vencidos. */
 export async function quoterInboxCount(ctx: QuoterContext): Promise<number> {
-  const discountWhere: Prisma.CotizadorDiscountRequestWhereInput = ctx.isAdmin
-    ? { status: "PENDING", OR: [{ assigneeId: null }, { assigneeId: ctx.user.id }] }
-    : { status: "PENDING", assigneeId: ctx.user.id };
+  const discountWhere = pendingDiscountsWhere(ctx);
   const [reviews, discounts, due] = await Promise.all([
     prisma.cotizadorReview.count({ where: { reviewerId: ctx.user.id, status: "PENDING" } }),
     canApproveDiscounts(ctx.user, ctx.permissions) ? prisma.cotizadorDiscountRequest.count({ where: discountWhere }) : Promise.resolve(0),

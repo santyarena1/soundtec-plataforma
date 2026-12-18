@@ -35,7 +35,9 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const status = (STATUS_FILTERS.find((s) => s.value === params.estado)?.value ?? "") as EffectiveStatus | "";
   const q = (params.q ?? "").slice(0, 80);
-  const sellerId = ctx.isAdmin ? params.vendedor ?? "" : "";
+  // Quien supervisa a otros por su rol («Jefe de ventas») ve las suyas y las de su equipo, con filtro por vendedor.
+  const team = !ctx.isAdmin && ctx.supervisedIds.length > 0;
+  const sellerId = ctx.isAdmin || team ? params.vendedor ?? "" : "";
   const view: View = params.vista === "para-mi" || params.vista === "recontactar" ? params.vista : "";
   const [rows, sellers, pendingDiscounts, inboxCount] = await Promise.all([
     view === "para-mi" ? Promise.resolve([]) : listQuotes(ctx, { q, status, sellerId, due: view === "recontactar" }),
@@ -44,7 +46,9 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
           const users = await prisma.user.findMany({ where: { id: { in: groups.map((g) => g.ownerId) } }, select: { id: true, name: true } });
           return users.sort((a, b) => a.name.localeCompare(b.name, "es-AR"));
         })
-      : Promise.resolve([]),
+      : team
+        ? prisma.user.findMany({ where: { id: { in: [ctx.user.id, ...ctx.supervisedIds] } }, select: { id: true, name: true } }).then((users) => users.sort((a, b) => a.name.localeCompare(b.name, "es-AR")))
+        : Promise.resolve([]),
     ctx.isAdmin ? pendingDiscountCount() : Promise.resolve(0),
     quoterInboxCount(ctx).catch(() => 0),
   ]);
@@ -60,9 +64,13 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="heading-2">{ctx.isAdmin ? "Cotizaciones del Cotizador" : "Mis cotizaciones"}</h1>
+          <h1 className="heading-2">{ctx.isAdmin ? "Cotizaciones del Cotizador" : team ? "Cotizaciones de tu equipo" : "Mis cotizaciones"}</h1>
           <p className="muted-text mt-1 max-w-2xl text-[15px]">
-            {ctx.isAdmin ? "Las de todos los vendedores; filtrá por vendedor para ver las de uno." : "Las que armaste desde el catálogo."} Tocá una para verla, mandarla o marcar cómo terminó. Los precios son en USD + IVA.
+            {ctx.isAdmin
+              ? "Las de todos los vendedores; filtrá por vendedor para ver las de uno."
+              : team
+                ? "Las tuyas y las de los vendedores a tu cargo; filtrá por vendedor para ver las de uno."
+                : "Las que armaste desde el catálogo."} Tocá una para verla, mandarla o marcar cómo terminó. Los precios son en USD + IVA.
           </p>
         </div>
         <Link href="/portal/products" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-[15px] font-semibold text-accent-foreground hover:bg-accent/90">
@@ -110,7 +118,7 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
             className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           />
         </label>
-        {ctx.isAdmin ? (
+        {ctx.isAdmin || team ? (
           <label className="block sm:w-56">
             <span className="mb-1.5 block text-sm font-medium">Vendedor</span>
             <select name="vendedor" defaultValue={sellerId} className="h-11 w-full rounded-md border border-input bg-card px-3 text-base shadow-sm">
@@ -168,7 +176,7 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
                       `${r.lines} ${r.lines === 1 ? "producto" : "productos"}`,
                       r.validUntil && r.status !== "DRAFT" ? `vence ${formatDateShort(r.validUntil)}` : null,
                       r.viewCount ? `vista ${r.viewCount} ${r.viewCount === 1 ? "vez" : "veces"}${r.lastViewedAt ? `, la última ${timeAgo(r.lastViewedAt)}` : ""}` : r.sentAt ? "todavía no la abrió" : null,
-                      ctx.isAdmin ? `por ${r.sellerName}` : null,
+                      ctx.isAdmin || team ? `por ${r.sellerName}` : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -182,7 +190,7 @@ export default async function MyQuotesPage({ searchParams }: { searchParams: Pro
                   <p className="text-sm text-muted-foreground">+ IVA</p>
                 </div>
               </div>
-              {ctx.readOnly ? null : <QuoteRowActions id={r.id} status={r.status} mine={r.ownerId === ctx.user.id} canEdit={ctx.isAdmin || r.ownerId === ctx.user.id} />}
+              {ctx.readOnly ? null : <QuoteRowActions id={r.id} status={r.status} mine={r.ownerId === ctx.user.id} canEdit={ctx.isAdmin || r.ownerId === ctx.user.id || ctx.supervisedIds.includes(r.ownerId)} />}
             </li>
           ))}
         </ul>

@@ -60,6 +60,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const lines = panelLines(quote);
   const itemName = new Map(quote.items.map((i) => [i.id, i.name]));
   const mine = quote.ownerId === ctx.user.id;
+  // La gestiona por supervisar a quien la tiene («Jefe de ventas»): la reparte solo entre él y los suyos.
+  const supervising = !ctx.isAdmin && !mine && ctx.supervisedIds.includes(quote.ownerId);
 
   return (
     <div className="space-y-6">
@@ -169,8 +171,10 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             ownerName={names.get(quote.ownerId) ?? "—"}
             creatorName={quote.createdById && quote.createdById !== quote.ownerId ? names.get(quote.createdById) ?? "—" : null}
             staff={staff.map((u) => ({ id: u.id, name: u.name }))}
+            assignees={supervising ? staff.filter((u) => u.id === ctx.user.id || ctx.supervisedIds.includes(u.id)).map((u) => ({ id: u.id, name: u.name })) : undefined}
             canManage={canEdit}
             canAnswer={!ctx.readOnly}
+            answersAny={ctx.isAdmin || supervising}
             reviews={quote.reviews.map((r) => ({
               id: r.id,
               reviewer: names.get(r.reviewerId) ?? "—",

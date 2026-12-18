@@ -11,6 +11,7 @@ import { productTitle, tangoCode } from "@/lib/product-display";
 import { productCoverImageInclude } from "@/lib/product-cover-image";
 import {
   canAccessQuote,
+  canManageQuote,
   effectiveStatus,
   isEditable,
   lineSubtotal,
@@ -89,16 +90,16 @@ export function quoteParticipants(quote: Pick<LoadedQuote, "reviews" | "discount
   return [...quote.reviews.map((r) => r.reviewerId), ...quote.discountRequests.map((r) => r.assigneeId).filter((x): x is string => Boolean(x))];
 }
 
-/** La cotización, si el usuario puede verla (quien la tiene, quien la armó, un participante o un admin). */
+/** La cotización, si el usuario puede verla (quien la tiene, quien la armó, un participante, quien la supervisa o un admin). */
 export async function quoteForViewer(ctx: QuoterContext, id: string): Promise<LoadedQuote> {
   const quote = await loadQuote(id);
-  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin || ctx.viewAll }, quote, quoteParticipants(quote))) throw new QuoterError("No encontramos esa cotización.");
+  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin || ctx.viewAll, supervisedIds: ctx.supervisedIds }, quote, quoteParticipants(quote))) throw new QuoterError("No encontramos esa cotización.");
   return quote;
 }
 
-/** ¿Puede cambiarla? Quien la tiene ahora o un admin (nunca en «Ver como»). */
+/** ¿Puede cambiarla? Quien la tiene ahora, quien supervisa a quien la tiene o un admin (nunca en «Ver como»). */
 export function canEditQuote(ctx: QuoterContext, quote: Pick<LoadedQuote, "ownerId">): boolean {
-  return !ctx.readOnly && (ctx.isAdmin || quote.ownerId === ctx.user.id);
+  return !ctx.readOnly && canManageQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin, supervisedIds: ctx.supervisedIds }, quote);
 }
 
 /** Para cambiarla: la ve y además la puede editar. */
@@ -618,10 +619,24 @@ export interface ListFilters {
   due?: boolean;
 }
 
+/**
+ * Qué cotizaciones entran en la lista: un admin, todas (o las de un vendedor);
+ * los demás, las suyas y las de quienes supervisa (con filtro por vendedor
+ * solo entre ellos).
+ */
+function listScope(ctx: QuoterContext, sellerId: string | undefined): Prisma.CotizadorQuoteWhereInput {
+  if (ctx.isAdmin) return sellerId ? { ownerId: sellerId } : {};
+  const mine: Prisma.CotizadorQuoteWhereInput[] = [{ ownerId: ctx.user.id }, { createdById: ctx.user.id }];
+  if (!ctx.supervisedIds.length) return { OR: mine };
+  if (sellerId && ctx.supervisedIds.includes(sellerId)) return { ownerId: sellerId };
+  if (sellerId === ctx.user.id) return { OR: mine };
+  return { OR: [...mine, { ownerId: { in: ctx.supervisedIds } }, { createdById: { in: ctx.supervisedIds } }] };
+}
+
 export async function listQuotes(ctx: QuoterContext, filters: ListFilters) {
   const q = filters.q?.trim().slice(0, 80) ?? "";
   const where: Prisma.CotizadorQuoteWhereInput = {
-    ...(ctx.isAdmin ? (filters.sellerId ? { ownerId: filters.sellerId } : {}) : { OR: [{ ownerId: ctx.user.id }, { createdById: ctx.user.id }] }),
+    ...listScope(ctx, filters.sellerId),
     ...(filters.due ? { nextContactAt: { lte: endOfTodayBuenosAires() }, status: { notIn: ["ACCEPTED", "NOT_ADVANCED"] } } : {}),
     ...(q
       ? {

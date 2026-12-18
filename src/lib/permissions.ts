@@ -89,6 +89,12 @@ export interface Permissions {
   priceAccess?: PriceAccess;
   /** Legado: equivale a priceAccess "none". */
   hidePrices?: boolean;
+  /**
+   * «Supervisa a»: ids de otros roles a medida. Quien tiene este rol ve,
+   * además de lo suyo, las cotizaciones, clientes y pedidos de descuento de
+   * los usuarios del equipo con esos roles (nunca los de administradores).
+   */
+  supervises?: string[];
 }
 
 export const PRICE_ACCESS_OPTIONS: Array<{ value: PriceAccess; label: string; help: string }> = [
@@ -313,15 +319,42 @@ export const PRESET_COMMERCIAL_SENIOR: Permissions = {
   priceAccess: "full",
 };
 
-/** Roles que el sistema crea si no existen (después se editan como cualquier otro). */
-export const SYSTEM_ROLES: Array<{ key: string; name: string; description: string; permissions: Permissions }> = [
+/** Rol "Jefe de ventas": lo mismo que el vendedor, más aprobar descuentos del Cotizador; supervisa a los vendedores. */
+export const PRESET_SALES_MANAGER: Permissions = {
+  scopes: [...PRESET_SELLER.scopes, "quick_quotes.approve_discounts"],
+  priceAccess: PRESET_SELLER.priceAccess,
+};
+
+/**
+ * Roles que el sistema crea si no existen (después se editan como cualquier otro).
+ * `supervisesKeys`: roles del sistema que supervisa (se guardan por id al crearlo).
+ */
+export const SYSTEM_ROLES: Array<{ key: string; name: string; description: string; permissions: Permissions; supervisesKeys?: string[] }> = [
   {
     key: "vendedor",
     name: "Vendedor",
     description: "Cotiza, atiende pedidos y gestiona sus clientes con precios de venta. No ve costos, márgenes, proveedores ni importaciones.",
     permissions: PRESET_SELLER,
   },
+  {
+    key: "jefe_ventas",
+    name: "Jefe de ventas",
+    description:
+      "Lo mismo que un vendedor y además ve las cotizaciones, los clientes y los pedidos de descuento de los vendedores, y aprueba descuentos. No ve lo de los administradores.",
+    permissions: PRESET_SALES_MANAGER,
+    supervisesKeys: ["vendedor"],
+  },
 ];
+
+/** Tope de roles en «Supervisa a» (sanidad del JSON guardado). */
+const MAX_SUPERVISED_ROLES = 50;
+
+/** Ids de roles de «Supervisa a» tal como vienen guardados (texto, sin repetidos). */
+export function parseSupervises(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 64);
+  return [...new Set(ids)].slice(0, MAX_SUPERVISED_ROLES);
+}
 
 const LEGACY_CLIENTS_MANAGE: PermissionScope[] = ["clients.create", "clients.edit", "clients.contacts", "clients.portal_users", "clients.account"];
 const PRICE_ACCESS_VALUES: readonly PriceAccess[] = ["full", "sale", "none"];
@@ -337,7 +370,8 @@ export function parsePermissions(raw: unknown): Permissions {
   const expanded = (scopes.includes("clients.manage") ? [...new Set([...scopes, ...LEGACY_CLIENTS_MANAGE])] : scopes).filter(
     (s) => !(ADMIN_ONLY_SCOPES as string[]).includes(s)
   );
-  return { scopes: expanded, fullAccess: obj.fullAccess === true, priceAccess };
+  const supervises = parseSupervises(obj.supervises);
+  return { scopes: expanded, fullAccess: obj.fullAccess === true, priceAccess, ...(supervises.length ? { supervises } : {}) };
 }
 
 export function permissionsHave(perms: Permissions | null | undefined, scope: PermissionScope): boolean {

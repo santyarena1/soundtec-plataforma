@@ -1,6 +1,7 @@
 /**
  * Acceso a clientes según el rol: quien no tiene «Ver todos los clientes»
- * solo ve y toca los clientes de los que es responsable (ownerId).
+ * solo ve y toca los clientes de los que es responsable (ownerId) y los de
+ * los usuarios que supervisa por su rol («Supervisa a»).
  * Sin "use server": helpers para páginas y acciones.
  */
 
@@ -8,6 +9,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/auth-helpers";
 import { permissionsHave, type PermissionScope, type Permissions } from "@/lib/permissions";
+import { seesOwner, visibleOwnerIds } from "@/lib/supervision";
 
 export type StaffContext = Awaited<ReturnType<typeof requireStaff>>;
 
@@ -17,14 +19,15 @@ export function seesAllClients(perms: Permissions): boolean {
 
 /** Filtro de clientes visibles para el usuario. */
 export function clientsWhereFor(ctx: StaffContext): Prisma.ClientWhereInput {
-  return seesAllClients(ctx.permissions) ? {} : { ownerId: ctx.user.id };
+  if (seesAllClients(ctx.permissions)) return {};
+  return ctx.supervisedIds.length ? { ownerId: { in: visibleOwnerIds(ctx.user.id, ctx.supervisedIds) } } : { ownerId: ctx.user.id };
 }
 
 /** ¿Puede ver/tocar este cliente? (no redirige). */
 export async function canAccessClient(ctx: StaffContext, clientId: string): Promise<boolean> {
   if (seesAllClients(ctx.permissions)) return true;
   const client = await prisma.client.findUnique({ where: { id: clientId }, select: { ownerId: true } });
-  return client?.ownerId === ctx.user.id;
+  return seesOwner(ctx.user.id, ctx.supervisedIds, client?.ownerId);
 }
 
 /**

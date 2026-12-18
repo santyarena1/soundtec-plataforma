@@ -93,6 +93,7 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
       type: r.baseSystemRole === "CLIENT" ? "CLIENT" : r.baseSystemRole === "STAFF" ? "STAFF" : "LEGACY_ADMIN",
       scopes: perms.scopes,
       priceAccess: perms.priceAccess ?? "none",
+      supervises: perms.supervises ?? [],
       isActive: r.isActive,
       users: r._count.users,
       systemKey: r.key,

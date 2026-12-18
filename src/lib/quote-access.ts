@@ -4,6 +4,8 @@ import { QUOTE_MODULES } from "@/lib/quote-defaults";
 import { prisma } from "@/lib/prisma";
 import { getCurrentPermissions } from "@/lib/auth-helpers";
 import { isPanelRole, permissionsHave, type PermissionScope } from "@/lib/permissions";
+import { seesOwner } from "@/lib/supervision";
+import { supervisedUserIds } from "@/server/supervision";
 
 export async function requireQuotePermission(scope: PermissionScope) {
   const { user, permissions } = await getCurrentPermissions();
@@ -20,14 +22,17 @@ export async function requireQuotePermission(scope: PermissionScope) {
   return { user, permissions };
 }
 
+/** La ve quien ve todas, su dueño y quien supervisa al dueño por su rol («Supervisa a»). */
 export async function canViewQuote(input: {
   ownerId: string;
   userId: string;
   permissions: { scopes: string[]; fullAccess?: boolean };
+  /** Usuarios que supervisa el que mira (ver src/server/supervision.ts). */
+  supervisedIds?: readonly string[];
 }) {
   if (input.permissions.fullAccess) return true;
   if (input.permissions.scopes.includes("quotes.view_all")) return true;
-  return input.ownerId === input.userId;
+  return seesOwner(input.userId, input.supervisedIds ?? [], input.ownerId);
 }
 
 export async function loadQuoteForUser(id: string) {
@@ -64,7 +69,7 @@ export async function loadQuoteForUser(id: string) {
     },
   });
   if (!quote) return { quote: null, user, permissions, forbidden: false as const };
-  const ok = await canViewQuote({ ownerId: quote.ownerId, userId: user.id, permissions });
+  const ok = await canViewQuote({ ownerId: quote.ownerId, userId: user.id, permissions, supervisedIds: await supervisedUserIds(user, permissions) });
   if (!ok) return { quote: null, user, permissions, forbidden: true as const };
   // Mismo orden que el PDF: el de la plantilla (en cotizaciones viejas el guardado quedó mezclado).
   const sections = orderQuoteSections(quote.sections, QUOTE_MODULES.map((m) => m.key));

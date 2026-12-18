@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { canSeeCosts, permissionsHave } from "@/lib/permissions";
+import { visibleOwnerIds } from "@/lib/supervision";
 import { ensurePrimaryContact, createClientAccountMovement, toggleClientMovementPaid } from "@/server/actions/clients";
 import { canAccessClient } from "@/server/clients/access";
 import { conditionsGroupId } from "@/server/clients/conditions";
@@ -87,7 +88,7 @@ export default async function Page({ params, searchParams }: { params: { id: str
       : Promise.resolve([]),
     can("quotes.view_own")
       ? prisma.quote.findMany({
-          where: { clientId: id, ...(seesAllQuotes ? {} : { ownerId: ctx.user.id }) },
+          where: { clientId: id, ...(seesAllQuotes ? {} : { ownerId: { in: visibleOwnerIds(ctx.user.id, ctx.supervisedIds) } }) },
           orderBy: { createdAt: "desc" },
           include: { items: { select: { quantity: true, unitPriceUsd: true } } },
         })
@@ -273,7 +274,8 @@ export default async function Page({ params, searchParams }: { params: { id: str
       ? [{ id: "pricing", label: "Precios y visibilidad", content: <ClientPricingPanel clientId={id} clientName={client.companyName} /> }]
       : []),
     // Cotizaciones del Cotizador para este cliente, de cualquier usuario (también las de clientes rápidos vinculados).
-    ...(canSeeQuoterQuotes(ctx.user, ctx.permissions)
+    // Quien supervisa a otros por su rol ve las suyas y las de ellos.
+    ...(canSeeQuoterQuotes(ctx.user, ctx.permissions) || ctx.supervisedIds.length
       ? [
           {
             id: "cotizador",
@@ -282,7 +284,10 @@ export default async function Page({ params, searchParams }: { params: { id: str
               <AdminQuotesCard
                 title="Cotizaciones del Cotizador"
                 testId="client-quoter-quotes"
-                where={{ client: { linkedClientId: id } }}
+                where={{
+                  client: { linkedClientId: id },
+                  ...(canSeeQuoterQuotes(ctx.user, ctx.permissions) ? {} : { ownerId: { in: visibleOwnerIds(ctx.user.id, ctx.supervisedIds) } }),
+                }}
                 status={parseQuoteFilter(searchParams.cotr)}
                 filterHref={(s) => `/admin/clients/${id}?tab=cotizador${s ? `&cotr=${s}` : ""}`}
               />

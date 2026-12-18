@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/auth-helpers";
 import { permissionsHave } from "@/lib/permissions";
 import { ButtonLink } from "@/components/ui/button";
 import { clientsWhereFor, seesAllClients } from "@/server/clients/access";
+import { visibleOwnerIds } from "@/lib/supervision";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +32,10 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   if (searchParams.nuevo) redirect("/admin/clients/nuevo");
   const scope = clientsWhereFor(ctx);
   const seesAll = seesAllClients(ctx.permissions);
+  // Filtro por responsable: quien ve todos, o quien supervisa a otros (entre él y los suyos).
+  const ownerChoices = seesAll ? null : ctx.supervisedIds.length ? visibleOwnerIds(ctx.user.id, ctx.supervisedIds) : [];
+  const pickOwner = ownerChoices === null || ownerChoices.length > 0;
+  const ownerParam = searchParams.owner && (ownerChoices === null || ownerChoices.includes(searchParams.owner)) ? searchParams.owner : "";
   const canCreate = permissionsHave(ctx.permissions, "clients.create");
   const canEdit = permissionsHave(ctx.permissions, "clients.edit");
   const canDelete = permissionsHave(ctx.permissions, "clients.delete");
@@ -67,7 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       : {}),
     ...(searchParams.status ? { isActive: searchParams.status === "active" } : {}),
     ...(searchParams.segment ? { segment: searchParams.segment } : {}),
-    ...(searchParams.owner && seesAll ? { ownerId: searchParams.owner } : {}),
+    ...(ownerParam ? { ownerId: ownerParam } : {}),
     ...(searchParams.portal === "none" ? { portalUsers: { none: {} } } : {}),
     ...(searchParams.portal === "with" ? { portalUsers: { some: { isActive: true } } } : {}),
     ...(searchParams.portal === "invited" ? { portalUsers: { some: { isActive: true, ...pendingInvite } } } : {}),
@@ -96,7 +101,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       }),
       prisma.client.count({ where }),
       prisma.user.findMany({
-        where: { role: { in: ["ADMIN", "SUPER_ADMIN", "STAFF"] }, isActive: true },
+        where: ownerChoices === null ? { role: { in: ["ADMIN", "SUPER_ADMIN", "STAFF"] }, isActive: true } : { id: { in: ownerChoices } },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       }),
@@ -159,7 +164,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
               <option value="active">Activas</option>
               <option value="inactive">Inactivas</option>
             </Select>
-            {seesAll ? (
+            {pickOwner ? (
               <Select name="owner" defaultValue={searchParams.owner || ""} className="w-auto min-w-[11rem] flex-1">
                 <option value="">Todos los responsables</option>
                 {owners.map((x) => (
@@ -217,7 +222,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
                   <TH>Empresa</TH>
                   <TH>Contacto principal</TH>
                   <TH>Acceso al portal</TH>
-                  {seesAll ? <TH>Responsable</TH> : null}
+                  {pickOwner ? <TH>Responsable</TH> : null}
                   <TH className="text-right">Pedidos</TH>
                   <TH>Última actividad</TH>
                   <TH className="text-right">Acciones</TH>
@@ -252,7 +257,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
                       <TD className="whitespace-nowrap">
                         <Badge tone={portal.tone}>{portal.label}</Badge>
                       </TD>
-                      {seesAll ? <TD className="text-sm">{c.owner?.name || <span className="text-muted-foreground">Sin asignar</span>}</TD> : null}
+                      {pickOwner ? <TD className="text-sm">{c.owner?.name || <span className="text-muted-foreground">Sin asignar</span>}</TD> : null}
                       <TD className="text-right tabular-nums">{c._count.requests}</TD>
                       <TD className="whitespace-nowrap text-sm">
                         {c.lastActivityAt ? formatDateShort(c.lastActivityAt) : <span className="text-muted-foreground">Sin actividad</span>}

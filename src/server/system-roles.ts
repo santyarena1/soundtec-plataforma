@@ -1,5 +1,5 @@
 /**
- * Roles que el sistema necesita (ej. "Vendedor"). Idempotente: solo crea lo
+ * Roles que el sistema necesita (ej. "Vendedor" y "Jefe de ventas"). Idempotente: solo crea lo
  * que falta; si el rol ya existe (aunque lo hayan editado o renombrado) no lo
  * toca. Lo corre el build y también la pantalla de usuarios/roles.
  */
@@ -59,13 +59,18 @@ export async function ensureSystemRoles(): Promise<string[]> {
       await prisma.customRole.update({ where: { id: byName.id }, data: { key: role.key } });
       continue;
     }
+    // «Supervisa a» se guarda por id: se buscan los roles del sistema por su clave (ej. «vendedor»).
+    const supervised = role.supervisesKeys?.length
+      ? await prisma.customRole.findMany({ where: { key: { in: role.supervisesKeys } }, select: { id: true } })
+      : [];
+    const permissions = supervised.length ? { ...role.permissions, supervises: supervised.map((r) => r.id) } : role.permissions;
     await prisma.customRole.create({
       data: {
         key: role.key,
         name: role.name,
         description: role.description,
         baseSystemRole: "STAFF",
-        permissionsJson: role.permissions as unknown as Prisma.InputJsonValue,
+        permissionsJson: permissions as unknown as Prisma.InputJsonValue,
       },
     });
     created.push(role.name);

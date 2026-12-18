@@ -285,15 +285,43 @@ export function whatsappLink(phone: string | null | undefined, text: string): st
 export interface QuoterViewer {
   id: string;
   isAdmin: boolean;
+  /** Usuarios que supervisa por su rol («Supervisa a»). */
+  supervisedIds?: readonly string[];
 }
 
-/** Ve y toca la cotización: su dueño o un admin. */
+const supervises = (viewer: QuoterViewer, userId: string | null | undefined): boolean => Boolean(userId && viewer.supervisedIds?.includes(userId));
+
 /**
  * La ve un admin, quien la tiene (ownerId), quien la armó (aunque la haya
- * asignado a otro) y quien participa: revisor o a quien se le pidió un descuento.
+ * asignado a otro), quien participa (revisor o a quien se le pidió un
+ * descuento) y quien supervisa a quien la tiene o la armó.
  */
 export function canAccessQuote(viewer: QuoterViewer, quote: { ownerId: string; createdById?: string | null }, participantIds: ReadonlyArray<string | null | undefined> = []): boolean {
-  return viewer.isAdmin || quote.ownerId === viewer.id || quote.createdById === viewer.id || participantIds.includes(viewer.id);
+  return (
+    viewer.isAdmin ||
+    quote.ownerId === viewer.id ||
+    quote.createdById === viewer.id ||
+    participantIds.includes(viewer.id) ||
+    supervises(viewer, quote.ownerId) ||
+    supervises(viewer, quote.createdById)
+  );
+}
+
+/** La gestiona (seguimiento, asignar, estado): un admin, quien la tiene o quien supervisa a quien la tiene. */
+export function canManageQuote(viewer: QuoterViewer, quote: { ownerId: string }): boolean {
+  return viewer.isAdmin || quote.ownerId === viewer.id || supervises(viewer, quote.ownerId);
+}
+
+/**
+ * ¿Puede resolver este pedido de descuento? Un admin cualquiera; si no, con
+ * «Aprobar descuentos»: el pedido que le hicieron a él, o uno «a cualquier
+ * administrador» de alguien que supervisa. Nunca uno que le pidieron a otra persona.
+ */
+export function canDecideDiscountRequest(viewer: QuoterViewer & { approver: boolean }, request: { assigneeId: string | null; requestedById: string }): boolean {
+  if (viewer.isAdmin) return true;
+  if (!viewer.approver) return false;
+  if (request.assigneeId === viewer.id) return true;
+  return request.assigneeId === null && supervises(viewer, request.requestedById);
 }
 
 /** Se puede editar mientras no esté aceptada. */

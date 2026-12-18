@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { requireStaff } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
-import { ALL_SCOPES, PERMISSION_GROUPS, canSeeCosts, canSeeSalePrices, parsePermissions, type PermissionScope, type Permissions } from "@/lib/permissions";
+import { ALL_SCOPES, PERMISSION_GROUPS, canSeeCosts, canSeeSalePrices, parsePermissions, parseSupervises, type PermissionScope, type Permissions } from "@/lib/permissions";
 
 type Result = { ok: true; id: string } | { ok: false; error: string };
 
@@ -21,6 +21,8 @@ const roleSchema = z.object({
     scopes: z.array(z.string()).max(200),
     priceAccess: z.enum(["full", "sale", "none"]),
   }),
+  /** «Supervisa a»: ids de otros roles del equipo. Sin el campo, se conserva lo que tenía. */
+  supervises: z.array(z.string().min(1).max(64)).max(50).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -40,6 +42,7 @@ export async function upsertCustomRoleVisual(input: {
   description?: string | null;
   baseSystemRole: "STAFF" | "CLIENT";
   permissions: { scopes: string[]; priceAccess: "full" | "sale" | "none" };
+  supervises?: string[];
   isActive?: boolean;
 }): Promise<Result> {
   const { permissions: actorPerms, isAdmin } = await requireStaff("roles.manage");
@@ -57,9 +60,12 @@ export async function upsertCustomRoleVisual(input: {
     if (data.permissions.priceAccess === "full" && !canSeeCosts(actorPerms)) return { ok: false, error: "No podés dar acceso a costos." };
     if (data.permissions.priceAccess === "sale" && !canSeeSalePrices(actorPerms)) return { ok: false, error: "No podés dar acceso a precios de venta." };
   }
+  const supervision = await cleanSupervises(data, actorPerms, isAdmin);
+  if ("error" in supervision) return { ok: false, error: supervision.error };
   const permissions: Permissions = {
     scopes: cleanScopes,
     priceAccess: data.baseSystemRole === "CLIENT" ? "sale" : data.permissions.priceAccess,
+    ...(supervision.ids.length ? { supervises: supervision.ids } : {}),
   };
 
   const existingName = await prisma.customRole.findFirst({
@@ -87,6 +93,35 @@ export async function upsertCustomRoleVisual(input: {
   }
 }
 
+/**
+ * «Supervisa a» validado: solo roles del equipo que existen (no el mismo rol
+ * ni uno de clientes). Quien no es admin solo puede poner roles que él mismo
+ * supervisa. Sin el campo, al editar se conserva lo que el rol ya tenía.
+ */
+async function cleanSupervises(
+  data: { id?: string; baseSystemRole: "STAFF" | "CLIENT"; supervises?: string[] },
+  actorPerms: Permissions,
+  isAdmin: boolean
+): Promise<{ ids: string[] } | { error: string }> {
+  if (data.baseSystemRole === "CLIENT") return { ids: [] };
+  if (data.supervises === undefined) {
+    if (!data.id) return { ids: [] };
+    const current = await prisma.customRole.findUnique({ where: { id: data.id }, select: { permissionsJson: true } });
+    return { ids: parsePermissions(current?.permissionsJson).supervises ?? [] };
+  }
+  const wanted = parseSupervises(data.supervises).filter((id) => id !== data.id);
+  if (!wanted.length) return { ids: [] };
+  const roles = await prisma.customRole.findMany({ where: { id: { in: wanted }, baseSystemRole: "STAFF" }, select: { id: true } });
+  const ids = roles.map((r) => r.id);
+  if (!isAdmin) {
+    // Puede dejar lo que el rol ya tenía, y sumar solo roles que él mismo supervisa.
+    const current = data.id ? await prisma.customRole.findUnique({ where: { id: data.id }, select: { permissionsJson: true } }) : null;
+    const own = new Set([...(actorPerms.supervises ?? []), ...(parsePermissions(current?.permissionsJson).supervises ?? [])]);
+    if (ids.some((id) => !own.has(id))) return { error: "Solo podés poner en «Supervisa a» roles que vos supervisás." };
+  }
+  return { ids };
+}
+
 /** Duplicar un rol para armar uno parecido. */
 export async function duplicateCustomRole(id: string): Promise<Result> {
   const { permissions: actorPerms, isAdmin } = await requireStaff("roles.manage");
@@ -96,6 +131,7 @@ export async function duplicateCustomRole(id: string): Promise<Result> {
     // Mismo control que al crear: no se copia un rol con más permisos que los propios.
     const perms = parsePermissions(role.permissionsJson as unknown);
     if (perms.fullAccess || perms.scopes.some((s) => !actorPerms.scopes.includes(s))) return { ok: false, error: "No podés copiar un rol con permisos que vos no tenés." };
+    if ((perms.supervises ?? []).some((r) => !(actorPerms.supervises ?? []).includes(r))) return { ok: false, error: "No podés copiar un rol que supervisa a roles que vos no supervisás." };
     if (perms.priceAccess === "full" && !canSeeCosts(actorPerms)) return { ok: false, error: "No podés dar acceso a costos." };
     if (perms.priceAccess === "sale" && !canSeeSalePrices(actorPerms)) return { ok: false, error: "No podés dar acceso a precios de venta." };
   }

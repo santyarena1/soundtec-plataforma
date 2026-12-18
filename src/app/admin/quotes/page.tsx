@@ -6,6 +6,8 @@ import { Prisma, QuoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireQuotePermission } from "@/lib/quote-access";
 import { permissionsHave } from "@/lib/permissions";
+import { visibleOwnerIds } from "@/lib/supervision";
+import { supervisedUserIds } from "@/server/supervision";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
@@ -68,6 +70,10 @@ export default async function AdminQuotesPage({
 }) {
   const { user, permissions } = await requireQuotePermission("quotes.view_own");
   const seeAll = permissions.fullAccess || permissionsHave(permissions, "quotes.view_all");
+  // Sin «ver todas»: las suyas y, si su rol supervisa a otros, las de ellos (con filtro por responsable).
+  const supervised = seeAll ? [] : await supervisedUserIds(user, permissions);
+  const ownerChoices = seeAll ? null : visibleOwnerIds(user.id, supervised);
+  const pickOwner = seeAll || supervised.length > 0;
   const canEdit = permissions.fullAccess || permissionsHave(permissions, "quotes.edit");
   const params = searchParams ? await searchParams : {};
 
@@ -78,10 +84,10 @@ export default async function AdminQuotesPage({
   const sort: SortKey = params.sort && params.sort in SORTS ? (params.sort as SortKey) : "createdAt";
   const dir = params.dir === "asc" ? "asc" : "desc";
 
-  const ownerFilter = seeAll && params.owner ? params.owner : null;
+  const ownerFilter = pickOwner && params.owner && (ownerChoices === null || ownerChoices.includes(params.owner)) ? params.owner : null;
   const page = Math.max(1, Number(params.page) || 1);
   const where: Prisma.QuoteWhereInput = {
-    ...(seeAll ? (ownerFilter ? { ownerId: ownerFilter } : {}) : { ownerId: user.id }),
+    ...(ownerFilter ? { ownerId: ownerFilter } : ownerChoices === null ? {} : ownerChoices.length > 1 ? { ownerId: { in: ownerChoices } } : { ownerId: user.id }),
     ...(status ? { status } : {}),
     ...(from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
     ...(q
@@ -114,8 +120,8 @@ export default async function AdminQuotesPage({
       },
     }),
     prisma.quote.count({ where }),
-    seeAll
-      ? prisma.user.findMany({ where: { ownedQuotes: { some: {} } }, orderBy: { name: "asc" }, select: { id: true, name: true } })
+    pickOwner
+      ? prisma.user.findMany({ where: { ownedQuotes: { some: {} }, ...(ownerChoices ? { id: { in: ownerChoices } } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true } })
       : Promise.resolve([] as Array<{ id: string; name: string | null }>),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -186,7 +192,7 @@ export default async function AdminQuotesPage({
             ))}
           </Select>
         </div>
-        {seeAll ? (
+        {pickOwner ? (
           <div>
             <Label htmlFor="owner">Responsable</Label>
             <Select id="owner" name="owner" defaultValue={ownerFilter || ""}>

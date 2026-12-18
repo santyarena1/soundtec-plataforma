@@ -31,7 +31,7 @@ export async function ForMeInbox({ ctx, pedido }: { ctx: QuoterContext; pedido: 
   const approver = canApproveDiscounts(ctx.user, ctx.permissions);
   const [inbox, discounts] = await Promise.all([
     quoterInbox(ctx),
-    approver ? listDiscountRequests({ status: "PENDING", forUserId: ctx.user.id, includeUnassigned: ctx.isAdmin }) : Promise.resolve([]),
+    approver ? listDiscountRequests({ status: "PENDING", forUserId: ctx.user.id, includeUnassigned: ctx.isAdmin, supervisedIds: ctx.supervisedIds }) : Promise.resolve([]),
   ]);
   const names = await userNames([...inbox.reviews.map((r) => r.requestedById), ...inbox.assigned.map((a) => a.createdById)]);
   const empty = !inbox.reviews.length && !discounts.length && !inbox.assigned.length && !inbox.due.length;

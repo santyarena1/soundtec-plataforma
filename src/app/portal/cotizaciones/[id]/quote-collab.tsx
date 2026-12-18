@@ -222,12 +222,18 @@ export function TeamSection({
   viewerId,
   canManage,
   canAnswer,
+  answersAny = false,
+  assignees,
   reviews,
 }: {
   quoteId: string;
   ownerName: string;
   creatorName: string | null;
   staff: StaffView[];
+  /** A quién se la puede pasar (por defecto, a cualquiera de `staff`). */
+  assignees?: StaffView[];
+  /** Responde cualquier revisión pendiente, no solo las suyas (admin o quien supervisa a quien la tiene). */
+  answersAny?: boolean;
   ownerId: string;
   viewerId: string;
   canManage: boolean;
@@ -258,7 +264,7 @@ export function TeamSection({
         <div className="space-y-2 border-t border-border pt-3">
           <h3 className="text-[15px] font-semibold">Revisiones</h3>
           {reviews.map((r) => (
-            <ReviewItem key={r.id} review={r} mine={canAnswer && r.reviewerId === viewerId} />
+            <ReviewItem key={r.id} review={r} mine={canAnswer && (r.reviewerId === viewerId || answersAny)} />
           ))}
         </div>
       ) : null}
@@ -267,7 +273,7 @@ export function TeamSection({
         open={dialog === "assign"}
         title="Asignar a otro usuario"
         description="La nueva persona pasa a tenerla en sus «Mis cotizaciones» y le llega un aviso. Vos la seguís pudiendo ver."
-        users={staff.filter((s) => s.id !== ownerId)}
+        users={(assignees ?? staff).filter((s) => s.id !== ownerId)}
         commentLabel="Comentario (opcional)"
         commentRequired={false}
         confirm="Asignar"

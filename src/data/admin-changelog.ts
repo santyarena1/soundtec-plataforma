@@ -3557,4 +3557,17 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "Link, PDF y mail de la cotización: sin botón de llamar. «Escribir por WhatsApp» abre el WhatsApp del vendedor con el mensaje «Hola <vendedor>, te escribo por la cotización COTR-…» (si tiene celular cargado) y «Escribir por mail». En el PDF figura «WhatsApp: +54 9 …» con link." },
     ],
   },
+  {
+    id: "ship-2026-12-18-jefe-de-ventas",
+    version: "2.80.0",
+    releasedAt: "2026-12-19T03:00:00.000Z",
+    summary: "Rol nuevo «Jefe de ventas» y campo «Supervisa a» en los roles: el jefe ve y sigue las cotizaciones, clientes y pedidos de descuento de los vendedores, y aprueba descuentos.",
+    items: [
+      { kind: "NUEVO", text: "En Usuarios y permisos › Roles cada rol del equipo tiene «Supervisa a:»: se marcan otros roles y quien tenga ese rol ve, además de lo suyo, las cotizaciones (Cotizador y cotizaciones del panel), los clientes a cargo y los pedidos de descuento de esos usuarios. Nunca ve lo de los administradores ni lo de roles que no supervisa (otro jefe, por ejemplo)." },
+      { kind: "NUEVO", text: "Rol «Jefe de ventas» creado de fábrica, sin asignar a nadie: lo mismo que «Vendedor», más «Aprobar descuentos del Cotizador», y supervisa a «Vendedor». Se edita como cualquier rol." },
+      { kind: "NUEVO", text: "El jefe ve «Cotizaciones de tu equipo» con filtro por vendedor; en las de sus vendedores puede anotar seguimiento y notas, asignarlas entre él y su equipo y responder revisiones. En «Para mí» le llegan los pedidos de descuento que le hacen a él y los «a cualquier administrador» de sus vendedores, y los aprueba o rechaza. También aparece en «¿A quién le pedís el descuento?»." },
+      { kind: "MEJORA", text: "Clientes y Cotizaciones del panel: quien supervisa a otros ve también los clientes y cotizaciones de ellos, con filtro por responsable." },
+      { kind: "FIX", text: "Bajar el PDF de una cotización del panel controla bien quién la puede ver: antes cualquiera del equipo con un link podía descargar la de otro vendedor." },
+    ],
+  },
 ];

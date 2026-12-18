@@ -7,6 +7,7 @@ import { resolveBrowserOwner, type BrowserOwner } from "@/lib/browser-owner";
 import { resolveImpersonation, type ActiveImpersonation } from "@/lib/impersonation/server";
 import { IMPERSONATION_EXIT_PATH } from "@/lib/impersonation/token";
 import { CLIENT_PAUSED_REASON, isClientAccessPaused } from "@/lib/client-access";
+import { supervisedUserIds } from "@/server/supervision";
 import {
   canSeeCosts,
   canSeeSalePrices,
@@ -230,7 +231,9 @@ export async function requireStaff(scope?: PermissionScope | PermissionScope[], 
   const scopes = scope === undefined ? [] : Array.isArray(scope) ? scope : [scope];
   if (scopes.length && !permissionsHaveAny(permissions, scopes)) deny(user);
   if (options?.costs && !canSeeCosts(permissions)) deny(user);
-  return { user, permissions, isAdmin: isAdminRole(user.role), seesCosts: canSeeCosts(permissions) };
+  // Usuarios que supervisa por su rol («Supervisa a»): ve también sus clientes y cotizaciones.
+  const supervisedIds = await supervisedUserIds(user, permissions);
+  return { user, permissions, isAdmin: isAdminRole(user.role), seesCosts: canSeeCosts(permissions), supervisedIds };
 }
 
 /** Ve costos y márgenes (admins y roles con acceso «Todo»). */
