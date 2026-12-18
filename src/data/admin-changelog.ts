@@ -3464,7 +3464,7 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
   },
   {
     id: "ship-2026-12-17-cotizador",
-    version: "2.80.0",
+    version: "2.74.0",
     releasedAt: "2026-12-17T23:00:00.000Z",
     summary: "Cotizador: el equipo arma cotizaciones desde el catálogo del portal con el precio de cada cliente y las manda por mail, WhatsApp, PDF o link.",
     items: [
