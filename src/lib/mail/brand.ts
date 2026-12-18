@@ -89,6 +89,7 @@ export function signatureFooter(extraLines: string[] = []): string {
 <p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.6;color:${MUTED_TEXT}">Tel. <a href="tel:+541145860400" style="color:${MUTED_TEXT};text-decoration:none">${escapeHtml(SOUNDTEC_PHONE)}</a> · <a href="mailto:${SOUNDTEC_SALES_EMAIL}" style="color:${MUTED_TEXT};text-decoration:none">${SOUNDTEC_SALES_EMAIL}</a></p>
 <p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.6"><a href="${MAIL_ASSET_ORIGIN}" style="color:${BRAND_NAVY};text-decoration:none;font-weight:600">${SIGNATURE.web}</a></p>
 <p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.6;color:${MUTED_TEXT}">${escapeHtml(SIGNATURE.address)}</p>
+<p style="margin:10px 0 0;font-family:${FONT};font-size:11px;line-height:1.55;color:#8a94a6">Al usar el portal aceptás los <a href="${MAIL_ASSET_ORIGIN}/terminos" style="color:#8a94a6;text-decoration:underline">Términos y condiciones</a>.</p>
 ${extra}
 </td></tr>`;
 }

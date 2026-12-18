@@ -159,7 +159,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
 
       <footer className="mb-16 border-t border-border bg-card md:mb-0">
         <div className="container-page 2xl:max-w-[96rem] flex flex-col gap-1 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} SOUNDTEC S.R.L.</span>
+          <span>© {new Date().getFullYear()} SOUNDTEC S.R.L. · <Link href="/terminos" className="hover:text-foreground hover:underline">Términos y condiciones</Link></span>
           <span className="truncate">{session.user.email}</span>
         </div>
       </footer>

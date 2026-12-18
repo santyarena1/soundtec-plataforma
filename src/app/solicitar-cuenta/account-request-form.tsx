@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { ACTIVITY_OPTIONS } from "@/lib/expo/account-request-schema";
 import { submitAccountRequest, type FieldErrors } from "@/server/actions/account-requests";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 
 type Prefill = { fullName?: string; email?: string; phone?: string; company?: string };
 type Sent = { name: string; email: string; company: string };
@@ -59,7 +60,7 @@ export function AccountRequestForm({ prefill }: { prefill: Prefill }) {
           <Link href="/catalogo" className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground">
             Seguir viendo el catálogo
           </Link>
-          <a href="mailto:contacto@soundtec.com.ar" className="inline-flex h-11 items-center rounded-md border border-border px-5 text-sm font-medium">
+          <a href="mailto:comercial@soundtec.com.ar" className="inline-flex h-11 items-center rounded-md border border-border px-5 text-sm font-medium">
             Escribirnos
           </a>
         </div>
@@ -139,6 +140,7 @@ export function AccountRequestForm({ prefill }: { prefill: Prefill }) {
           </div>
         </fieldset>
         <input type="text" name="hp" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+        <TermsCheckbox error={errors.acceptTerms} />
         {error ? (
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
             {error}

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { activateAccount } from "@/server/actions/activate-account";
 import { PasswordInput } from "@/components/ui/password-input";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 
 export function ActivateForm({ token, email }: { token: string; email: string }) {
   const [pending, start] = useTransition();
@@ -38,6 +39,7 @@ export function ActivateForm({ token, email }: { token: string; email: string })
       <input type="hidden" name="token" value={token} />
       <div><Label htmlFor="pw">Contraseña</Label><PasswordInput id="pw" name="password" required minLength={10} autoComplete="new-password" /><p className="mt-1 text-xs text-muted-foreground">Mínimo 10 caracteres, con letras y números.</p></div>
       <div><Label htmlFor="pw2">Repetir contraseña</Label><PasswordInput id="pw2" name="confirm" required minLength={10} autoComplete="new-password" /></div>
+      <TermsCheckbox />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" className="h-12 w-full" disabled={pending}>{pending ? "Guardando…" : "Crear contraseña"}</Button>
     </form>

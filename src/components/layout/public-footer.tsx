@@ -39,6 +39,7 @@ export function PublicFooter() {
             <li><Link href="/#plataforma" className="hover:text-foreground">Qué incluye</Link></li>
             <li><Link href="/#marcas" className="hover:text-foreground">Marcas</Link></li>
             <li><Link href="/login" className="hover:text-foreground">Acceso a clientes</Link></li>
+            <li><Link href="/terminos" className="hover:text-foreground">Términos y condiciones</Link></li>
           </ul>
         </div>
 

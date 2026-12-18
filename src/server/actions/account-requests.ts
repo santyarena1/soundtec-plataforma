@@ -19,6 +19,7 @@ import { accountApprovedMail, accountRejectedMail, accountRequestNotice, account
 import { getTransactionalSettings } from "@/lib/mail/transactional/settings";
 import { notifyTeam, sendRendered } from "@/server/mail/transactional";
 import { requireStaff } from "@/lib/auth-helpers";
+import { acceptedTerms, TERMS_REQUIRED_MESSAGE, TERMS_VERSION } from "@/lib/terms";
 import { clientDiscountSchema, discountTargetNames, replaceClientDiscounts, type ClientDiscountInput } from "@/server/clients/conditions";
 import { FULL_PORTAL_ACCESS, validatePortalAccess, type PortalAccess } from "@/lib/portal-access";
 import { savePortalAccess, loadClientPortalAccessSummary } from "@/server/portal-access-admin";
@@ -33,6 +34,10 @@ const WINDOW_MS = 60 * 60 * 1000;
 
 export async function submitAccountRequest(formData: FormData): Promise<SubmitResult> {
   if (String(formData.get("hp") ?? "")) return { ok: true }; // honeypot: se descarta en silencio
+  if (!acceptedTerms(formData.get("acceptTerms"))) {
+    return { ok: false, error: TERMS_REQUIRED_MESSAGE, fieldErrors: { acceptTerms: TERMS_REQUIRED_MESSAGE } };
+  }
+  formData.delete("acceptTerms");
   const parsed = accountRequestSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     const fieldErrors: FieldErrors = {};
@@ -41,7 +46,8 @@ export async function submitAccountRequest(formData: FormData): Promise<SubmitRe
   }
   const data = parsed.data;
 
-  const ipHash = hashIp(clientIp(await headers()));
+  const requestIp = clientIp(await headers());
+  const ipHash = hashIp(requestIp);
   const byIp = await consumeRateLimit(`acct:ip:${ipHash}`, 10, WINDOW_MS);
   const byMail = await consumeRateLimit(`acct:mail:${data.email}`, 3, WINDOW_MS);
   if (!byIp.ok || !byMail.ok) return { ok: false, error: "Ya recibimos tu pedido. Si necesitás algo más, escribinos." };
@@ -61,6 +67,9 @@ export async function submitAccountRequest(formData: FormData): Promise<SubmitRe
   await prisma.accountRequest.create({
     data: {
       ...data,
+      termsAcceptedAt: new Date(),
+      termsVersion: TERMS_VERSION,
+      termsAcceptedIp: requestIp ?? null,
       leadId: store.get(LEAD_COOKIE)?.value ?? null,
       qrId: qr?.id ?? null,
       visitorId: visitorId ?? null,

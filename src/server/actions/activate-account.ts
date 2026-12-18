@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { hashActivationToken } from "@/lib/expo/activation-token";
 import { passwordProblem } from "@/lib/passwords";
 import { CLIENT_PAUSED_MESSAGE, isClientAccessPaused } from "@/lib/client-access";
+import { headers } from "next/headers";
+import { clientIp } from "@/services/ai-assistant/rate-limit";
+import { acceptedTerms, TERMS_REQUIRED_MESSAGE, TERMS_VERSION } from "@/lib/terms";
 
 const schema = z
   .object({ token: z.string().min(20), password: z.string().max(200), confirm: z.string() })
@@ -21,6 +24,9 @@ class TokenUnavailableError extends Error {}
 class ClientPausedError extends Error {}
 
 export async function activateAccount(formData: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!acceptedTerms(formData.get("acceptTerms"))) return { ok: false, error: TERMS_REQUIRED_MESSAGE };
+  formData.delete("acceptTerms");
+  const requestIp = clientIp(await headers());
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá los datos" };
   const tokenHash = hashActivationToken(parsed.data.token);
@@ -42,7 +48,16 @@ export async function activateAccount(formData: FormData): Promise<{ ok: true } 
       if (isClientAccessPaused(row.user)) throw new ClientPausedError();
       await tx.user.update({
         where: { id: row.userId },
-        data: { passwordHash, isActive: true, mustChangePassword: false, passwordChangedAt: now, sessionVersion: { increment: 1 } },
+        data: {
+          passwordHash,
+          isActive: true,
+          mustChangePassword: false,
+          passwordChangedAt: now,
+          sessionVersion: { increment: 1 },
+          termsAcceptedAt: now,
+          termsVersion: TERMS_VERSION,
+          termsAcceptedIp: requestIp ?? null,
+        },
       });
     });
   } catch (error) {

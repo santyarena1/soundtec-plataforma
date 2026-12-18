@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
       subtitle={state.ok ? `Creá tu contraseña para ${state.email}.` : undefined}
       brands={brands}
       total={total}
-      footer={<p className="text-xs text-[#1E3552]/55">¿Dudas? Escribinos a contacto@soundtec.com.ar</p>}
+      footer={<p className="text-xs text-[#1E3552]/55">¿Dudas? Escribinos a comercial@soundtec.com.ar</p>}
     >
       {state.ok ? (
         <ActivateForm token={token} email={state.email} />

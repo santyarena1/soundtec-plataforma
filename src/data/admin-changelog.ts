@@ -3501,4 +3501,15 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "SOUNDTEC siempre en mayúsculas en el portal, la web, el catálogo, los mails, el PDF de cotizaciones, las vistas previas al compartir links y el asistente. Se sacaron «integramos tecnología» e «integración audiovisual» de la web, los mails, el PDF (logo sin leyenda) y las instrucciones de la IA: ahora dice «Equipamiento audiovisual para tus proyectos»." },
     ],
   },
+  {
+    id: "ship-2026-12-18-terminos",
+    version: "2.75.1",
+    releasedAt: "2026-12-18T15:00:00.000Z",
+    summary: "Términos y condiciones del portal, con aceptación obligatoria al pedir la cuenta y al activarla.",
+    items: [
+      { kind: "MEJORA", text: "Página de Términos y condiciones (/terminos): información de referencia y no contractual, acceso personal, confidencialidad, baja del acceso y datos personales. Link en el pie del sitio, del portal y de los mails." },
+      { kind: "MEJORA", text: "Para pedir una cuenta y para crear la contraseña hay que tildar «Leí y acepto los Términos y condiciones». Queda guardado cuándo se aceptaron, qué versión y desde qué IP." },
+      { kind: "MEJORA", text: "El mail de contacto que muestra el portal pasa a ser comercial@soundtec.com.ar." },
+    ],
+  },
 ];

@@ -58,7 +58,7 @@ export default async function PublicShareListPage({ params, searchParams }: { pa
   const showStock = list.showStock && SHOW_STOCK_TO_CUSTOMERS;
   const publicItems = toPublicShareListItems(items, { showSku: list.showSku, showStock, hidePrices });
   const [session, setting] = await Promise.all([getViewerSession(), prisma.adminSetting.findUnique({ where: { key: "share_lists.contact_email" }, select: { value: true } })]);
-  const email = setting?.value?.trim() || "contacto@soundtec.com.ar";
+  const email = setting?.value?.trim() || "comercial@soundtec.com.ar";
   const mailto = `mailto:${email}?subject=${encodeURIComponent("Cotización · " + list.name)}`;
 
   return (

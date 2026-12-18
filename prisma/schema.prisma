@@ -30,6 +30,10 @@ enum AccountMovementKind {
 
 model User {
   id                 String      @id @default(cuid())
+  /// Aceptación de los Términos y condiciones (/terminos)
+  termsAcceptedAt         DateTime?
+  termsVersion            String?
+  termsAcceptedIp         String?
   name               String
   email              String      @unique
   passwordHash       String
@@ -2411,6 +2415,10 @@ model VisitorLead {
 /// Pedido de cuenta de cliente desde el catálogo público.
 model AccountRequest {
   id                      String               @id @default(cuid())
+  /// Aceptación de los Términos y condiciones (/terminos)
+  termsAcceptedAt         DateTime?
+  termsVersion            String?
+  termsAcceptedIp         String?
   fullName                String
   email                   String
   phone                   String
