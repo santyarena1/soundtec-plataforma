@@ -3559,7 +3559,7 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
   },
   {
     id: "ship-2026-12-18-jefe-de-ventas",
-    version: "2.80.0",
+    version: "2.79.0",
     releasedAt: "2026-12-19T03:00:00.000Z",
     summary: "Rol nuevo «Jefe de ventas» y campo «Supervisa a» en los roles: el jefe ve y sigue las cotizaciones, clientes y pedidos de descuento de los vendedores, y aprueba descuentos.",
     items: [
