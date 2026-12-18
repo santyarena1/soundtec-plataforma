@@ -189,7 +189,7 @@ describe("armado del resumen", () => {
     data.clients!.requests = { pending: 1, oldest: [{ id: "q", company: "Estudio Ruiz", fullName: "Ana Ruiz", createdAt: hoursAgo(80), origin: "web" }], approved: 0, rejected: 0 };
     const mail = buildDigestMail(input(data))!;
     assert.ok(mail);
-    assert.match(mail.subject, /^Soundtec · Novedades de la semana: 12 productos nuevos para aprobar/);
+    assert.match(mail.subject, /^SOUNDTEC · Novedades de la semana: 12 productos nuevos para aprobar/);
     assert.match(mail.html, /https:\/\/portal\.test\/admin\/sync\/corridas\/r1/);
     assert.match(mail.html, /admin\/products\?q=dm-nvx-360/);
     assert.match(mail.text, /hace 3 días/);
@@ -214,16 +214,16 @@ describe("aviso inmediato de productos nuevos", () => {
     const items = pickNoticeItems(runs, ["HALL_RESEARCH_WEB:AT-2"], NOW);
     assert.deepEqual(items.map((i) => [i.sku, i.runId]), [["AT-1", "r1"], ["JAV-1", "r0"]]);
     const mail = buildNewProductsNotice(items, "https://portal.test")!;
-    assert.equal(mail.subject, "Soundtec · 2 productos nuevos de Atlona y Javelin para revisar");
+    assert.equal(mail.subject, "SOUNDTEC · 2 productos nuevos de Atlona y Javelin para revisar");
     assert.match(mail.html, /admin\/sync\/corridas\/r1/);
     assert.match(mail.html, /Switcher/);
   });
 
   it("asunto con una sola marca y con muchas", () => {
     const items = pickNoticeItems(runs.slice(0, 1), [], NOW);
-    assert.equal(noticeSubject(items), "Soundtec · 2 productos nuevos de Atlona para revisar");
+    assert.equal(noticeSubject(items), "SOUNDTEC · 2 productos nuevos de Atlona para revisar");
     const many = ["A", "B", "C", "D"].map((brand, i) => ({ key: `k${i}`, sku: `S${i}`, name: null, brand, runId: "r", url: null }));
-    assert.equal(noticeSubject(many), "Soundtec · 4 productos nuevos de A, B y 2 marcas más para revisar");
+    assert.equal(noticeSubject(many), "SOUNDTEC · 4 productos nuevos de A, B y 2 marcas más para revisar");
   });
 
   it("espera una hora entre avisos y recuerda lo avisado", () => {

@@ -114,7 +114,7 @@ function sourceFor(candidate: CandidateProduct, detail: string): AnswerSource {
     type: candidate.profile?.ipRating ? "SPECIFICATION" : "PRODUCT_FIELD",
     productId: candidate.id,
     productName: candidate.name,
-    title: "Ficha técnica Soundtec",
+    title: "Ficha técnica SOUNDTEC",
     detail: detail || undefined,
   };
 }
@@ -206,7 +206,7 @@ export function buildListingAnswer(input: ListingInput): AssistantAnswer {
 export function emptyListingAnswer(filter: CanonicalFilter): AssistantAnswer {
   return {
     answer:
-      `No encontré ${describeFilter(filter)} en el catálogo de Soundtec. ` +
+      `No encontré ${describeFilter(filter)} en el catálogo de SOUNDTEC. ` +
       "Contame si querés que lo busque con otras condiciones, o preguntame por un modelo puntual.",
     status: "INSUFFICIENT_INFORMATION",
     confidence: "HIGH",

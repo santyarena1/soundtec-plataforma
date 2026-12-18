@@ -17,7 +17,7 @@ export default async function AssistantSuggestionsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Preguntas sugeridas"
-        description="Los botones que ofrece Soundtec AI antes de escribir, en la Expo, el catálogo público, el portal y el admin."
+        description="Los botones que ofrece SOUNDTEC AI antes de escribir, en la Expo, el catálogo público, el portal y el admin."
         actions={
           <Link href="/admin/assistant" className="text-sm text-primary hover:underline">
             Volver al asistente

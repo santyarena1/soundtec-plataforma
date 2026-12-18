@@ -173,7 +173,7 @@ export function RoomBuilderHome({ canEnrich = false }: { canEnrich?: boolean }) 
     <div className="mx-auto max-w-6xl space-y-8 p-6">
       <header className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-          Interno Soundtec
+          Interno SOUNDTEC
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
           Room Builder

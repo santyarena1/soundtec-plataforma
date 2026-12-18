@@ -26,14 +26,14 @@ function CopyButton({ value }: { value: string }) {
 /** Lo que hay que pasarle al usuario: el link de invitación o la clave temporal. Se muestra una sola vez. */
 export function AccessReveal({ access, email, name }: { access: AccessResult; email: string; name?: string }) {
   if (access.mode === "invite") {
-    const whatsapp = `https://wa.me/?text=${encodeURIComponent(`Hola${name ? ` ${name}` : ""}, te dimos acceso a Soundtec. Creá tu clave desde este link (vence en 72 h): ${access.activationUrl}`)}`;
+    const whatsapp = `https://wa.me/?text=${encodeURIComponent(`Hola${name ? ` ${name}` : ""}, te dimos acceso a SOUNDTEC. Creá tu clave desde este link (vence en 96 h): ${access.activationUrl}`)}`;
     return (
       <div className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4">
         <p className="flex items-center gap-2 text-sm font-medium">
           <Mail className="h-4 w-4" />
           {access.mailSent ? `Le mandamos la invitación a ${email}.` : `No se pudo mandar el mail a ${email}: pasale el link vos.`}
         </p>
-        <p className="text-xs text-muted-foreground">Con este link crea su propia clave. Vence en 72 horas y sirve una sola vez.</p>
+        <p className="text-xs text-muted-foreground">Con este link crea su propia clave. Vence en 96 horas y sirve una sola vez.</p>
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 truncate rounded bg-background px-3 py-2 text-xs">{access.activationUrl}</code>
           <CopyButton value={access.activationUrl} />

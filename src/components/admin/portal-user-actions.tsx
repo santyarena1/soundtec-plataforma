@@ -165,7 +165,7 @@ export function PortalUserActions({
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              {invited ? "El link anterior deja de servir. El nuevo vence en 72 horas." : "Su clave actual deja de servir y se cierran sus sesiones abiertas."}
+              {invited ? "El link anterior deja de servir. El nuevo vence en 96 horas." : "Su clave actual deja de servir y se cierran sus sesiones abiertas."}
             </p>
             <AccessModePicker value={mode} onChange={setMode} />
             <Button

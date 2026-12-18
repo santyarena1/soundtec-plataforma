@@ -4,7 +4,7 @@
  * simulados y nunca sale un mail real de un test.
  */
 import { isSensitiveKind, type MailKind } from "./kinds";
-import { planChannels, type Address, type Channel } from "./envelope";
+import { displayNameFor, planChannels, withDisplayName, type Address, type Channel } from "./envelope";
 
 export type OutgoingMail = { kind: MailKind; to: string[]; subject: string; html: string; text: string };
 
@@ -59,7 +59,9 @@ export type DeliverResult = {
 
 export function wireFor(channel: Channel, mail: OutgoingMail, config: DeliveryConfig): WireMessage {
   const envelope = channel === "smtp" ? config.smtp! : config.resend!;
-  return { from: envelope.from, replyTo: envelope.replyTo, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text };
+  const forced = displayNameFor(mail.kind);
+  const from = forced ? withDisplayName(envelope.from, forced) : envelope.from;
+  return { from, replyTo: envelope.replyTo, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text };
 }
 
 export function errorText(error: unknown): string {

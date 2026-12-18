@@ -72,7 +72,7 @@ export function RequestConversation({ requestId, messages, clientName }: Props) 
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">{m.fromClient ? m.senderName : `${m.senderName} · Soundtec`}</span>
+                  <span className="font-medium text-foreground">{m.fromClient ? m.senderName : `${m.senderName} · SOUNDTEC`}</span>
                   {m.isAiGenerated ? (
                     <Badge tone="accent">
                       <Sparkles className="h-3 w-3" /> IA

@@ -50,11 +50,11 @@ const DEFAULT_TITLE: Partial<Record<BlockType, string>> = {
   short_text: "¿Cuál es tu nombre y apellido?",
   email: "¿Cuál es tu email?",
   phone: "¿Un teléfono de contacto?",
-  consent: "Acepto que Soundtec me contacte por este evento.",
+  consent: "Acepto que SOUNDTEC me contacte por este evento.",
   statement: "Título de la pantalla",
   map: "¿Dónde es?",
   agenda: "Programa",
-  brand_choice: "¿Qué marcas de Soundtec conocés?",
+  brand_choice: "¿Qué marcas de SOUNDTEC conocés?",
 };
 
 export async function createForm(input: { title: string }): Promise<Result<{ formId: string }>> {

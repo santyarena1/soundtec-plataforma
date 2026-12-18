@@ -4,7 +4,7 @@ import { ogMeta, siteCardUrl } from "@/lib/og/meta";
 
 export const metadata = {
   title: "Pedí tu cuenta",
-  ...ogMeta({ title: "Pedí tu cuenta en Soundtec", description: "Precios de distribuidor, pedidos y cotizaciones en un solo lugar.", image: siteCardUrl("solicitar") }),
+  ...ogMeta({ title: "Pedí tu cuenta en SOUNDTEC", description: "Precios de distribuidor, pedidos y cotizaciones en un solo lugar.", image: siteCardUrl("solicitar") }),
 };
 
 export const dynamic = "force-dynamic";

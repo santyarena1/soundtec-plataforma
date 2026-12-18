@@ -211,7 +211,7 @@ export async function generateShortDescription(input: {
     const customSystemPrompt = await getSetting("ai.prompt.short_description", "");
     const systemPrompt =
       customSystemPrompt ||
-      "Sos un redactor técnico de un integrador audiovisual argentino. Escribís en español rioplatense formal, conciso y concreto. Usás solo los datos que te pasan: no inventás potencias, protocolos, compatibilidades ni medidas. Nada de adjetivos de folleto («alta gama», «de vanguardia», «robusto», «solución integral»).";
+      "Sos un redactor técnico de un distribuidor argentino de equipamiento audiovisual. Escribís en español rioplatense formal, conciso y concreto. Usás solo los datos que te pasan: no inventás potencias, protocolos, compatibilidades ni medidas. Nada de adjetivos de folleto («alta gama», «de vanguardia», «robusto», «solución integral»).";
     const lengthRule = input.compact
       ? "El resultado DEBE tener entre 15 y 20 palabras: una sola frase, qué es y para qué sirve. Sin adjetivos vacíos ni preguntas."
       : "Generá una descripción corta (1-2 oraciones, máximo 120 palabras). Sé directo: qué es y para qué sirve. Sin adjetivos vacíos.";
@@ -764,7 +764,7 @@ Respondé EXACTAMENTE con:
 export async function suggestRequestResponse(context: { project?: string; items: { name: string; quantity: number }[] }): Promise<string> {
   const client = await getClient();
   if (!client) {
-    return `Hola,\n\nGracias por tu pedido${context.project ? ` para ${context.project}` : ""}. Estamos revisando los ${context.items.length} ítem(s) solicitados. En breve te enviaremos una propuesta con tiempos y condiciones.\n\nEquipo Soundtec.`;
+    return `Hola,\n\nGracias por tu pedido${context.project ? ` para ${context.project}` : ""}. Estamos revisando los ${context.items.length} ítem(s) solicitados. En breve te enviaremos una propuesta con tiempos y condiciones.\n\nEquipo SOUNDTEC.`;
   }
   try {
     const model = await getModel();
@@ -773,7 +773,7 @@ export async function suggestRequestResponse(context: { project?: string; items:
       messages: [
         {
           role: "system",
-          content: "Sos parte del equipo comercial de Soundtec. Tono cordial, profesional, claro y B2B. Respondés en español argentino.",
+          content: "Sos parte del equipo comercial de SOUNDTEC. Tono cordial, profesional, claro y B2B. Respondés en español argentino.",
         },
         {
           role: "user",

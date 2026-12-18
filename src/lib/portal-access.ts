@@ -56,7 +56,7 @@ export interface ScopePolicy {
 
 export const PORTAL_FEATURES = [
   { key: "prices", label: "Ver precios", short: "precios", help: "Sin esto ve «Consultá precio» en todo el portal: catálogo, ficha, favoritos, comparar y listas compartidas." },
-  { key: "assistant", label: "Soundtec AI", short: "Soundtec AI", help: "El asistente que recomienda productos del catálogo." },
+  { key: "assistant", label: "SOUNDTEC AI", short: "SOUNDTEC AI", help: "El asistente que recomienda productos del catálogo." },
   { key: "compare", label: "Comparar productos", short: "comparar", help: "La tabla para comparar productos lado a lado." },
   { key: "favorites", label: "Favoritos y listas", short: "favoritos", help: "Guardar productos en Mis favoritos y armar listas propias." },
   { key: "downloads", label: "Fichas técnicas y manuales", short: "fichas para descargar", help: "Los documentos del fabricante (fichas, manuales, planos) en la ficha del producto y en comparar." },

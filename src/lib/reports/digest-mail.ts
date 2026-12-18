@@ -207,7 +207,7 @@ export function buildDigestMail(input: DigestInput): RenderedMail | null {
   if (built.length === 0) return null;
   const highlights = built.map((b) => b.highlight).filter((h): h is string => Boolean(h));
   const title = input.frequency === "weekly" ? "Novedades de la semana" : "Novedades del día";
-  const subject = `Soundtec · ${title}${highlights.length ? `: ${highlights.slice(0, 2).join(", ")}` : ""}`;
+  const subject = `SOUNDTEC · ${title}${highlights.length ? `: ${highlights.slice(0, 2).join(", ")}` : ""}`;
   return renderTransactional(
     {
       subject: subject.length > 140 ? `${subject.slice(0, 137)}…` : subject,

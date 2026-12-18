@@ -41,7 +41,7 @@ export function TutorialChoice({ onVideos, onGuidedTour, disabled, className }: 
         <TileBody
           icon={<MonitorPlay className="h-5 w-5" />}
           title="Ver videos"
-          text="Videos cortos, de uno o dos minutos, con cada parte del portal: cuenta, catálogo, fichas, favoritos y Soundtec AI."
+          text="Videos cortos, de uno o dos minutos, con cada parte del portal: cuenta, catálogo, fichas, favoritos y SOUNDTEC AI."
         />
       </Link>
       <button type="button" onClick={onGuidedTour} disabled={disabled} className={tileClass} data-testid="tutorial-choice-tour">

@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const { token } = await params;
   // Solo lo necesario: armar el formulario entero (marcas, mapas) acá duplicaba el trabajo de la página.
   const form = /^[A-Za-z0-9_-]{16,64}$/.test(token) ? await prisma.form.findUnique({ where: { token }, select: { title: true, settings: true, updatedAt: true } }) : null;
-  if (!form) return { title: { absolute: "Soundtec" }, robots: { index: false, follow: false, nocache: true } };
+  if (!form) return { title: { absolute: "SOUNDTEC" }, robots: { index: false, follow: false, nocache: true } };
   const settings = readSettings(form.settings);
   const title = settings.welcomeTitle?.trim() || form.title;
   const details = (settings.endInfo ?? [])
@@ -54,17 +54,17 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     .map((d) => d.value.trim())
     .join(" · ");
   const intro = (settings.welcomeBody ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  const description = (details || intro || "Completá el formulario de Soundtec.").slice(0, 200);
+  const description = (details || intro || "Completá el formulario de SOUNDTEC.").slice(0, 200);
   // ?v= cambia cuando se edita el formulario: WhatsApp guarda la imagen por URL y así toma la nueva.
   const image = ogImageUrl(`/api/forms/og/${token}`, form.updatedAt);
   return {
-    title: { absolute: `${title} · Soundtec` },
+    title: { absolute: `${title} · SOUNDTEC` },
     description,
     robots: { index: false, follow: false, nocache: true },
     referrer: "no-referrer",
     openGraph: {
       type: "website",
-      siteName: "Soundtec",
+      siteName: "SOUNDTEC",
       locale: "es_AR",
       title,
       description,

@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         eyebrow: list.hidePrices ? "Selección de productos" : "Lista de precios",
         logo: await cardImage(await loadImageBytes(SOUNDTEC_LOGO_PATH, origin), { width: 260, height: 130 }),
         title: list.name,
-        subtitle: list.description || "Preparada por el equipo de Soundtec",
+        subtitle: list.description || "Preparada por el equipo de SOUNDTEC",
       },
       { origin, seed: `list-${slug}` }
     );

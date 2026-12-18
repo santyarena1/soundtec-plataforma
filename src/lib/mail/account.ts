@@ -18,7 +18,7 @@ export const MAIL_KEYS = {
   imapPort: "mail.imap_port",
 } as const;
 
-export const MAIL_DEFAULTS = { host: "soundtec.com.ar", smtpPort: 465, imapPort: 993, fromName: "Soundtec Portal" };
+export const MAIL_DEFAULTS = { host: "soundtec.com.ar", smtpPort: 465, imapPort: 993, fromName: "SOUNDTEC Portal" };
 
 /** Casilla propia de Formularios (opcional): si falta usuario o contraseña, usan la del portal. */
 export const FORMS_MAIL_KEYS = { user: "mail.forms.user", password: "mail.forms.password", fromName: "mail.forms.from_name" } as const;

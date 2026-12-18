@@ -50,7 +50,7 @@ export const TUTORIAL_SIMPLE: TutorialArticle[] = [
       {
         title: "No se pisa solo",
         body: [
-          "Presentación Soundtec, marcas, ISO, condiciones, garantía y cierre. Son texto fijo. Un revise explícito sí puede cambiarlos en ESA cotización; la plantilla maestra no se toca.",
+          "Presentación SOUNDTEC, marcas, ISO, condiciones, garantía y cierre. Son texto fijo. Un revise explícito sí puede cambiarlos en ESA cotización; la plantilla maestra no se toca.",
         ],
       },
       {

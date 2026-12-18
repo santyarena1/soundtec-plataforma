@@ -14,7 +14,7 @@ interface HeroProps {
 
 const DEFAULT_TITLE = "Tu catálogo audiovisual profesional, con tus precios, listo para cotizar.";
 const DEFAULT_SUBTITLE =
-  "La plataforma de Soundtec para integradores, instaladores y empresas: buscá productos de las marcas que representamos, mirá precio y disponibilidad según tu cuenta, armá tu pedido y recibí la cotización formal sin salir del portal.";
+  "La plataforma de SOUNDTEC para integradores, instaladores y empresas: buscá productos de las marcas que representamos, mirá precio y disponibilidad según tu cuenta, armá tu pedido y recibí la cotización formal sin salir del portal.";
 
 export function LandingHero({ title, subtitle, ctaText, ctaUrl, productCount, brandCount }: HeroProps) {
   return (
@@ -27,7 +27,7 @@ export function LandingHero({ title, subtitle, ctaText, ctaUrl, productCount, br
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/5 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-primary-foreground/80">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Soundtec · Plataforma para clientes
+            SOUNDTEC · Plataforma para clientes
           </p>
           <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
             {title || DEFAULT_TITLE}

@@ -33,7 +33,7 @@ const TARGET_LABELS: Record<CategoryTarget, string> = {
 
 const TARGET_HELP: Record<CategoryTarget, string> = {
   categoria:
-    "No cambia el rubro de ningún producto: esta lista solo actualiza productos que ya existen y su rubro lo decide Soundtec. Para productos nuevos, el rubro sale de la tabla de Equivalencias (Rubros › Equivalencias) y, si no hay, van a Sin categorizar.",
+    "No cambia el rubro de ningún producto: esta lista solo actualiza productos que ya existen y su rubro lo decide SOUNDTEC. Para productos nuevos, el rubro sale de la tabla de Equivalencias (Rubros › Equivalencias) y, si no hay, van a Sin categorizar.",
   familia: "Las familias se retiraron: se escribe como texto en el campo libre familia. La serie del fabricante se detecta sola.",
   rubro: "Escribe el valor traducido directo en el campo libre familia.",
   subrubro: "Escribe el valor traducido directo en el campo libre tipo.",

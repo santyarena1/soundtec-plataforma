@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import nodemailer from "nodemailer";
-import { deliver, parsePayload, type DeliverDeps, type DeliveryConfig, type LogPatch, type OutgoingMail, type WireMessage } from "./deliver";
+import { deliver, parsePayload, wireFor, type DeliverDeps, type DeliveryConfig, type LogPatch, type OutgoingMail, type WireMessage } from "./deliver";
 import { cleanDisplayName, parseHourlyLimit, parseRecipientList, planChannels, resendEnvelope, resolveReplyTo, smtpFrom } from "./envelope";
-import { accessInviteMail, passwordResetMail, testMail } from "./messages";
+import { accessInviteMail, accountApprovedMail, accountRequestReceivedMail, passwordResetMail, testMail } from "./messages";
 import { renderTransactional } from "./template";
 
 const PORTAL = "https://www.soundtecportal.com.ar";
@@ -11,10 +11,10 @@ const PORTAL = "https://www.soundtecportal.com.ar";
 // ── Remitente y Reply-To ─────────────────────────────────────────────────────
 
 test("From por SMTP: siempre la casilla autenticada, con el nombre configurado", () => {
-  assert.deepEqual(smtpFrom("Portal@Soundtec.com.ar", "Soundtec Portal"), { name: "Soundtec Portal", address: "portal@soundtec.com.ar" });
+  assert.deepEqual(smtpFrom("Portal@Soundtec.com.ar", "Soundtec Portal"), { name: "SOUNDTEC Portal", address: "portal@soundtec.com.ar" });
   // Sin nombre: el de siempre. Saltos de línea o comillas no pueden romper el encabezado.
-  assert.equal(smtpFrom("portal@soundtec.com.ar", "").name, "Soundtec Portal");
-  assert.equal(cleanDisplayName('Soundtec\r\nBcc: x@y.com "<'), "Soundtec Bcc: x@y.com");
+  assert.equal(smtpFrom("portal@soundtec.com.ar", "").name, "SOUNDTEC Portal");
+  assert.equal(cleanDisplayName('Soundtec\r\nBcc: x@y.com "<'), "SOUNDTEC Bcc: x@y.com");
 });
 
 test("Reply-To: vacío, inválido o igual a la casilla = sin encabezado; otro mail válido = se usa", () => {
@@ -26,7 +26,7 @@ test("Reply-To: vacío, inválido o igual a la casilla = sin encabezado; otro ma
 
 test("Resend de respaldo: From del dominio de Campañas y las respuestas vuelven a la casilla del portal", () => {
   assert.deepEqual(resendEnvelope({ resendFrom: "", replyTo: "", accountUser: "portal@soundtec.com.ar" }), {
-    from: "Soundtec Portal <no-responder@soundtecportal.com.ar>",
+    from: "SOUNDTEC Portal <no-responder@soundtecportal.com.ar>",
     replyTo: "portal@soundtec.com.ar",
   });
   assert.equal(resendEnvelope({ replyTo: "comercial@soundtec.com.ar", accountUser: "portal@soundtec.com.ar" }).replyTo, "comercial@soundtec.com.ar");
@@ -110,7 +110,7 @@ test("sale por SMTP con From = casilla autenticada y Reply-To configurado; regis
   const result = await deliver(h.deps, mail());
   assert.equal(result.sent, true);
   assert.equal(result.channel, "smtp");
-  assert.deepEqual(h.smtpCalls[0]!.from, { name: "Soundtec Portal", address: "portal@soundtec.com.ar" });
+  assert.deepEqual(h.smtpCalls[0]!.from, { name: "SOUNDTEC | Portal Clientes", address: "portal@soundtec.com.ar" });
   assert.equal(h.smtpCalls[0]!.replyTo, "comercial@soundtec.com.ar");
   const log = h.logs.get(result.logId!)!;
   assert.equal(log.status, "SENT");
@@ -125,7 +125,7 @@ test("el mail armado por el transporte lleva From de la casilla y Reply-To apart
   const stream = nodemailer.createTransport({ streamTransport: true, buffer: true });
   await deliver(h.deps, mail());
   const raw = String((await stream.sendMail(h.smtpCalls[0]!)).message);
-  assert.match(raw, /^From: Soundtec Portal <portal@soundtec\.com\.ar>$/m);
+  assert.match(raw, /^From: "?SOUNDTEC \| Portal Clientes"? <portal@soundtec\.com\.ar>$/m);
   assert.match(raw, /^Reply-To: comercial@soundtec\.com\.ar$/m);
 });
 
@@ -163,7 +163,7 @@ test("falla el SMTP y hay respaldo: sale por Resend y queda anotado por qué", a
   const result = await deliver(h.deps, mail());
   assert.equal(result.sent, true);
   assert.equal(result.channel, "resend");
-  assert.equal(h.resendCalls[0]!.from, "Soundtec Portal <no-responder@soundtecportal.com.ar>");
+  assert.equal(h.resendCalls[0]!.from, "SOUNDTEC | Portal Clientes <no-responder@soundtecportal.com.ar>");
   assert.match(h.logs.get(result.logId!)!.error!, /Por respaldo: SMTP/);
   assert.equal(h.copies.length, 0, "lo de Resend no se copia a la casilla");
 });
@@ -216,10 +216,32 @@ test("textos: invitación al portal y recuperar clave (con doble factor)", () =>
   const invite = accessInviteMail({ name: "Ana Gómez", url: `${PORTAL}/activar/abc`, kind: "portal" }, PORTAL);
   assert.match(invite.subject, /portal de clientes/);
   assert.match(invite.text, /Hola Ana,/);
-  assert.match(invite.text, /72 horas/);
+  assert.match(invite.text, /96 horas/);
   const reset = passwordResetMail({ name: "Ana", email: "ana@x.com", url: `${PORTAL}/restablecer/t`, twoFactor: true }, PORTAL);
   assert.match(reset.text, /vence en 1 hora/);
   assert.match(reset.text, /verificación en dos pasos/);
   const test1 = testMail({ sender: "portal@soundtec.com.ar", replyTo: "comercial@soundtec.com.ar", channel: "SMTP", when: new Date() }, PORTAL);
   assert.match(test1.text, /respuesta va a comercial@soundtec\.com\.ar/);
+});
+
+test("remitente visible: «SOUNDTEC | Portal Clientes» en los mails a clientes; los avisos internos usan el configurado", () => {
+  const config = { smtp: { from: { name: "SOUNDTEC Portal", address: "portal@soundtec.com.ar" } }, resend: { from: "SOUNDTEC Portal <no-responder@soundtecportal.com.ar>" }, resendFallback: true, hourlyLimit: 10, sentCopy: false };
+  const base = { to: ["a@b.com"], subject: "x", html: "", text: "" };
+  assert.deepEqual(wireFor("smtp", { ...base, kind: "account_approved" }, config).from, { name: "SOUNDTEC | Portal Clientes", address: "portal@soundtec.com.ar" });
+  assert.equal(wireFor("resend", { ...base, kind: "account_request_received" }, config).from, "SOUNDTEC | Portal Clientes <no-responder@soundtecportal.com.ar>");
+  assert.deepEqual(wireFor("smtp", { ...base, kind: "notice_order" }, config).from, { name: "SOUNDTEC Portal", address: "portal@soundtec.com.ar" });
+  assert.equal(cleanDisplayName("Soundtec Portal"), "SOUNDTEC Portal");
+});
+
+test("textos de alta: asuntos y párrafos de la gerencia comercial, link de 96 horas", () => {
+  const received = accountRequestReceivedMail({ name: "Pablo Gómez", company: "Alejandro Arena" }, PORTAL);
+  assert.equal(received.subject, "SOUNDTEC | Solicitud de alta de cuenta recibida");
+  assert.match(received.text, /Recibimos tu solicitud de apertura de cuenta para Alejandro Arena en el PORTAL DE CLIENTES DE SOUNDTEC\./);
+  const approved = accountApprovedMail({ name: "Pablo Gómez", company: "Alejandro Arena", url: `${PORTAL}/activar/x` }, PORTAL);
+  assert.equal(approved.subject, "PORTAL SOUNDTEC | APROBAMOS TU CUENTA");
+  assert.match(approved.text, /tenés hasta 96 horas para crear tu contraseña/);
+  assert.match(approved.html, /Condiciones de uso del portal/);
+  assert.match(approved.html, /mail\/logo-soundtec@2x\.png/);
+  assert.match(approved.text, /SOUNDTEC · EQUIPAMIENTO AUDIOVISUAL PARA TUS PROYECTOS/);
+  assert.ok(!/Integraci[oó]n audiovisual/i.test(approved.html + approved.text));
 });

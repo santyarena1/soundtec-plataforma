@@ -18,4 +18,4 @@ export const CUSTOMER_ORDERS_ENABLED: boolean = false;
 
 /** Mensaje para cuando una acción de pedido llega con la función apagada. */
 export const CUSTOMER_ORDERS_DISABLED_MESSAGE =
-  "Los pedidos desde el portal todavía no están habilitados. Para cotizar, escribile a tu vendedor de Soundtec.";
+  "Los pedidos desde el portal todavía no están habilitados. Para cotizar, escribile a tu vendedor de SOUNDTEC.";

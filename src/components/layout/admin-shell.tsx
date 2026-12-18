@@ -36,7 +36,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const userName = sessionUser.name;
   const userEmail = sessionUser.email;
   const [appName, changelogs, onboardingState, pendingRequests, soundtubeReview] = await Promise.all([
-    getSetting("app.name", "Soundtec"),
+    getSetting("app.name", "SOUNDTEC"),
     // Solo el índice (id, versión, fecha): el texto lo pide el aviso cuando hace falta.
     listChangelogIndex(),
     getSessionOnboardingState(),

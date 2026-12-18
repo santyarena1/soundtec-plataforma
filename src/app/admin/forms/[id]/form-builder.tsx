@@ -320,7 +320,7 @@ export function FormBuilder({
               <option value="white">Blanco liso</option>
               <option value="light">Blanco con degradé azul</option>
               <option value="gray">Gris claro</option>
-              <option value="dark">Oscuro (azul Soundtec)</option>
+              <option value="dark">Oscuro (azul SOUNDTEC)</option>
             </select>
           </label>
           <label className="flex items-center gap-2">
@@ -332,7 +332,7 @@ export function FormBuilder({
               onChange={(e) => patchSettings({ accent: e.target.value as NonNullable<FormSettings["accent"]> })}
               className="h-9 rounded-md border border-border bg-white px-2 disabled:opacity-50"
             >
-              <option value="blue">Azul Soundtec</option>
+              <option value="blue">Azul SOUNDTEC</option>
               <option value="black">Negro</option>
             </select>
           </label>
@@ -400,7 +400,7 @@ export function FormBuilder({
                 label="Logo del formulario (opcional)"
                 value={settings.logoUrl || settings.welcomeImageUrl || ""}
                 onChange={(url) => patchSettings({ logoUrl: url, welcomeImageUrl: "" })}
-                hint="En la bienvenida sale grande al centro y el título queda arriba a la izquierda. Desde la primera pregunta el título se va y el logo pasa a esa esquina, en lugar del de Soundtec. Usá un PNG sin fondo."
+                hint="En la bienvenida sale grande al centro y el título queda arriba a la izquierda. Desde la primera pregunta el título se va y el logo pasa a esa esquina, en lugar del de SOUNDTEC. Usá un PNG sin fondo."
               />
             </div>
             <SettingsScreen

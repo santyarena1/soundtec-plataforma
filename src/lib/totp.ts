@@ -79,7 +79,7 @@ export async function verifyTotp(secretBase32: string, code: string, atMs = Date
 }
 
 /** Enlace que leen las apps (el QR lo codifica). */
-export function totpUri(secretBase32: string, account: string, issuer = "Soundtec"): string {
+export function totpUri(secretBase32: string, account: string, issuer = "SOUNDTEC"): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secretBase32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

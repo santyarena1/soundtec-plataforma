@@ -123,4 +123,4 @@ export async function clientCanUse(clientId: string | null | undefined, feature:
 }
 
 /** Lo que ve el cliente cuando intenta usar algo que su cuenta no tiene. */
-export const PORTAL_FEATURE_DISABLED_MESSAGE = "Tu cuenta no tiene habilitada esta función. Si la necesitás, escribile a tu vendedor de Soundtec.";
+export const PORTAL_FEATURE_DISABLED_MESSAGE = "Tu cuenta no tiene habilitada esta función. Si la necesitás, escribile a tu vendedor de SOUNDTEC.";

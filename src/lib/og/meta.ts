@@ -26,7 +26,7 @@ export function ogMeta(input: { title: string; description?: string; image: stri
   return {
     openGraph: {
       type: "website",
-      siteName: "Soundtec",
+      siteName: "SOUNDTEC",
       locale: "es_AR",
       title: input.title,
       description: input.description,

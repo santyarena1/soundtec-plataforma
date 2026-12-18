@@ -61,12 +61,12 @@ export function AudiencesAndSectors() {
         </div>
 
         <div className="rounded-2xl border border-border bg-gradient-to-b from-card to-secondary/40 p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Sectores que integramos</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Sectores en los que trabajamos</p>
           <h3 className="mt-3 text-2xl font-semibold tracking-tight">
             Audio, video, iluminación, videoconferencia y control inteligente.
           </h3>
           <p className="muted-text mt-3">
-            Soundtec es distribuidor de valor agregado para profesionales del sector. Te ayudamos con el diseño, la
+            SOUNDTEC es distribuidor de valor agregado para profesionales del sector. Te ayudamos con el diseño, la
             provisión, la instalación y el soporte necesarios. Este portal está para ayudarte a ser parte de este
             ecosistema.
           </p>

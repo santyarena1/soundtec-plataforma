@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Asistente Soundtec",
-  description: "Consultá especificaciones, compatibilidad y aplicaciones de los productos de Soundtec.",
+  title: "Asistente SOUNDTEC",
+  description: "Consultá especificaciones, compatibilidad y aplicaciones de los productos de SOUNDTEC.",
   robots: { index: false, follow: false },
 };
 

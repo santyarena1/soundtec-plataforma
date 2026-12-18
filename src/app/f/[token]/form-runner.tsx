@@ -206,7 +206,7 @@ export function FormRunner({
           ) : (
             <span className={`inline-flex items-center rounded-lg px-3 py-2 ${dark && !customLogo ? "bg-white" : ""}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={headerLogo} alt={customLogo ? title : "Soundtec"} className={customLogo ? "h-12 w-auto max-w-[240px] object-contain sm:h-16 sm:max-w-[340px]" : "h-11 w-auto sm:h-14"} />
+              <img src={headerLogo} alt={customLogo ? title : "SOUNDTEC"} className={customLogo ? "h-12 w-auto max-w-[240px] object-contain sm:h-16 sm:max-w-[340px]" : "h-11 w-auto sm:h-14"} />
             </span>
           )}
         </div>

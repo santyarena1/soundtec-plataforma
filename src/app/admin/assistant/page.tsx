@@ -16,7 +16,7 @@ export default async function AdminAssistantPage() {
     <div className="space-y-5">
       <PageHeader
         title="Asistente de productos"
-        description="Consultas técnicas sobre el catálogo. Responde solo con datos de Soundtec: fichas, especificaciones y relaciones cargadas. Con tu sesión de admin puede además ver costo base y stock."
+        description="Consultas técnicas sobre el catálogo. Responde solo con datos de SOUNDTEC: fichas, especificaciones y relaciones cargadas. Con tu sesión de admin puede además ver costo base y stock."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/admin/assistant/conversations" className="text-sm text-primary hover:underline">

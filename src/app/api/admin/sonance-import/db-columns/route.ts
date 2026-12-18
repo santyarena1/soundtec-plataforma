@@ -27,7 +27,7 @@ type ColumnInfo = {
 
 const COLUMNS: Omit<ColumnInfo, "coveragePercent" | "sample">[] = [
   // Identificación
-  { field: "internalSku", label: "SKU interno Soundtec", type: "string", description: "Único en la tabla — el que usa internamente Soundtec" },
+  { field: "internalSku", label: "SKU interno SOUNDTEC", type: "string", description: "Único en la tabla — el que usa internamente SOUNDTEC" },
   { field: "supplierSku", label: "SKU del proveedor", type: "string", description: "El SKU que viene del proveedor" },
   { field: "normalizedName", label: "Nombre (display)", type: "string", description: "Lo que se muestra públicamente, idealmente en español" },
   { field: "originalName", label: "Nombre original (inglés)", type: "string", description: "Nombre crudo del proveedor en inglés" },

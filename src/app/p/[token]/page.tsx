@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: { token: string } }
     title: project.name,
     robots: { index: false, follow: false },
     // Tarjeta al pegar el enlace: nombre del proyecto con la estética del sitio, sin precios.
-    ...ogMeta({ title: project.name, description: "Planos, diagrama de conexiones y equipos del proyecto, preparados por Soundtec.", image: ogImageUrl(`/api/og/project/${params.token}`, project.updatedAt) }),
+    ...ogMeta({ title: project.name, description: "Planos, diagrama de conexiones y equipos del proyecto, preparados por SOUNDTEC.", image: ogImageUrl(`/api/og/project/${params.token}`, project.updatedAt) }),
   };
 }
 
@@ -102,8 +102,8 @@ export default async function SharedProjectPage({ params }: { params: { token: s
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <img src="/landing/logo_soundtec.png" alt="Soundtec" className="h-10 w-auto" />
-          <p className="mt-6 text-xs font-medium uppercase tracking-wider text-muted-foreground">Soundtec · Proyecto</p>
+          <img src="/landing/logo_soundtec.png" alt="SOUNDTEC" className="h-10 w-auto" />
+          <p className="mt-6 text-xs font-medium uppercase tracking-wider text-muted-foreground">SOUNDTEC · Proyecto</p>
           <h1 className="heading-2 mt-1 text-2xl sm:text-3xl">{data.name}</h1>
           <p className="muted-text mt-2">
             {data.clientName ? `${data.clientName} · ` : ""}
@@ -113,7 +113,7 @@ export default async function SharedProjectPage({ params }: { params: { token: s
           <PublicDeliverables token={params.token} revision={cartelaRevision(revisions.list)} />
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={mailto} className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-              <Mail className="h-4 w-4" /> Contactar a Soundtec
+              <Mail className="h-4 w-4" /> Contactar a SOUNDTEC
             </a>
             <a href={tel} className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
               <Phone className="h-4 w-4" /> {identity.phone}

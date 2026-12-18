@@ -2,7 +2,7 @@
  * Cómo recibe su acceso un usuario nuevo (o uno al que se le resetea):
  *
  * - "invite": se le manda un link por mail para que cree su clave (vence en
- *   72 h). El admin también ve el link para pasarlo por WhatsApp. Es la
+ *   96 h). El admin también ve el link para pasarlo por WhatsApp. Es la
  *   opción recomendada: nadie más conoce la clave.
  * - "temporary": se genera una clave temporal fuerte que el admin le pasa;
  *   al entrar por primera vez tiene que elegir una propia.

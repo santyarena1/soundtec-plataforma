@@ -21,7 +21,7 @@ export function AssistantEntry({ href = "/expo", className }: { href?: string; c
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
         <Sparkles className="h-4 w-4" aria-hidden="true" />
       </span>
-      Preguntale a Soundtec AI
+      Preguntale a SOUNDTEC AI
       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
     </Link>
   );

@@ -184,7 +184,7 @@ export function MailingConfigForm({ summary, canEditKeys, webhookUrl, defaultTes
           <h2 className="font-semibold">Remitente y pie</h2>
           <div className="space-y-1.5">
             <Label required>De</Label>
-            <Input value={form.from} onChange={(e) => set({ from: e.target.value })} placeholder="Soundtec <noreply@soundtecportal.com.ar>" />
+            <Input value={form.from} onChange={(e) => set({ from: e.target.value })} placeholder="SOUNDTEC <noreply@soundtecportal.com.ar>" />
             <p className="text-xs text-muted-foreground">Tiene que ser una dirección del dominio verificado ({summary.domain}).</p>
           </div>
           <div className="space-y-1.5">

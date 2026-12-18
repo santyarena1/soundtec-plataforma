@@ -639,7 +639,7 @@ export function ProductForm({ product, brands, distributors, categories, series,
       <div>
         <SectionTitle>Disponibilidad</SectionTitle>
         <p className="-mt-1 mb-3 text-xs text-muted-foreground">
-          Stock en origen (lo informa el proveedor): solo lo ve el equipo Soundtec. El cliente ve «Consultá stock».
+          Stock en origen (lo informa el proveedor): solo lo ve el equipo SOUNDTEC. El cliente ve «Consultá stock».
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -674,7 +674,7 @@ export function ProductForm({ product, brands, distributors, categories, series,
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-xs text-muted-foreground">Sale sobre la foto en el catálogo y en la ficha. «Últimas unidades» es solo para stock propio de Soundtec: el stock o el «discontinuado» de los proveedores no la activan.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Sale sobre la foto en el catálogo y en la ficha. «Últimas unidades» es solo para stock propio de SOUNDTEC: el stock o el «discontinuado» de los proveedores no la activan.</p>
           </div>
         </div>
       </div>

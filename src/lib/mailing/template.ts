@@ -1,4 +1,5 @@
-import { MAIL_FONT, SOUNDTEC_BLUE, escapeHtml } from "@/lib/mail/html";
+import { MAIL_FONT, escapeHtml } from "@/lib/mail/html";
+import { BRAND_NAVY, MAIL_ASSET_ORIGIN, brandHeader, mailButton, mailDocument, signatureFooter, signatureText } from "@/lib/mail/brand";
 import type { MailBlock, ProductItem } from "@/lib/mailing/blocks";
 import { fillVariables, type MailContact } from "@/lib/mailing/variables";
 
@@ -31,7 +32,7 @@ export type RenderCampaignInput = {
   origin: string;
 };
 
-const BLUE = SOUNDTEC_BLUE;
+const BLUE = BRAND_NAVY;
 const INK = "#0f172a";
 const BODY = "#334155";
 const MUTED = "#64748b";
@@ -67,16 +68,14 @@ function paragraphs(text: string, origin: string): string {
     .join("");
 }
 
-function row(inner: string, padding = "0 40px"): string {
+function row(inner: string, padding = "0 48px"): string {
   return `<tr><td class="px" style="padding:${padding}">${inner}</td></tr>`;
 }
 
 function button(label: string, href: string, origin: string): string {
   if (!label.trim() || !href.trim()) return "";
-  const url = escapeHtml(absolute(href, origin));
-  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 22px"><tr><td style="background:${BLUE};border-radius:10px">
-<a href="${url}" style="display:inline-block;padding:15px 28px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px">${escapeHtml(label)} &rarr;</a>
-</td></tr></table>`;
+  const text = label.trim().endsWith("→") ? label.trim() : `${label.trim()} →`;
+  return `<div style="margin:6px 0 24px">${mailButton(text, absolute(href, origin))}</div>`;
 }
 
 function productCard(item: ProductItem, cta: string, origin: string): string {
@@ -169,34 +168,24 @@ export function renderCampaignEmail(input: RenderCampaignInput): { subject: stri
   const unsubscribe = escapeHtml(input.unsubscribeUrl);
   const footer = input.footer;
 
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"><title>${escapeHtml(subject)}</title>
-<style>@media only screen and (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.col{display:block!important;width:100%!important;padding:0 0 14px 0!important}}</style></head>
-<body style="margin:0;padding:0;background:#eef0f3;font-family:${FONT};-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escapeHtml(preheader)}${"&#8199;&#847; ".repeat(40)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef0f3;padding:28px 10px"><tr><td align="center">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden">
-<tr><td style="height:6px;background:${BLUE};line-height:6px;font-size:6px">&nbsp;</td></tr>
-<tr><td class="px" style="padding:26px 40px 22px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td valign="middle"><a href="${escapeHtml(origin)}" style="text-decoration:none"><img src="${escapeHtml(`${origin}/landing/logo_soundtec.png`)}" width="96" alt="Soundtec" style="display:block;width:96px;height:auto;border:0"></a></td>
-<td valign="middle" align="right" style="font-family:${FONT};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${MUTED};font-weight:600">Integración audiovisual</td>
-</tr></table></td></tr>
-<tr><td style="height:1px;background:#f0f1f3;line-height:1px;font-size:1px">&nbsp;</td></tr>
-<tr><td style="height:30px;line-height:30px;font-size:1px">&nbsp;</td></tr>
-${body}
-<tr><td style="height:14px;line-height:14px;font-size:1px">&nbsp;</td></tr>
-</table>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px"><tr><td class="px" style="padding:22px 40px 8px;font-family:${FONT};font-size:12px;line-height:1.6;color:#8a94a6;text-align:center">
-<p style="margin:0 0 6px;color:#64748b;font-weight:600">${escapeHtml(footer.company)}</p>
-${footer.address.trim() ? `<p style="margin:0 0 10px">${escapeHtml(footer.address)}</p>` : ""}
-${footer.reason.trim() ? `<p style="margin:0 0 10px">${escapeHtml(footer.reason)}</p>` : ""}
-<p style="margin:0">Si no querés recibir más estos mails, <a href="${unsubscribe}" style="color:#64748b;text-decoration:underline">date de baja acá</a>.</p>
-</td></tr></table>
-</td></tr></table></body></html>`;
+  const legal = [
+    footer.company.trim() ? `<strong style="color:#64748b">${escapeHtml(footer.company)}</strong>${footer.address.trim() ? ` · ${escapeHtml(footer.address)}` : ""}` : escapeHtml(footer.address),
+    footer.reason.trim() ? escapeHtml(footer.reason) : "",
+    `Si no querés recibir más estos mails, <a href="${unsubscribe}" style="color:#64748b;text-decoration:underline">date de baja acá</a>.`,
+  ].filter(Boolean);
+  const rows = [
+    brandHeader("", /^https?:\/\//.test(origin) ? origin : MAIL_ASSET_ORIGIN),
+    `<tr><td style="height:36px;line-height:36px;font-size:1px">&nbsp;</td></tr>`,
+    body,
+    `<tr><td style="height:16px;line-height:16px;font-size:1px">&nbsp;</td></tr>`,
+    signatureFooter(legal),
+  ].join("\n");
+  const html = mailDocument({ title: subject, preheader, rows });
 
   const text = [
     preheader,
     plainText(input.blocks, contact, origin),
-    "—",
+    `--\n${signatureText()}`,
     [footer.company, footer.address].filter((v) => v.trim()).join(" · "),
     footer.reason,
     `Para no recibir más estos mails: ${input.unsubscribeUrl}`,

@@ -11,7 +11,7 @@ export const ADMIN_ONBOARDING: OnboardingTour = {
   id: "admin",
   title: "Tutorial del panel",
   subtitle: "Recorrido guiado por la operación diaria",
-  welcomeTitle: "Te damos la bienvenida al panel Soundtec",
+  welcomeTitle: "Te damos la bienvenida al panel SOUNDTEC",
   welcomeBody:
     "Este tutorial te acompaña módulo por módulo: clientes, precios, catálogo, pedidos y cotizaciones. En cada paso te mostramos qué clickear; el salto entre pantallas lo hacés vos. Importante: es solo un paseo — no uses Guardar, Enviar, Generar el PDF ni Crear. Si solo mirás y navegás, no se guarda nada.",
   steps: [
@@ -539,7 +539,7 @@ export const ADMIN_ONBOARDING: OnboardingTour = {
       route: "/admin/quotes",
       target: "page-header",
       title: "Lista de cotizaciones",
-      body: "Propuestas formales con diseño Soundtec: ítems, textos y PDF para el cliente.",
+      body: "Propuestas formales con diseño SOUNDTEC: ítems, textos y PDF para el cliente.",
       bullets: [
         "Estados: Borrador, En revisión, Lista, PDF generado, Reemplazada, Archivada.",
         "«Nueva cotización»: flujo completo por pasos.",
@@ -747,7 +747,7 @@ export const PORTAL_ONBOARDING: OnboardingTour = {
   title: "Tutorial del portal",
   // Los textos de pedidos dependen de src/lib/customer-orders.ts (pedidos del portal apagados por ahora).
   subtitle: CUSTOMER_ORDERS_ENABLED ? "Catálogo, favoritos y pedido" : "Catálogo y favoritos",
-  welcomeTitle: "Bienvenido al portal Soundtec",
+  welcomeTitle: "Bienvenido al portal SOUNDTEC",
   welcomeBody: CUSTOMER_ORDERS_ENABLED
     ? "Desde acá consultás el catálogo, guardás favoritos y enviás tu pedido. Te mostramos el circuito; los clicks los hacés vos."
     : "Desde acá consultás el catálogo con los precios de tu cuenta y guardás favoritos. Te mostramos el circuito; los clicks los hacés vos.",
@@ -806,8 +806,8 @@ export const PORTAL_ONBOARDING: OnboardingTour = {
       target: "page-header",
       title: "Favoritos",
       body: CUSTOMER_ORDERS_ENABLED
-        ? "Es tu selección personal para volver rápido. No envía nada a Soundtec hasta que armes un pedido."
-        : "Es tu selección personal para volver rápido. No le envía nada a Soundtec.",
+        ? "Es tu selección personal para volver rápido. No envía nada a SOUNDTEC hasta que armes un pedido."
+        : "Es tu selección personal para volver rápido. No le envía nada a SOUNDTEC.",
     },
     // El carrito (flotante del borrador) solo existe con los pedidos habilitados.
     ...(CUSTOMER_ORDERS_ENABLED
@@ -817,8 +817,8 @@ export const PORTAL_ONBOARDING: OnboardingTour = {
             route: "/portal/wishlist",
             target: "portal-cart",
             title: "Carrito / borrador",
-            body: "Mientras cargás productos se arma un borrador. Cuando esté listo, lo enviás al equipo Soundtec.",
-            affects: "Al enviarlo, le llega al equipo de Soundtec y lo seguís desde Mis pedidos.",
+            body: "Mientras cargás productos se arma un borrador. Cuando esté listo, lo enviás al equipo SOUNDTEC.",
+            affects: "Al enviarlo, le llega al equipo de SOUNDTEC y lo seguís desde Mis pedidos.",
           },
         ]
       : []),
@@ -834,7 +834,7 @@ export const PORTAL_ONBOARDING: OnboardingTour = {
           id: "portal-done",
           route: "/portal",
           title: "Listo",
-          body: "Circuito listo. Empezá por el catálogo; para cotizar, escribile a tu vendedor de Soundtec.",
+          body: "Circuito listo. Empezá por el catálogo; para cotizar, escribile a tu vendedor de SOUNDTEC.",
           tip: "Para volver a ver este recorrido, tocá «Tutorial online» arriba.",
         },
   ],

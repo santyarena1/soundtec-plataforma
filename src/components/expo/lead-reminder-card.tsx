@@ -31,7 +31,7 @@ export function LeadReminderCard({
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">¿Necesitás más información?</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            Podemos hacer que un asesor experto de Soundtec te contacte al finalizar la Expo.
+            Podemos hacer que un asesor experto de SOUNDTEC te contacte al finalizar la Expo.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={onOpen}>

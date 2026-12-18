@@ -11,7 +11,7 @@ import { CLIENT_PAUSED_MESSAGE, CLIENT_PAUSED_REASON } from "@/lib/client-access
 // Los enlaces del portal y del panel, para quien no inició sesión (como WhatsApp al armar la vista previa), llegan acá.
 export const metadata = {
   title: "Acceso al portal",
-  ...ogMeta({ title: "Portal de clientes Soundtec", description: "Precios, pedidos y cotizaciones. Ingresá con tu cuenta.", image: siteCardUrl("portal") }),
+  ...ogMeta({ title: "Portal de clientes SOUNDTEC", description: "Precios, pedidos y cotizaciones. Ingresá con tu cuenta.", image: siteCardUrl("portal") }),
 };
 
 const SESSION_NOTICES: Record<string, string> = {

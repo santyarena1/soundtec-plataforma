@@ -76,11 +76,11 @@ function brandsPhrase(names: string[]): string {
   return `${names[0]}, ${names[1]} y ${names.length - 2} ${names.length - 2 === 1 ? "marca más" : "marcas más"}`;
 }
 
-/** «Soundtec · 12 productos nuevos de Atlona para revisar». */
+/** «SOUNDTEC · 12 productos nuevos de Atlona para revisar». */
 export function noticeSubject(items: NoticeItem[]): string {
   const brands = brandGroups(items).map((g) => g.brand);
   const count = items.length;
-  return `Soundtec · ${count.toLocaleString("es-AR")} ${count === 1 ? "producto nuevo" : "productos nuevos"} de ${brandsPhrase(brands)} para revisar`;
+  return `SOUNDTEC · ${count.toLocaleString("es-AR")} ${count === 1 ? "producto nuevo" : "productos nuevos"} de ${brandsPhrase(brands)} para revisar`;
 }
 
 export function buildNewProductsNotice(items: NoticeItem[], portalUrl: string): RenderedMail | null {

@@ -4,7 +4,7 @@ import { verifyUnsubscribeToken } from "@/lib/mailing/unsubscribe-token";
 import { UnsubscribeConfirm } from "./unsubscribe-confirm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Dejar de recibir mails · Soundtec", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Dejar de recibir mails · SOUNDTEC", robots: { index: false, follow: false } };
 
 export default async function UnsubscribePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -17,7 +17,7 @@ export default async function UnsubscribePage({ params }: { params: Promise<{ to
         <div className="h-1.5 bg-primary" />
         <div className="space-y-5 p-7 sm:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/logo_soundtec.png" alt="Soundtec" width={88} height={52} className="h-auto w-[88px]" />
+          <img src="/landing/logo_soundtec.png" alt="SOUNDTEC" width={88} height={52} className="h-auto w-[88px]" />
           {!payload ? (
             <div className="space-y-2">
               <h1 className="text-xl font-semibold tracking-tight">El enlace no es válido</h1>

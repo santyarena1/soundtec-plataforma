@@ -16,7 +16,7 @@ import type {
 
 import { compareSuggestion } from "./compare";
 
-export const SPEC_SOURCE_TITLE = "Ficha técnica Soundtec";
+export const SPEC_SOURCE_TITLE = "Ficha técnica SOUNDTEC";
 
 export function productHref(productId: string, scope: "PUBLIC" | "ADMIN"): string {
   return scope === "ADMIN" ? `/admin/products/${productId}` : `/catalogo/${productId}`;
@@ -90,7 +90,7 @@ function baseAnswer(
 
 export function greetingAnswer(): AssistantAnswer {
   return baseAnswer(
-    "Hola. Soy el asistente técnico de Soundtec: respondo sobre los productos que representamos. " +
+    "Hola. Soy el asistente técnico de SOUNDTEC: respondo sobre los productos que representamos. " +
       "Podés preguntarme por un modelo puntual, por especificaciones, por compatibilidad o contarme qué necesitás resolver.",
     { confidence: "HIGH", status: "ANSWERED" }
   );
@@ -100,8 +100,8 @@ export function noCandidatesAnswer(question: string): AssistantAnswer {
   const looksLikeProduct = /[A-Za-z]+\d|\d[A-Za-z]/.test(question);
   return baseAnswer(
     looksLikeProduct
-      ? "No encontré ese producto en el catálogo de Soundtec. Revisá el modelo o probá con la marca, y lo busco de nuevo."
-      : "No encontré información sobre eso en el catálogo de Soundtec. Contame el modelo, la marca o qué necesitás resolver y lo veo.",
+      ? "No encontré ese producto en el catálogo de SOUNDTEC. Revisá el modelo o probá con la marca, y lo busco de nuevo."
+      : "No encontré información sobre eso en el catálogo de SOUNDTEC. Contame el modelo, la marca o qué necesitás resolver y lo veo.",
     { status: "INSUFFICIENT_INFORMATION", confidence: "HIGH" }
   );
 }

@@ -122,7 +122,7 @@ export async function PortalBlock({ viewer, className }: { viewer: DashboardView
         <Quiet>Nadie guardó favoritos en los últimos 30 días.</Quiet>
       )}
 
-      <SubHead>Preguntas a Soundtec AI</SubHead>
+      <SubHead>Preguntas a SOUNDTEC AI</SubHead>
       {data.questions.length ? (
         <ul className="space-y-2">
           {data.questions.map((q) => (

@@ -78,7 +78,7 @@ function RequestItemsTable({
                     </Link>
                     {i.isAdminSuggestion ? (
                       <Badge tone="accent">
-                        <Sparkles className="h-3 w-3" /> Sugerencia Soundtec
+                        <Sparkles className="h-3 w-3" /> Sugerencia SOUNDTEC
                       </Badge>
                     ) : null}
                   </div>
@@ -91,7 +91,7 @@ function RequestItemsTable({
                   {i.adminNotes ? (
                     <div className="mt-2 rounded-md border-l-2 border-primary bg-primary/5 px-2 py-1.5 text-xs">
                       <span className="font-medium text-primary inline-flex items-center gap-1">
-                        <MessageSquare className="h-3 w-3" /> Comentario del equipo Soundtec:
+                        <MessageSquare className="h-3 w-3" /> Comentario del equipo SOUNDTEC:
                       </span>{" "}
                       <span className="text-foreground">{i.adminNotes}</span>
                     </div>
@@ -232,7 +232,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 <MessageSquare className="h-5 w-5" />
               </div>
               <div className="flex-1">
-                <CardTitle className="text-base">Respuesta del equipo Soundtec</CardTitle>
+                <CardTitle className="text-base">Respuesta del equipo SOUNDTEC</CardTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Última actualización: {formatDate(request.updatedAt)}
                 </p>
@@ -276,7 +276,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                     <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-2">
                       <span className="font-medium text-foreground">{m.sender.name}</span>
                       <span>·</span>
-                      <span>Soundtec</span>
+                      <span>SOUNDTEC</span>
                       <span>·</span>
                       <span>{formatDate(m.createdAt)}</span>
                       {m.isAiGenerated ? (
@@ -316,7 +316,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           <CardContent className="p-4 flex items-center gap-3 text-sm">
             <ClipboardList className="h-4 w-4 text-accent shrink-0" />
             <span className="text-foreground">
-              Tu pedido ya llegó al equipo Soundtec. Vamos a revisarlo y responderte por acá mismo.
+              Tu pedido ya llegó al equipo SOUNDTEC. Vamos a revisarlo y responderte por acá mismo.
             </span>
           </CardContent>
         </Card>
@@ -327,7 +327,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           <CardContent className="space-y-3 p-6">
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-accent" />
-              <CardTitle>Productos sugeridos por Soundtec</CardTitle>
+              <CardTitle>Productos sugeridos por SOUNDTEC</CardTitle>
             </div>
             <p className="text-sm text-muted-foreground">
               El equipo te propone estas alternativas o complementos según tu consulta.
@@ -388,7 +388,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 >
                   <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>
-                      {m.sender.name} {m.sender.role !== "CLIENT" ? "· Soundtec" : ""}
+                      {m.sender.name} {m.sender.role !== "CLIENT" ? "· SOUNDTEC" : ""}
                       {m.isAiGenerated ? (
                         <Badge tone="accent" className="ml-2">
                           <Sparkles className="h-3 w-3" /> Sugerido por IA

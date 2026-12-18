@@ -27,7 +27,7 @@ export type GenericTemplate = {
 };
 
 /** Cita de los puertos de un genérico: no vienen de una ficha, vienen de la plantilla. */
-export const GENERIC_EVIDENCE = "Equipo genérico (plantilla Soundtec): conexiones típicas, a confirmar con el modelo elegido.";
+export const GENERIC_EVIDENCE = "Equipo genérico (plantilla SOUNDTEC): conexiones típicas, a confirmar con el modelo elegido.";
 
 type P = [IoSignal, IoDirection, number, string, string?, ("pd" | "pse")?];
 const ports = (...list: P[]): IoPort[] =>

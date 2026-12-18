@@ -45,7 +45,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function callReasons(s: ClientSignals, now: Date): string[] {
   const out: string[] = [];
   if (s.favoritesAdded) out.push(`guardó ${plural(s.favoritesAdded, "favorito", "favoritos")}`);
-  if (s.aiQuestions) out.push(`hizo ${plural(s.aiQuestions, "pregunta", "preguntas")} a Soundtec AI`);
+  if (s.aiQuestions) out.push(`hizo ${plural(s.aiQuestions, "pregunta", "preguntas")} a SOUNDTEC AI`);
   if (s.productsViewed) out.push(`miró ${plural(s.productsViewed, "ficha", "fichas")}`);
   if (s.searches) out.push(`buscó ${plural(s.searches, "vez", "veces")}`);
   if (s.lastLoginAt) {

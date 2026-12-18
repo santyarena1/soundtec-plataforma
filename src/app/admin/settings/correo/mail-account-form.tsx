@@ -75,7 +75,7 @@ export function MailAccountForm({ initial }: { initial: Account }) {
         </div>
         <div>
           <label className={label} htmlFor="mail-from">Nombre que ve quien recibe</label>
-          <input id="mail-from" autoComplete="off" value={form.fromName} onChange={(e) => set({ fromName: e.target.value })} className={field} placeholder="Soundtec Portal" />
+          <input id="mail-from" autoComplete="off" value={form.fromName} onChange={(e) => set({ fromName: e.target.value })} className={field} placeholder="SOUNDTEC Portal" />
         </div>
         <div>
           <label className={label} htmlFor="mail-reply">Las respuestas van a (opcional)</label>

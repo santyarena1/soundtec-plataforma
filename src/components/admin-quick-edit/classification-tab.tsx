@@ -150,7 +150,7 @@ export function ClassificationTab({ data, onSaved, onDirty, onHidden }: TabProps
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-[11px] text-muted-foreground">«Últimas unidades» habla del stock propio de Soundtec: elegilo a mano.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">«Últimas unidades» habla del stock propio de SOUNDTEC: elegilo a mano.</p>
           </div>
           <div>
             <Label htmlFor="qe-kind">Tipo</Label>

@@ -14,7 +14,7 @@ export default async function CodeNamesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Nombres por código"
-        description="Pasa el nombre de los productos al código que usa Soundtec: modelo del portal en Sonance / BLAZE / JAMES / IPORT / TRUFIG y SKU en las marcas de SoundTube. El título del proveedor se conserva como nombre original."
+        description="Pasa el nombre de los productos al código que usa SOUNDTEC: modelo del portal en Sonance / BLAZE / JAMES / IPORT / TRUFIG y SKU en las marcas de SoundTube. El título del proveedor se conserva como nombre original."
       />
       <CodeNamesPanel changes={changes} />
     </div>

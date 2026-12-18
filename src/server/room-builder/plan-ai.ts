@@ -17,7 +17,7 @@ function systemPrompt(): string {
   const templates = listRoomTemplates()
     .map((t) => `- ${t.key}: ${t.name} (${t.category})`)
     .join("\n");
-  return `Sos un arquitecto que lee planos para un integrador audiovisual (Soundtec).
+  return `Sos un arquitecto que lee planos para SOUNDTEC, distribuidor de equipamiento audiovisual.
 Recibís la imagen de un plano. Devolvé SOLO un JSON con esta forma:
 {
   "kind": uno de ${PLAN_KINDS.map((k) => `"${k}"`).join(", ")},
@@ -79,7 +79,7 @@ function regionsPrompt(count: number): string {
   const templates = listRoomTemplates()
     .map((t) => `- ${t.key}: ${t.name} (${t.category})`)
     .join("\n");
-  return `Sos un arquitecto que lee planos para un integrador audiovisual (Soundtec).
+  return `Sos un arquitecto que lee planos para SOUNDTEC, distribuidor de equipamiento audiovisual.
 Vas a recibir el PLANO COMPLETO y después ${count} RECORTES, cada uno precedido por el texto "Espacio N". Cada recorte es un ambiente cerrado del plano.
 Devolvé SOLO un JSON:
 {

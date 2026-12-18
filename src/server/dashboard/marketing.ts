@@ -90,7 +90,7 @@ async function leads(since: Date): Promise<{ count: number; latest: LeadRow[] }>
       source: v.event?.name ? `Expo · ${v.event.name}` : v.source === "QR" ? "QR" : "Catálogo",
       at: v.createdAt,
     })),
-    ...expo.map((e) => ({ id: e.id, name: e.name || e.email || "Sin nombre", company: e.company, source: "Soundtec AI", at: e.createdAt })),
+    ...expo.map((e) => ({ id: e.id, name: e.name || e.email || "Sin nombre", company: e.company, source: "SOUNDTEC AI", at: e.createdAt })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 5);

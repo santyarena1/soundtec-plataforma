@@ -59,7 +59,7 @@ export function FormsAccountForm({ initial, portalUser }: { initial: FormsAccoun
         </div>
         <div>
           <label className={label} htmlFor="forms-from">Nombre visible</label>
-          <input id="forms-from" autoComplete="off" value={form.fromName} onChange={(e) => setForm({ ...form, fromName: e.target.value })} className={field} placeholder="Soundtec" />
+          <input id="forms-from" autoComplete="off" value={form.fromName} onChange={(e) => setForm({ ...form, fromName: e.target.value })} className={field} placeholder="SOUNDTEC" />
         </div>
         <p className="text-xs text-muted-foreground sm:col-span-3">Usa el mismo servidor y puertos que la casilla del portal. Las respuestas y rebotes de las invitaciones se leen de la casilla con la que salieron.</p>
         <div className="sm:col-span-3">

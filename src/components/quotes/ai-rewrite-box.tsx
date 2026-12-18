@@ -7,9 +7,9 @@ import { Textarea } from "@/components/ui/input";
 import { AiChangePreview } from "@/components/quotes/ai-change-preview";
 
 export const REWRITE_PRESETS = [
-  { label: "Más largo", instruction: "Hacelo más largo, con el mismo tono institucional de Soundtec." },
+  { label: "Más largo", instruction: "Hacelo más largo, con el mismo tono institucional de SOUNDTEC." },
   { label: "Más claro", instruction: "Explicálo mejor y más claro, sin perder datos legales ni comerciales." },
-  { label: "Más formal", instruction: "Más formal e institucional, tono Soundtec." },
+  { label: "Más formal", instruction: "Más formal e institucional, tono SOUNDTEC." },
 ] as const;
 
 type PreviewResult = {

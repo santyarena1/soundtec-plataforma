@@ -342,7 +342,7 @@ export default async function PortalDashboardPage() {
 
         <Card>
           <CardContent className="p-6">
-            <CardTitle>Novedades Soundtec</CardTitle>
+            <CardTitle>Novedades SOUNDTEC</CardTitle>
             <p className="muted-text mt-1">Comunicaciones del equipo.</p>
             <ul className="mt-4 space-y-4">
               {recentPosts.length === 0 ? (
@@ -406,10 +406,11 @@ function OrdersComingSoonCard() {
           </CardTitle>
           <Badge tone="muted">Próximamente</Badge>
         </div>
-        <p className="muted-text max-w-xl">
-          Estamos terminando la sección para armar y enviar pedidos desde el portal. Mientras tanto, para cotizar
-          escribile a tu vendedor de Soundtec: el catálogo y los precios de tu cuenta ya los ves acá.
-        </p>
+        <div className="muted-text max-w-xl space-y-2">
+          <p>Muy pronto vas a poder armar y enviar tus pedidos directamente desde este portal.</p>
+          <p>Recordá que los precios publicados son de lista y que sobre ellos debés aplicar los descuentos que te otorgó tu ejecutivo de cuentas.</p>
+          <p>Por el momento, las cotizaciones y los pedidos se siguen gestionando a través de tu contacto comercial habitual.</p>
+        </div>
       </CardContent>
     </Card>
   );

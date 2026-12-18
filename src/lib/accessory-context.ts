@@ -53,7 +53,7 @@ export async function evaluateAccessoryPolicy(input: {
   if (compatiblePrimaries.length === 0) {
     return {
       blocked: true,
-      blockedMessage: "Este accesorio no tiene productos principales compatibles configurados. Contactá a Soundtec.",
+      blockedMessage: "Este accesorio no tiene productos principales compatibles configurados. Contactá a SOUNDTEC.",
       needsAcknowledgement: false,
       compatiblePrimaries: [],
     };

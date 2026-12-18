@@ -38,7 +38,7 @@ export default async function AdminBrandsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Marcas" description="Marcas con las que opera Soundtec." actions={<NormalizeLogosButton />} />
+      <PageHeader title="Marcas" description="Marcas con las que opera SOUNDTEC." actions={<NormalizeLogosButton />} />
 
       <Card>
         <CardContent className="p-6">

@@ -52,8 +52,11 @@ De acuerdo a lo solicitado se extiende para su evaluación la presente cotizaci�
 export const AI_SECTION_STUB =
   "Se completa en Brief y planos (o a mano en Textos). La IA no inventa precios.";
 
+export const QUOTE_TAGLINE = "Equipamiento audiovisual para tus proyectos";
+const LEGACY_QUOTE_LOGO = "/quotes/soundtec-logo.png";
+
 export const QUOTE_CORPORATE_ASSETS = {
-  logo: "/quotes/soundtec-logo.png",
+  logo: "/quotes/soundtec-logo-sin-leyenda.png",
   header: "/quotes/soundtec-header.png",
   brands: "/quotes/soundtec-brands.png",
   iso: "/quotes/iso-iram-iqnet.jpeg",
@@ -71,7 +74,7 @@ export const QUOTE_MODULES: QuoteModuleDef[] = [
   },
   {
     key: "corporate_intro",
-    title: "Presentación Soundtec",
+    title: "Presentación SOUNDTEC",
     kind: "fixed",
     description: "Quiénes somos. Logo y texto institucional.",
     body: `SOUNDTEC es PARTNER AUTORIZADO y distribuidor para todo el territorio de la República Argentina de los fabricantes de los productos que son objeto de este presupuesto, por ende, contamos con su autorización para la comercialización, instalación, y servicio técnico.
@@ -89,7 +92,7 @@ SOUNDTEC, con más de 35 años de trayectoria, es hoy la única compañía argen
     title: "Disciplinas",
     kind: "fixed",
     description: "Franja opcional Audio · Video · Iluminación · UC · Control. No está en la COT Word.",
-    body: "Audio profesional · Video · Iluminación · Unified Communications · Control e integración.",
+    body: "Audio profesional · Video · Iluminación · Unified Communications · Control y automatización.",
     defaultOn: [],
   },
   {
@@ -180,7 +183,7 @@ El cliente deberá designar a una persona responsable para la coordinación gene
 
 Todo el staff técnico se forma de manera permanente en tecnologías y metodologías específicas, cumpliendo con certificaciones oficiales de fabricantes y organismos internacionales como AVIXA, CEDIA, AUDINATE, CRESTRON, SOUNDTUBE, ATLONA, entre otros.
 
-SOUNDTEC es la única empresa integradora de servicios audiovisuales del país certificada bajo norma ISO 9001, con alcance efectivo sobre todos sus procesos de servicio y producción. Esta certificación se mantiene en forma ininterrumpida desde 2006, con auditorías y renovaciones anuales.
+SOUNDTEC es la única empresa de servicios audiovisuales del país certificada bajo norma ISO 9001, con alcance efectivo sobre todos sus procesos de servicio y producción. Esta certificación se mantiene en forma ininterrumpida desde 2006, con auditorías y renovaciones anuales.
 
 Nuestro personal técnico se presenta uniformado, cumple con la normativa laboral vigente y cuenta con ART y Seguro de Vida Obligatorio.
 
@@ -313,7 +316,7 @@ export async function getCompanyIdentity() {
     brandsDisplayMode,
   ] = await Promise.all([
     getSetting("app.name", "SOUNDTEC"),
-    getSetting(QUOTE_SETTING_KEYS.companyTagline, "integramos tecnología"),
+    getSetting(QUOTE_SETTING_KEYS.companyTagline, QUOTE_TAGLINE),
     getSetting(QUOTE_SETTING_KEYS.companyAddress, "Av. Donato Alvarez 1526 (C1416BTR) C.A.B.A."),
     getSetting(QUOTE_SETTING_KEYS.companyPhone, SOUNDTEC_PHONE),
     getSetting(QUOTE_SETTING_KEYS.companyEmail, "info@soundtec.com.ar"),
@@ -330,13 +333,15 @@ export async function getCompanyIdentity() {
     getSetting(QUOTE_SETTING_KEYS.brandsDisplayMode, "collage"),
   ]);
   return {
-    name,
-    tagline,
+    name: (name || "SOUNDTEC").replace(/\bsoundtec\b/gi, "SOUNDTEC"),
+    // La leyenda vieja («integramos tecnología») ya no se usa aunque haya quedado guardada.
+    tagline: /integr/i.test(tagline) ? QUOTE_TAGLINE : tagline,
     address,
     phone: displayCompanyPhone(phone),
     email,
     web,
-    logoUrl: logoUrl || QUOTE_CORPORATE_ASSETS.logo,
+    // El logo viejo traía «integramos tecnología» dibujado: se usa la versión sin leyenda.
+    logoUrl: !logoUrl || logoUrl === LEGACY_QUOTE_LOGO ? QUOTE_CORPORATE_ASSETS.logo : logoUrl,
     headerUrl: headerUrl || QUOTE_CORPORATE_ASSETS.header,
     brandsUrl: brandsUrl || QUOTE_CORPORATE_ASSETS.brands,
     isoUrl: isoUrl || QUOTE_CORPORATE_ASSETS.iso,

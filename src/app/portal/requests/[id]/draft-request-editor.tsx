@@ -60,7 +60,7 @@ export function DraftRequestEditor({ requestId, items, projectDescription, subto
                 <CardTitle className="text-lg">Tu pedido en armado</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Acá reunís los productos que querés cotizar o pedir. Cuando esté lista,
-                  enviá el pedido a Soundtec.{" "}
+                  enviá el pedido a SOUNDTEC.{" "}
                   <Link href="/portal/products" className="text-accent underline">
                     Seguir agregando productos
                   </Link>
@@ -132,7 +132,7 @@ export function DraftRequestEditor({ requestId, items, projectDescription, subto
             <form action={sendRequest} className="space-y-4">
               <input type="hidden" name="requestId" value={requestId} />
               <div>
-                <Label htmlFor="projectDescription">Proyecto / contexto para Soundtec</Label>
+                <Label htmlFor="projectDescription">Proyecto / contexto para SOUNDTEC</Label>
                 <Textarea
                   id="projectDescription"
                   name="projectDescription"
@@ -152,7 +152,7 @@ export function DraftRequestEditor({ requestId, items, projectDescription, subto
                   Seguir agregando
                 </Link>
                 <Button type="submit" disabled={items.length === 0} size="lg">
-                  <Send className="h-4 w-4" /> Enviar a Soundtec
+                  <Send className="h-4 w-4" /> Enviar a SOUNDTEC
                 </Button>
               </div>
             </form>
@@ -214,7 +214,7 @@ export function DraftRequestEditor({ requestId, items, projectDescription, subto
             <p className="font-medium text-foreground">¿Cómo sigue?</p>
             <ol className="list-decimal list-inside space-y-0.5">
               <li>Enviás tu pedido.</li>
-              <li>El equipo Soundtec la revisa.</li>
+              <li>El equipo SOUNDTEC la revisa.</li>
               <li>Te responden con cotización oficial.</li>
               <li>Confirmás y avanzamos.</li>
             </ol>

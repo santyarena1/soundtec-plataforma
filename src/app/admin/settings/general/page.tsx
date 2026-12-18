@@ -23,7 +23,7 @@ export default async function SettingsGeneralPage() {
           label="Nombre del portal"
           hint="Aparece en el sidebar, los títulos y los mails."
           value={map.get("app.name") || ""}
-          placeholder="Soundtec"
+          placeholder="SOUNDTEC"
         />
         <SettingField
           settingKey="app.currency"

@@ -43,7 +43,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     return {
       title: `${brand.name} · Catálogo`,
       ...ogMeta({
-        title: `${brand.name} en Soundtec`,
+        title: `${brand.name} en SOUNDTEC`,
         description: `${brand.count.toLocaleString("es-AR")} productos con ficha técnica.`,
         image: ogImageUrl(`/api/og/brand/${brand.id}`),
       }),
@@ -51,7 +51,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   }
   return {
     title: "Catálogo",
-    ...ogMeta({ title: "Catálogo Soundtec", description: "Todas nuestras marcas, con la ficha técnica de cada producto.", image: siteCardUrl("catalogo") }),
+    ...ogMeta({ title: "Catálogo SOUNDTEC", description: "Todas nuestras marcas, con la ficha técnica de cada producto.", image: siteCardUrl("catalogo") }),
   };
 }
 

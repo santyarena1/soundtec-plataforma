@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return renderCard(
       {
         kind: "hero",
-        eyebrow: "Catálogo Soundtec",
+        eyebrow: "Catálogo SOUNDTEC",
         logo: await cardImage(bytes, { width: 620, height: 220 }),
         title: brand.logoUrl ? undefined : brand.name,
         subtitle: brand.count ? `${brand.count.toLocaleString("es-AR")} productos con ficha técnica` : "Consultá disponibilidad",

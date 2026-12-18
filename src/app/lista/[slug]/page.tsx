@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: list.name,
     robots: { index: false, follow: false },
     // Tarjeta al pegar el enlace: nombre de la lista con la estética del sitio, sin precios.
-    ...ogMeta({ title: list.name, description: list.description || "Preparada por el equipo de Soundtec.", image: ogImageUrl(`/api/og/list/${slug}`, list.updatedAt) }),
+    ...ogMeta({ title: list.name, description: list.description || "Preparada por el equipo de SOUNDTEC.", image: ogImageUrl(`/api/og/list/${slug}`, list.updatedAt) }),
   };
 }
 
@@ -65,7 +65,7 @@ export default async function PublicShareListPage({ params, searchParams }: { pa
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Soundtec · Lista de precios</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">SOUNDTEC · Lista de precios</p>
           <h1 className="heading-2 mt-1 text-2xl sm:text-3xl">{list.name}</h1>
           {list.description ? <p className="muted-text mt-2 max-w-2xl">{list.description}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
@@ -92,7 +92,7 @@ export default async function PublicShareListPage({ params, searchParams }: { pa
         )}
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          Precios en USD · referencia comercial Soundtec. Sujetos a confirmación al formalizar pedido.
+          Precios en USD · referencia comercial SOUNDTEC. Sujetos a confirmación al formalizar pedido.
         </p>
         {total > pageSize ? <div className="mt-4 flex justify-center gap-2">{page > 1 ? <Link className="text-sm text-accent" href={`?page=${page - 1}`}>Anterior</Link> : null}
           {page * pageSize < total ? <Link className="text-sm text-accent" href={`?page=${page + 1}`}>Siguiente</Link> : null}</div> : null}

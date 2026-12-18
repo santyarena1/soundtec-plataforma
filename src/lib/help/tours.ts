@@ -272,7 +272,7 @@ export const TOURS: TourDef[] = [
       {
         target: "dash-call",
         title: "Para llamar",
-        body: "Clientes que se están moviendo en el portal (miran fichas, guardan favoritos, preguntan a Soundtec AI) y no tienen una cotización abierta.",
+        body: "Clientes que se están moviendo en el portal (miran fichas, guardan favoritos, preguntan a SOUNDTEC AI) y no tienen una cotización abierta.",
       },
       {
         target: "dash-commercial",

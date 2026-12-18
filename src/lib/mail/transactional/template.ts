@@ -1,11 +1,25 @@
 /**
- * Plantilla de los mails del portal: la misma estética que las invitaciones
- * de formularios (tarjeta blanca, Inter/Segoe/Roboto, botón azul Soundtec),
- * con tablas y estilos en línea para Gmail, Outlook y el celular. Siempre con
- * versión de texto plano y el pie con los datos de Soundtec. Pura.
+ * Plantilla de los mails del portal (clientes, avisos al equipo y reportes):
+ * franja azul con el logo, título grande, cuerpo aireado, botón sólido,
+ * recuadro gris para lo secundario y pie tipo firma. Las piezas de marca están
+ * en `@/lib/mail/brand` y las comparten campañas e invitaciones. Siempre con
+ * versión de texto plano. Pura.
  */
-import { MAIL_FONT, SOUNDTEC_BLUE, escapeHtml } from "@/lib/mail/html";
-import { SOUNDTEC_PHONE, SOUNDTEC_SALES_EMAIL } from "@/lib/company-contact";
+import { MAIL_FONT, escapeHtml } from "@/lib/mail/html";
+import {
+  BRAND_NAVY,
+  BODY_TEXT,
+  INK,
+  MUTED_TEXT,
+  RULE,
+  brandHeader,
+  grayBox,
+  mailButton,
+  mailDocument,
+  paragraphHtml,
+  signatureFooter,
+  signatureText,
+} from "@/lib/mail/brand";
 
 export type MailDetail = { label: string; value: string };
 
@@ -17,31 +31,36 @@ export type MailSection = { title: string; aside?: string; intro?: string; rows:
 
 export type TransactionalContent = {
   subject: string;
-  /** Rótulo chico arriba del título («Acceso al portal», «Aviso interno»). */
+  /** Rótulo chico arriba del título («SOLICITUD RECIBIDA», «Aviso del portal»). */
   kicker: string;
   title: string;
+  /** Texto que se ve al lado del asunto en la bandeja (si falta, sale de los párrafos). */
+  preheader?: string;
   paragraphs: string[];
   details?: MailDetail[];
   /** Listas con título (van después de los párrafos). */
   sections?: MailSection[];
-  button?: { label: string; url: string };
+  /** `fallback`: texto antes del enlace visible («Si el botón no funciona…»). */
+  button?: { label: string; url: string; fallback?: string };
+  /** Párrafos después del botón (vencimiento del link, etc.). */
+  afterButton?: string[];
+  /** Recuadro gris (condiciones de uso, aclaraciones). */
+  box?: { title?: string; paragraphs: string[] };
+  /** Cierre en letra normal (consultas, teléfono). */
+  closing?: string;
   /** Texto chico al final (por qué le llega, qué hacer si no lo pidió). */
   note?: string;
-  /** Para avisos internos: sin el pie comercial. */
+  /** Para avisos internos: sin la línea de términos, con la marca de aviso automático. */
   internal?: boolean;
 };
 
 export type RenderedMail = { subject: string; html: string; text: string };
 
 const FONT = MAIL_FONT;
+const DEFAULT_FALLBACK = "Si el botón no funciona, copiá este enlace en el navegador:";
+export const INTERNAL_FOOTER = "Aviso automático del PORTAL SOUNDTEC";
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-}
+const row = (inner: string, padding = "0 48px") => `<tr><td class="px" style="padding:${padding}">${inner}</td></tr>`;
 
 function detailsHtml(details: MailDetail[]): string {
   const rows = details.filter((d) => d.label.trim() && d.value.trim()).slice(0, 14);
@@ -49,106 +68,95 @@ function detailsHtml(details: MailDetail[]): string {
   const body = rows
     .map(
       (d) =>
-        `<tr><td valign="top" style="padding:9px 14px 9px 0;width:34%;font-family:${FONT};font-size:12px;line-height:1.4;color:#64748b;border-bottom:1px solid #f0f1f3">${escapeHtml(d.label)}</td><td valign="top" style="padding:9px 0;font-family:${FONT};font-size:14px;line-height:1.45;color:#0f172a;font-weight:600;border-bottom:1px solid #f0f1f3">${escapeHtml(d.value).replace(/\n/g, "<br>")}</td></tr>`
+        `<tr><td valign="top" style="padding:10px 14px 10px 0;width:34%;font-family:${FONT};font-size:12px;line-height:1.4;color:${MUTED_TEXT};border-bottom:1px solid ${RULE}">${escapeHtml(d.label)}</td><td valign="top" style="padding:10px 0;font-family:${FONT};font-size:14px;line-height:1.45;color:${INK};font-weight:600;border-bottom:1px solid ${RULE}">${escapeHtml(d.value).replace(/\n/g, "<br>")}</td></tr>`
     )
     .join("");
-  return `<tr><td style="padding:6px 40px 4px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb">${body}</table></td></tr>`;
+  return row(`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid ${RULE};margin:0 0 20px">${body}</table>`);
 }
 
 function sectionHtml(section: MailSection): string {
   const rows = section.rows
-    .map((row) => {
-      const label = row.url
-        ? `<a href="${escapeHtml(row.url)}" style="color:#0f172a;text-decoration:none;font-weight:600">${escapeHtml(row.label)}</a>`
-        : `<span style="color:#0f172a;font-weight:600">${escapeHtml(row.label)}</span>`;
-      const hint = row.hint ? `<br><span style="font-size:12px;color:#64748b;font-weight:400">${escapeHtml(row.hint)}</span>` : "";
-      const value = row.value
-        ? `<td valign="top" align="right" style="padding:8px 0 8px 12px;font-family:${FONT};font-size:13px;line-height:1.45;color:#334155;white-space:nowrap;border-bottom:1px solid #f0f1f3">${escapeHtml(row.value)}</td>`
-        : `<td style="border-bottom:1px solid #f0f1f3"></td>`;
-      return `<tr><td valign="top" style="padding:8px 0;font-family:${FONT};font-size:14px;line-height:1.45;border-bottom:1px solid #f0f1f3">${label}${hint}</td>${value}</tr>`;
+    .map((r) => {
+      const label = r.url
+        ? `<a href="${escapeHtml(r.url)}" style="color:${INK};text-decoration:none;font-weight:600">${escapeHtml(r.label)}</a>`
+        : `<span style="color:${INK};font-weight:600">${escapeHtml(r.label)}</span>`;
+      const hint = r.hint ? `<br><span style="font-size:12px;color:${MUTED_TEXT};font-weight:400">${escapeHtml(r.hint)}</span>` : "";
+      const value = r.value
+        ? `<td valign="top" align="right" style="padding:9px 0 9px 12px;font-family:${FONT};font-size:13px;line-height:1.45;color:${BODY_TEXT};white-space:nowrap;border-bottom:1px solid ${RULE}">${escapeHtml(r.value)}</td>`
+        : `<td style="border-bottom:1px solid ${RULE}"></td>`;
+      return `<tr><td valign="top" style="padding:9px 0;font-family:${FONT};font-size:14px;line-height:1.45;border-bottom:1px solid ${RULE}">${label}${hint}</td>${value}</tr>`;
     })
     .join("");
   const aside = section.aside
-    ? `<td align="right" style="padding-top:14px;font-family:${FONT};font-size:12px;color:#64748b;font-weight:600;white-space:nowrap">${escapeHtml(section.aside)}</td>`
+    ? `<td align="right" style="padding-top:14px;font-family:${FONT};font-size:12px;color:${MUTED_TEXT};font-weight:600;white-space:nowrap">${escapeHtml(section.aside)}</td>`
     : "";
-  const intro = section.intro ? `<p style="margin:0 0 6px;font-family:${FONT};font-size:14px;line-height:1.55;color:#334155">${escapeHtml(section.intro)}</p>` : "";
+  const intro = section.intro ? paragraphHtml(section.intro, { size: 14, margin: "0 0 6px" }) : "";
   const more = section.more
-    ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:13px"><a href="${escapeHtml(section.more.url)}" style="color:${SOUNDTEC_BLUE};font-weight:600;text-decoration:none">${escapeHtml(section.more.label)} &rarr;</a></p>`
+    ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:13px"><a href="${escapeHtml(section.more.url)}" style="color:${BRAND_NAVY};font-weight:700;text-decoration:none">${escapeHtml(section.more.label)} &rarr;</a></p>`
     : "";
-  return `<tr><td style="padding:14px 40px 10px">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #e5e7eb;margin:0 0 6px"><tr><td style="padding-top:14px;font-family:${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#0f172a;font-weight:700">${escapeHtml(section.title)}</td>${aside}</tr></table>
-${intro}${rows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>` : ""}${more}
-</td></tr>`;
+  return row(
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${BRAND_NAVY};margin:0 0 6px"><tr><td style="padding-top:14px;font-family:${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:${INK};font-weight:700">${escapeHtml(section.title)}</td>${aside}</tr></table>
+${intro}${rows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table>` : ""}${more}`,
+    "6px 48px 22px"
+  );
 }
 
 function sectionText(section: MailSection): string {
-  const lines = section.rows.map((row) => `- ${row.label}${row.value ? `: ${row.value}` : ""}${row.hint ? ` (${row.hint})` : ""}${row.url ? `\n  ${row.url}` : ""}`);
+  const lines = section.rows.map((r) => `- ${r.label}${r.value ? `: ${r.value}` : ""}${r.hint ? ` (${r.hint})` : ""}${r.url ? `\n  ${r.url}` : ""}`);
   return [`${section.title.toUpperCase()}${section.aside ? ` · ${section.aside}` : ""}`, section.intro ?? "", ...lines, section.more ? `${section.more.label}: ${section.more.url}` : ""]
     .filter(Boolean)
     .join("\n");
 }
 
-function footerLines(portalUrl: string): string[] {
-  return ["Soundtec · Integración audiovisual", `Tel. ${SOUNDTEC_PHONE} · ${SOUNDTEC_SALES_EMAIL}`, hostOf(portalUrl)];
+function buttonHtml(button: NonNullable<TransactionalContent["button"]>, afterButton: string[]): string {
+  const after = afterButton.map((p) => paragraphHtml(p)).join("");
+  const fallback = `<p style="margin:0 0 24px;font-family:${FONT};font-size:13px;line-height:1.55;color:${MUTED_TEXT}">${escapeHtml(button.fallback ?? DEFAULT_FALLBACK)}<br><a href="${escapeHtml(button.url)}" style="color:${BRAND_NAVY};word-break:break-all">${escapeHtml(button.url)}</a></p>`;
+  const label = button.label.trim().endsWith("→") ? button.label.trim() : `${button.label.trim()} →`;
+  return row(`${mailButton(label, button.url)}<div style="height:24px;line-height:24px;font-size:1px">&nbsp;</div>${after}${fallback}`);
 }
 
-export function renderTransactional(content: TransactionalContent, portalUrl: string): RenderedMail {
-  const preheader = content.paragraphs.join(" ").replace(/\s+/g, " ").slice(0, 140);
-  const paragraphs = content.paragraphs
-    .map((p) => `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.65;color:#334155">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
-    .join("");
-  const button = content.button
-    ? `<tr><td style="padding:18px 40px 6px">
-<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:${SOUNDTEC_BLUE};border-radius:12px">
-<a href="${escapeHtml(content.button.url)}" style="display:inline-block;padding:15px 28px;font-family:${FONT};font-size:16px;font-weight:600;letter-spacing:0.2px;color:#ffffff;text-decoration:none;border-radius:12px">${escapeHtml(content.button.label)} &rarr;</a>
-</td></tr></table>
-<p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#9ca3af">Si el botón no funciona, copiá este enlace en el navegador:<br><a href="${escapeHtml(content.button.url)}" style="color:#6b7280;word-break:break-all">${escapeHtml(content.button.url)}</a></p>
-</td></tr>`
-    : "";
-  const note = content.note
-    ? `<tr><td style="padding:22px 40px 30px"><p style="margin:0;padding-top:16px;border-top:1px solid #f0f1f3;font-size:12px;line-height:1.55;color:#9ca3af">${escapeHtml(content.note).replace(/\n/g, "<br>")}</p></td></tr>`
-    : `<tr><td style="padding:0 0 26px"></td></tr>`;
-  const footer = content.internal
-    ? `<p style="margin:18px 0 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9ca3af">Soundtec Portal · aviso automático</p>`
-    : footerLines(portalUrl)
-        .map((line, i) =>
-          i === 0
-            ? `<p style="margin:18px 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9ca3af">${escapeHtml(line)}</p>`
-            : `<p style="margin:0;font-size:12px;line-height:1.6;color:#9ca3af">${escapeHtml(line)}</p>`
-        )
-        .join("");
+export function renderTransactional(content: TransactionalContent, _portalUrl: string): RenderedMail {
+  const preheader = content.preheader ?? content.paragraphs.filter((p) => !/^Hola\b[^,]*,$/.test(p.trim())).join(" ");
+  const paragraphs = content.paragraphs.map((p) => paragraphHtml(p)).join("");
+  const rows = [
+    brandHeader("PORTAL SOUNDTEC"),
+    row(
+      `<p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.4;letter-spacing:2.5px;text-transform:uppercase;color:${BRAND_NAVY};font-weight:700">${escapeHtml(content.kicker)}</p>
+<h1 class="h1" style="margin:10px 0 24px;font-family:${FONT};font-size:30px;line-height:1.2;color:${INK};font-weight:700;letter-spacing:-0.4px">${escapeHtml(content.title)}</h1>
+${paragraphs}`,
+      "40px 48px 8px"
+    ),
+    ...(content.sections ?? []).map(sectionHtml),
+    detailsHtml(content.details ?? []),
+    content.button ? buttonHtml(content.button, content.afterButton ?? []) : (content.afterButton ?? []).map((p) => row(paragraphHtml(p))).join(""),
+    content.box ? row(`${grayBox(content.box)}<div style="height:24px;line-height:24px;font-size:1px">&nbsp;</div>`) : "",
+    content.closing ? row(paragraphHtml(content.closing, { size: 15 })) : "",
+    content.note
+      ? row(`<p style="margin:0;padding-top:16px;border-top:1px solid ${RULE};font-family:${FONT};font-size:13px;line-height:1.55;color:${MUTED_TEXT}">${escapeHtml(content.note).replace(/\n/g, "<br>")}</p>`, "4px 48px 8px")
+      : "",
+    `<tr><td style="height:24px;line-height:24px;font-size:1px">&nbsp;</td></tr>`,
+    signatureFooter(content.internal ? [escapeHtml(INTERNAL_FOOTER)] : []),
+  ].join("\n");
 
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"><title>${escapeHtml(content.subject)}</title></head>
-<body style="margin:0;padding:0;background:#eef0f3;font-family:${FONT};-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef0f3;padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e5e7eb;border-radius:18px;overflow:hidden">
-<tr><td style="background:${SOUNDTEC_BLUE};padding:18px 40px"><p style="margin:0;font-family:${FONT};font-size:15px;letter-spacing:5px;font-weight:700;color:#ffffff">SOUNDTEC</p></td></tr>
-<tr><td style="padding:32px 40px 4px">
-<p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#64748b;font-weight:600">${escapeHtml(content.kicker)}</p>
-<h1 style="margin:10px 0 20px;font-family:${FONT};font-size:26px;line-height:1.25;color:#0f172a;font-weight:700;letter-spacing:-0.3px">${escapeHtml(content.title)}</h1>
-${paragraphs}
-</td></tr>
-${(content.sections ?? []).map(sectionHtml).join("\n")}
-${detailsHtml(content.details ?? [])}
-${button}
-${note}
-</table>
-${footer}
-</td></tr></table></body></html>`;
+  const html = mailDocument({ title: content.subject, preheader, rows });
 
   const detailText = (content.details ?? [])
     .filter((d) => d.label.trim() && d.value.trim())
     .map((d) => `${d.label}: ${d.value}`)
     .join("\n");
+  const button = content.button;
   const text = [
+    content.kicker.toUpperCase(),
     content.title,
     content.paragraphs.join("\n\n"),
     ...(content.sections ?? []).map(sectionText),
     detailText,
-    content.button ? `${content.button.label}: ${content.button.url}` : "",
+    button ? `${button.label}: ${button.url}` : "",
+    (content.afterButton ?? []).join("\n\n"),
+    content.box ? [content.box.title?.toUpperCase() ?? "", ...content.box.paragraphs].filter(Boolean).join("\n\n") : "",
+    content.closing ?? "",
     content.note ?? "",
-    content.internal ? "Soundtec Portal · aviso automático" : `--\n${footerLines(portalUrl).join("\n")}`,
+    `--\n${signatureText()}${content.internal ? `\n${INTERNAL_FOOTER}` : ""}`,
   ]
     .filter(Boolean)
     .join("\n\n");

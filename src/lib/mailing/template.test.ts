@@ -53,7 +53,7 @@ test("plantilla: personaliza asunto y cuerpo, escapa HTML y lleva enlace de baja
   assert.match(mail.html, /x=1&amp;y=2/);
   assert.match(mail.html, /href="https:\/\/www\.soundtecportal\.com\.ar\/baja\/tok"/);
   assert.match(mail.html, /Av\. Siempreviva 742/);
-  assert.match(mail.html, /logo_soundtec\.png/);
+  assert.match(mail.html, /src="https:\/\/www\.soundtecportal\.com\.ar\/mail\/logo-soundtec@2x\.png"/);
   assert.match(mail.html, /Stock disponible/);
   assert.match(mail.text, /Hola Ana,/);
   assert.match(mail.text, /el catálogo \(\/catalogo\)/);

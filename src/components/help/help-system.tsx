@@ -359,7 +359,7 @@ type DockTab = "sistema" | "productos";
 const PRODUCT_WELCOME: ChatMsg = {
   role: "assistant",
   content:
-    "Preguntame por el catálogo: un modelo puntual, una especificación, qué productos cumplen una condición o qué le conviene a un cliente. Respondo solo con fichas de Soundtec, y desde acá también veo costo y stock.",
+    "Preguntame por el catálogo: un modelo puntual, una especificación, qué productos cumplen una condición o qué le conviene a un cliente. Respondo solo con fichas de SOUNDTEC, y desde acá también veo costo y stock.",
 };
 
 const PRODUCT_EXAMPLES = [
@@ -524,7 +524,7 @@ export function HelpDock() {
             <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2">
               <div>
                 <p className="text-sm font-semibold">{onProducts ? "Asistente de productos" : "Asistente de ayuda"}</p>
-                <p className="text-[11px] text-muted-foreground">{onProducts ? "Catálogo de Soundtec" : screen.title}</p>
+                <p className="text-[11px] text-muted-foreground">{onProducts ? "Catálogo de SOUNDTEC" : screen.title}</p>
               </div>
               <button
                 type="button"

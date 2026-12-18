@@ -68,7 +68,7 @@ export function findGenericPhrases(text: string): string[] {
   return found;
 }
 
-export const TONE_RULES = `REGISTRO: ingeniero comercial de un integrador audiovisual porteño. Frases cortas. Cada oración dice algo verificable (qué equipo, dónde, para qué). Voseo formal o impersonal, nunca tuteo.
+export const TONE_RULES = `REGISTRO: ingeniero comercial de un distribuidor porteño de equipamiento audiovisual. Frases cortas. Cada oración dice algo verificable (qué equipo, dónde, para qué). Voseo formal o impersonal, nunca tuteo.
 PROHIBIDAS estas frases y sus variantes: ${GENERIC_PHRASES.map((p) => `«${p}»`).join(", ")}.
 Nada de adjetivos de folleto. Si no hay un dato, no lo rellenes: omitilo.
 

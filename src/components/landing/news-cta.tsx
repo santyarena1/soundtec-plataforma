@@ -59,7 +59,7 @@ export function News({ posts }: { posts: Post[] }) {
 }
 
 export function AccessCta() {
-  const subject = encodeURIComponent("Solicitud de acceso al portal Soundtec");
+  const subject = encodeURIComponent("Solicitud de acceso al portal SOUNDTEC");
   const body = encodeURIComponent(
     "Hola, quiero una cuenta en el portal de clientes.\n\nEmpresa:\nCUIT:\nNombre y cargo:\nTeléfono:\nRubro / tipo de proyectos:\n"
   );
@@ -72,7 +72,7 @@ export function AccessCta() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/60">Acceso</p>
             <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              ¿Trabajás con Soundtec? Tu cuenta ya tiene un lugar acá.
+              ¿Trabajás con SOUNDTEC? Tu cuenta ya tiene un lugar acá.
             </h2>
             <p className="mt-4 max-w-xl text-primary-foreground/75">
               Las cuentas se habilitan a mano por nuestro equipo comercial, con las condiciones de tu empresa ya

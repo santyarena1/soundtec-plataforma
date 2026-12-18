@@ -40,7 +40,7 @@ export function buildHelpKnowledge(): string {
   );
 
   return [
-    "Documentación interna de la plataforma Soundtec (admin).",
+    "Documentación interna de la plataforma SOUNDTEC (admin).",
     "El cliente del portal NO ve el editor de cotizaciones: solo descarga PDF.",
     "Si algo parece un bug, pedí que creen un ticket al desarrollador desde este chat.",
     "",

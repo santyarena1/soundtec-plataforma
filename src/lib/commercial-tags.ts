@@ -11,7 +11,7 @@
 export const COMMERCIAL_TAGS = [
   { key: "A_PEDIDO", label: "A pedido", hint: "Se trae a pedido: puede demorar o no reponerse.", className: "bg-[#1e3553] text-white" },
   { key: "LIQUIDACION", label: "Liquidación", hint: "Precio de liquidación hasta agotar stock.", className: "bg-[#b4232c] text-white" },
-  { key: "ULTIMAS_UNIDADES", label: "Últimas unidades", hint: "Quedan pocas en el stock de Soundtec y no se reponen.", className: "bg-[#8a5a00] text-white" },
+  { key: "ULTIMAS_UNIDADES", label: "Últimas unidades", hint: "Quedan pocas en el stock de SOUNDTEC y no se reponen.", className: "bg-[#8a5a00] text-white" },
   { key: "NOVEDAD", label: "Novedad", hint: "Producto nuevo en el catálogo.", className: "bg-[#0f766e] text-white" },
 ] as const;
 

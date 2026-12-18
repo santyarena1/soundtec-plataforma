@@ -129,7 +129,7 @@ export function LoginForm({ callbackUrl, initialError }: LoginFormProps) {
           <Label htmlFor="code" required>
             Código de verificación
           </Label>
-          <p className="text-xs text-muted-foreground">Abrí la app de autenticación (Google Authenticator u otra) y escribí el código de 6 dígitos de Soundtec.</p>
+          <p className="text-xs text-muted-foreground">Abrí la app de autenticación (Google Authenticator u otra) y escribí el código de 6 dígitos de SOUNDTEC.</p>
           <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} autoFocus className="h-11 text-center text-lg tracking-[0.3em]" required />
         </div>
       ) : null}

@@ -159,12 +159,12 @@ export async function describeQuotePlanImage(imageUrl: string): Promise<string> 
         {
           role: "system",
           content:
-            "Describí el plano o foto de obra para un integrador audiovisual. Zonas, distancias visibles, equipamiento existente, restricciones. Sin inventar medidas exactas si no se leen. Español técnico corto.",
+            "Describí el plano o foto de obra para armar una cotización de equipamiento audiovisual. Zonas, distancias visibles, equipamiento existente, restricciones. Sin inventar medidas exactas si no se leen. Español técnico corto.",
         },
         {
           role: "user",
           content: [
-            { type: "text", text: "Qué se ve en este plano o foto, útil para armar una cotización Soundtec." },
+            { type: "text", text: "Qué se ve en este plano o foto, útil para armar una cotización SOUNDTEC." },
             { type: "image_url", image_url: { url: imageUrl } },
           ],
         },
@@ -176,7 +176,7 @@ export async function describeQuotePlanImage(imageUrl: string): Promise<string> 
   }
 }
 
-const SOUNDTEC_VOICE = `Escribís propuestas técnico-comerciales para SOUNDTEC S.R.L. (integrador audiovisual argentino).
+const SOUNDTEC_VOICE = `Escribís propuestas técnico-comerciales para SOUNDTEC S.R.L. (distribuidor argentino de equipamiento audiovisual).
 Tono: ingeniero comercial serio. Frases cortas, datos, sin adjetivos vacíos, sin “innovador/revolucionario/cutting-edge”, sin estructura de blog.
 No inventes SKU, watts, protocolos, capacidades ni precios. Si no hay dato, omitilo: nunca escribas «[a confirmar]» ni marcadores parecidos.
 Español rioplatense formal.`;

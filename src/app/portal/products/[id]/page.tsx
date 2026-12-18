@@ -444,7 +444,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 <div className="border-t border-border pt-3 text-sm">
                   <p className="font-medium text-foreground">¿Necesitás más información o cotizar este producto?</p>
                   <p className="mt-1 text-muted-foreground">
-                    Hablá con Soundtec:{" "}
+                    Hablá con SOUNDTEC:{" "}
                     <a href={salesMailHref(`Consulta por ${productTitle(product)}`)} className="font-medium text-primary hover:underline">
                       {SOUNDTEC_SALES_EMAIL}
                     </a>{" "}

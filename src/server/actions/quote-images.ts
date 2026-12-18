@@ -144,7 +144,7 @@ export async function generateQuoteConceptImage(input: {
   const OpenAI = (await import("openai")).default;
   const client = new OpenAI({ apiKey: imageKey });
 
-  const prompt = `Diagrama conceptual sobrio, estilo documentación de integrador audiovisual, fondo blanco, sin texto inventado de marcas, sin fotorealismo de una obra real. ${input.prompt}. Leyenda implícita: imagen conceptual.`;
+  const prompt = `Diagrama conceptual sobrio, estilo documentación técnica audiovisual, fondo blanco, sin texto inventado de marcas, sin fotorealismo de una obra real. ${input.prompt}. Leyenda implícita: imagen conceptual.`;
   const img = await client.images.generate({
     model: "dall-e-3",
     prompt,

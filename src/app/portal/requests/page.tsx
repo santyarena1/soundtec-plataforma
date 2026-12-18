@@ -86,7 +86,7 @@ export default async function RequestsPage() {
       ) : null}
 
       {sentRequests.length === 0 ? (
-        <TableEmpty message="Todavía no enviaste pedidos a Soundtec. Armá la primera desde el catálogo." />
+        <TableEmpty message="Todavía no enviaste pedidos a SOUNDTEC. Armá la primera desde el catálogo." />
       ) : (
         <>
           <h2 className="text-sm font-semibold text-muted-foreground">Historial enviado</h2>

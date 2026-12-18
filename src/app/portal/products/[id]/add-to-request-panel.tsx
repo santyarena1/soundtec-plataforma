@@ -217,7 +217,7 @@ export function AddToRequestPanel({
           </div>
 
           <div>
-            <Label htmlFor="userNotes">Notas para Soundtec (opcional)</Label>
+            <Label htmlFor="userNotes">Notas para SOUNDTEC (opcional)</Label>
             <Textarea
               id="userNotes"
               name="userNotes"

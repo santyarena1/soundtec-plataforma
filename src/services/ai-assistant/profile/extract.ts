@@ -38,7 +38,7 @@ export interface ExtractedProfile {
   keywords: string[];
 }
 
-export const EXTRACT_SYSTEM_PROMPT = `Clasificás productos de audio, video y control profesional para el catálogo de Soundtec.
+export const EXTRACT_SYSTEM_PROMPT = `Clasificás productos de audio, video y control profesional para el catálogo de SOUNDTEC.
 
 Leés la ficha de UN producto y devolvés su clasificación canónica. Trabajás SOLO con lo que dice la ficha:
 si un dato no está, va "UNKNOWN" o la lista vacía. Nunca completes con conocimiento general del modelo.

@@ -65,8 +65,8 @@ export async function catalogQrPng(url = catalogQrUrl()): Promise<Buffer> {
  */
 export async function catalogQrPdf(url = catalogQrUrl()): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle("QR permanente · Catálogo Soundtec");
-  pdf.setAuthor("Soundtec");
+  pdf.setTitle("QR permanente · Catálogo SOUNDTEC");
+  pdf.setAuthor("SOUNDTEC");
   pdf.setSubject(url);
   const pageW = 100 * MM;
   const pageH = 130 * MM;
@@ -88,7 +88,7 @@ export async function catalogQrPdf(url = catalogQrUrl()): Promise<Uint8Array> {
     page.drawText(text, { x: (pageW - width) / 2, y, size: sizePt, font, color });
   };
   const textTop = top - qrSide - 11 * MM;
-  center("Catálogo Soundtec", bold, 17, textTop);
+  center("Catálogo SOUNDTEC", bold, 17, textTop);
   center("Escaneá y conocé todas nuestras marcas", regular, 10.5, textTop - 6.5 * MM, GRAY);
   center(url.replace(/^https?:\/\//, ""), regular, 8, textTop - 12 * MM, GRAY);
 

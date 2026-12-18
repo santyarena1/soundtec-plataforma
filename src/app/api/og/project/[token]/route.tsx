@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
         eyebrow: "Proyecto",
         logo: await cardImage(await loadImageBytes(SOUNDTEC_LOGO_PATH, origin), { width: 260, height: 130 }),
         title: project.name,
-        subtitle: "Planos, conexiones y equipos preparados por Soundtec",
+        subtitle: "Planos, conexiones y equipos preparados por SOUNDTEC",
       },
       { origin, seed: `project-${project.id}` },
     );

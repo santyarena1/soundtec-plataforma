@@ -26,7 +26,7 @@ export function AuthShell({ kicker, title, subtitle, children, footer, brands, t
         <div className="pointer-events-none absolute -right-40 -top-40 h-[30rem] w-[30rem] rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -bottom-56 left-[12%] h-[28rem] w-[28rem] rounded-full border border-white/5" />
 
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.3em] text-white/60">Portal B2B Soundtec</p>
+        <p className="relative text-[11px] font-semibold uppercase tracking-[0.3em] text-white/60">Portal B2B SOUNDTEC</p>
 
         <div className="relative flex max-w-xl flex-col items-center">
           <h2 className="text-4xl font-semibold leading-[1.08] tracking-tight xl:text-5xl">
@@ -56,9 +56,9 @@ export function AuthShell({ kicker, title, subtitle, children, footer, brands, t
       {/* min-w-0: la cinta de logos es más ancha que la pantalla. Sin esto la
           columna crece con ella y, en el celular, el formulario queda fuera de la vista. */}
       <div className="flex min-h-dvh min-w-0 flex-col px-6 py-8 sm:px-12 lg:px-16 lg:py-12">
-        <Link href="/" className="self-center" aria-label="Soundtec — inicio">
+        <Link href="/" className="self-center" aria-label="SOUNDTEC — inicio">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/logo_soundtec.png" alt="Soundtec" className="h-16 w-auto sm:h-20" />
+          <img src="/landing/logo_soundtec.png" alt="SOUNDTEC" className="h-16 w-auto sm:h-20" />
         </Link>
 
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10 text-center">

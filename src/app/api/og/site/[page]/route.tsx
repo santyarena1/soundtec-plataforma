@@ -6,12 +6,12 @@ import type { SiteCardPage } from "@/lib/og/meta";
 export const runtime = "nodejs";
 
 const PAGES: Record<SiteCardPage, { eyebrow?: string; title: string; subtitle?: string }> = {
-  home: { title: "Soluciones audiovisuales profesionales", subtitle: "Audio, video, control y automatización para proyectos integrados" },
+  home: { title: "Soluciones audiovisuales profesionales", subtitle: "Equipamiento audiovisual para tus proyectos" },
   catalogo: { eyebrow: "Catálogo", title: "Todas nuestras marcas en un solo lugar" },
-  portal: { eyebrow: "Portal de clientes", title: "Precios, pedidos y cotizaciones", subtitle: "Ingresá con tu cuenta de Soundtec" },
-  expo: { eyebrow: "Soundtec en la expo", title: "Conocé nuestras marcas" },
+  portal: { eyebrow: "Portal de clientes", title: "Precios, pedidos y cotizaciones", subtitle: "Ingresá con tu cuenta de SOUNDTEC" },
+  expo: { eyebrow: "SOUNDTEC en la expo", title: "Conocé nuestras marcas" },
   consultar: { eyebrow: "Consultas", title: "Contanos qué necesitás" },
-  solicitar: { eyebrow: "Cuenta de cliente", title: "Pedí tu cuenta en Soundtec", subtitle: "Precios de distribuidor, pedidos y cotizaciones en un solo lugar" },
+  solicitar: { eyebrow: "Cuenta de cliente", title: "Pedí tu cuenta en SOUNDTEC", subtitle: "Precios de distribuidor, pedidos y cotizaciones en un solo lugar" },
 };
 
 /** Tarjeta general: logo de Soundtec, el título de la sección y la fila de marcas. */

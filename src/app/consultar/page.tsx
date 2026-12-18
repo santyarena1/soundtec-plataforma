@@ -9,7 +9,7 @@ import { ogMeta, siteCardUrl } from "@/lib/og/meta";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Consultá disponibilidad",
-  ...ogMeta({ title: "Consultá disponibilidad · Soundtec", description: "Contanos qué necesitás y te respondemos con disponibilidad y precios.", image: siteCardUrl("consultar") }),
+  ...ogMeta({ title: "Consultá disponibilidad · SOUNDTEC", description: "Contanos qué necesitás y te respondemos con disponibilidad y precios.", image: siteCardUrl("consultar") }),
 };
 
 /**

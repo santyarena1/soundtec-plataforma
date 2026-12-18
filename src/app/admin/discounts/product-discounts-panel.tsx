@@ -127,7 +127,7 @@ export function ManufacturerPromosPanel({ rows }: { rows: ManufacturerPromoRow[]
           <h2 className="heading-3">Etiquetas de oferta del fabricante</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Textos tipo “-50% OFF” o “ON SALE” copiados del portal del proveedor. No son un
-            descuento de Soundtec y ya no se muestran al cliente. Acá podés borrarlos del back.
+            descuento de SOUNDTEC y ya no se muestran al cliente. Acá podés borrarlos del back.
           </p>
         </div>
         {rows.length > 0 ? (

@@ -77,7 +77,7 @@ export function Composer({
         </button>
       </div>
       <p className="mx-auto mt-1.5 max-w-3xl text-center text-[11px] text-muted-foreground">
-        Respondo con la información técnica del catálogo de Soundtec.
+        Respondo con la información técnica del catálogo de SOUNDTEC.
       </p>
     </form>
   );

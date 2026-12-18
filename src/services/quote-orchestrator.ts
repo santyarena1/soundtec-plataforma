@@ -243,7 +243,7 @@ items: equipos que faltan para el sistema, NO los que ya están cargados. search
 No pongas precios.`;
 
 const SECTION_RULES = `${SOUNDTEC_VOICE}
-Redactás los módulos de proyecto de una COT Soundtec. Devolvés JSON { sections: [{ type, body }] } con un elemento por cada tipo pedido.
+Redactás los módulos de proyecto de una COT SOUNDTEC. Devolvés JSON { sections: [{ type, body }] } con un elemento por cada tipo pedido.
 ${NO_COMMERCIAL_RULE}
 Contenido de cada tipo:
 - proposal («Nuestra propuesta»): 2 a 3 párrafos. Qué problema del cliente se resuelve y cómo lo resuelven los equipos cargados.

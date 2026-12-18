@@ -7,17 +7,38 @@
  * casilla (p. ej. comercial@) está el Reply-To.
  */
 import { isEmail, normalizeEmail } from "@/lib/mail/address";
+import { CLIENT_MAIL_KINDS, type MailKind } from "./kinds";
 
 export type Channel = "smtp" | "resend";
 export type Address = { name: string; address: string };
 
-export const DEFAULT_FROM_NAME = "Soundtec Portal";
-export const DEFAULT_RESEND_FROM = "Soundtec Portal <no-responder@soundtecportal.com.ar>";
+export const DEFAULT_FROM_NAME = "SOUNDTEC Portal";
+export const DEFAULT_RESEND_FROM = "SOUNDTEC Portal <no-responder@soundtecportal.com.ar>";
+/** Nombre visible de los mails a clientes (alta, aprobación, claves): pedido de la gerencia comercial. */
+export const CLIENT_FROM_NAME = "SOUNDTEC | Portal Clientes";
+
+/** La marca siempre en mayúsculas en lo que ve el destinatario. */
+export function brandCase(text: string): string {
+  return text.replace(/\bsoundtec\b/gi, "SOUNDTEC");
+}
+
+/** Nombre visible forzado para un tipo de mail (null = el configurado en la casilla). */
+export function displayNameFor(kind: MailKind): string | null {
+  return (CLIENT_MAIL_KINDS as readonly string[]).includes(kind) ? CLIENT_FROM_NAME : null;
+}
+
+/** Cambia el nombre visible de un From (objeto o «Nombre <mail>») sin tocar la dirección. */
+export function withDisplayName(from: Address | string, name: string): Address | string {
+  if (typeof from !== "string") return { ...from, name: cleanDisplayName(name) };
+  const match = from.match(/<([^>]+)>\s*$/);
+  const address = (match ? match[1]! : from).trim();
+  return `${cleanDisplayName(name)} <${address}>`;
+}
 export const DEFAULT_HOURLY_LIMIT = 200;
 
 /** Nombre visible sin caracteres que rompan el encabezado. */
 export function cleanDisplayName(name: string | null | undefined): string {
-  const clean = String(name ?? "").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim();
+  const clean = brandCase(String(name ?? "")).replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim();
   return clean.slice(0, 80) || DEFAULT_FROM_NAME;
 }
 
@@ -42,7 +63,9 @@ export function resolveReplyTo(replyTo: string | null | undefined, sender: strin
  * verificado); las respuestas igual vuelven a la casilla configurada.
  */
 export function resendEnvelope(input: { resendFrom?: string | null; replyTo?: string | null; accountUser?: string | null }): { from: string; replyTo?: string } {
-  const from = input.resendFrom?.trim() || DEFAULT_RESEND_FROM;
+  const configured = input.resendFrom?.trim() || DEFAULT_RESEND_FROM;
+  const named = configured.match(/^"?(.*?)"?\s*<[^>]+>\s*$/);
+  const from = named && named[1]!.trim() ? (withDisplayName(configured, named[1]!) as string) : configured;
   const reply = normalizeEmail(input.replyTo) || normalizeEmail(input.accountUser);
   return { from, replyTo: reply && isEmail(reply) ? reply : undefined };
 }

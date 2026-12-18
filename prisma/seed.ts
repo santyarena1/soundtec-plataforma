@@ -15,8 +15,8 @@ function slugify(value: string) {
 
 async function main() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@soundtec.com.ar";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "Soundtec!2026";
-  const adminName = process.env.SEED_ADMIN_NAME || "Administrador Soundtec";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "SOUNDTEC!2026";
+  const adminName = process.env.SEED_ADMIN_NAME || "Administrador SOUNDTEC";
 
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
@@ -33,7 +33,7 @@ async function main() {
       name: adminName,
       passwordHash,
       role: UserRole.SUPER_ADMIN,
-      companyName: "Soundtec S.R.L.",
+      companyName: "SOUNDTEC S.R.L.",
       isActive: true,
     },
   });
@@ -81,7 +81,7 @@ async function main() {
 
   // Configuración global
   const settings: Array<{ key: string; value: string; isSecret?: boolean; description?: string }> = [
-    { key: "app.name", value: process.env.APP_NAME || "Soundtec", description: "Nombre comercial del portal." },
+    { key: "app.name", value: process.env.APP_NAME || "SOUNDTEC", description: "Nombre comercial del portal." },
     { key: "app.currency", value: process.env.DEFAULT_CURRENCY || "USD", description: "Moneda principal." },
     { key: "app.global_margin_percent", value: process.env.DEFAULT_GLOBAL_MARGIN_PERCENT || "35", description: "Margen global por defecto (%)." },
     { key: "branding.primary_color", value: "#1e3553", description: "Color primario navy." },
@@ -91,7 +91,7 @@ async function main() {
     { key: "openai.api_key", value: "", isSecret: true, description: "API key de OpenAI." },
     { key: "openai.model", value: process.env.OPENAI_MODEL || "gpt-4o-mini", description: "Modelo OpenAI por defecto." },
     { key: "serper.api_key", value: "", isSecret: true, description: "API key de Serper para búsqueda de imágenes." },
-    { key: "quotes.company.tagline", value: "integramos tecnología", description: "Tagline de cotizaciones." },
+    { key: "quotes.company.tagline", value: "Equipamiento audiovisual para tus proyectos", description: "Tagline de cotizaciones." },
     { key: "quotes.company.address", value: "Av. Donato Álvarez 1526, CABA", description: "Pie de cotización." },
     { key: "quotes.company.email", value: "info@soundtec.com.ar", description: "Mail de cotizaciones." },
     { key: "quotes.company.web", value: "www.soundtec.com.ar", description: "Web de cotizaciones." },
@@ -278,7 +278,7 @@ async function main() {
     update: {},
     create: {
       id: "hero-principal",
-      title: "Soluciones audiovisuales integradas, ejecutadas con criterio profesional.",
+      title: "Equipamiento audiovisual para tus proyectos.",
       subtitle:
         "Audio, video, iluminación, videoconferencia, automatización y control inteligente para proyectos corporativos, educativos, culturales y de eventos.",
       ctaText: "Acceder al portal",
@@ -298,7 +298,7 @@ async function main() {
       excerpt:
         "Listas de precios en USD, configuración de productos, solicitudes de presupuesto y seguimiento de proyectos, todo en un solo lugar.",
       content:
-        "## Un portal hecho para integradores\n\nA partir de hoy, nuestros clientes pueden ingresar con su usuario al portal de Soundtec para acceder a las listas de precios en USD, armar configuraciones, marcar favoritos y enviar consultas y solicitudes de presupuesto directamente a nuestro equipo comercial.\n\nSi todavía no recibiste tu acceso, contactanos.",
+        "## Un portal hecho para integradores\n\nA partir de hoy, nuestros clientes pueden ingresar con su usuario al portal de SOUNDTEC para acceder a las listas de precios en USD, armar configuraciones, marcar favoritos y enviar consultas y solicitudes de presupuesto directamente a nuestro equipo comercial.\n\nSi todavía no recibiste tu acceso, contactanos.",
       coverImageUrl: "",
       isPublished: true,
       publishedAt: new Date(),
@@ -345,7 +345,7 @@ async function main() {
       passwordHash: catalogPassword,
       role: UserRole.ADMIN,
       customRoleId: catalogRole.id,
-      companyName: "Soundtec S.R.L.",
+      companyName: "SOUNDTEC S.R.L.",
       isActive: true,
     },
   });

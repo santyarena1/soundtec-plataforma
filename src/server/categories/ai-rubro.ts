@@ -64,7 +64,7 @@ async function askPath(product: string, options: string[], step: string): Promis
     messages: [
       {
         role: "system",
-        content: "Clasificás productos audiovisuales B2B de un integrador argentino en el árbol de rubros de Tango. Respondés solo JSON.",
+        content: "Clasificás productos audiovisuales B2B de un distribuidor argentino en el árbol de rubros de Tango. Respondés solo JSON.",
       },
       {
         role: "user",

@@ -11,7 +11,7 @@ const FEATURES = [
   {
     icon: Sparkles,
     title: "Asistente de productos",
-    text: "Preguntale a Soundtec AI por compatibilidad, aplicaciones o especificaciones y te sugiere qué productos usar.",
+    text: "Preguntale a SOUNDTEC AI por compatibilidad, aplicaciones o especificaciones y te sugiere qué productos usar.",
   },
   {
     icon: BookOpen,
@@ -46,7 +46,7 @@ export function Features() {
             Un portal pensado para quien presupuesta todos los días.
           </h2>
           <p className="muted-text mt-4 text-base">
-            No es un e-commerce: es tu herramienta de trabajo con Soundtec. Información técnica confiable y precios
+            No es un e-commerce: es tu herramienta de trabajo con SOUNDTEC. Información técnica confiable y precios
             que podés pasar a tu propio cliente.
           </p>
         </div>

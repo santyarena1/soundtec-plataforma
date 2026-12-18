@@ -9,8 +9,8 @@ import { getViewerPortalAccess } from "@/server/portal-access-viewer";
 import { FeatureUnavailable } from "@/components/portal/feature-unavailable";
 
 export const metadata = {
-  title: "Soundtec en la expo",
-  ...ogMeta({ title: "Soundtec en la expo", description: "Conocé nuestras marcas y sus productos con ficha técnica.", image: siteCardUrl("expo") }),
+  title: "SOUNDTEC en la expo",
+  ...ogMeta({ title: "SOUNDTEC en la expo", description: "Conocé nuestras marcas y sus productos con ficha técnica.", image: siteCardUrl("expo") }),
 };
 
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ export default async function ExpoPage({
   if (!canUseFeature(viewer.access, "assistant")) {
     return (
       <div className="container-page py-10">
-        <FeatureUnavailable title="Soundtec AI" />
+        <FeatureUnavailable title="SOUNDTEC AI" />
       </div>
     );
   }

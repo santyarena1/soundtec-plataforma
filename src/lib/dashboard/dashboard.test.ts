@@ -55,7 +55,7 @@ describe("Para llamar", () => {
 
   it("explica por qué, en criollo", () => {
     const reasons = callReasons(signals({ favoritesAdded: 1, aiQuestions: 2, productsViewed: 7, lastLoginAt: daysAgo(0) }), NOW);
-    assert.deepEqual(reasons, ["guardó 1 favorito", "hizo 2 preguntas a Soundtec AI", "miró 7 fichas", "entró hoy"]);
+    assert.deepEqual(reasons, ["guardó 1 favorito", "hizo 2 preguntas a SOUNDTEC AI", "miró 7 fichas", "entró hoy"]);
   });
 
   it("respeta el límite y desempata por la visita más reciente", () => {

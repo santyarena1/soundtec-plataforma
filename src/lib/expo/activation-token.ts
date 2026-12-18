@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-export const ACTIVATION_TTL_MS = 72 * 3600 * 1000;
+export { ACTIVATION_TTL_HOURS, ACTIVATION_TTL_MS } from "./activation-ttl";
 
 /** Token en claro (va en el link) y su hash (lo único que se guarda). */
 export function createActivationToken(): { token: string; tokenHash: string } {

@@ -66,10 +66,10 @@ export function PortalAccessCard({ clientId, clientName, access, summary, option
         </p>
         {showInheritance ? (
           <p className="text-xs text-muted-foreground">
-            Es de la empresa {clientName}: vale para todos sus usuarios del portal. Se aplica en catálogo, fichas, búsqueda, Soundtec AI, comparar, favoritos y listas compartidas.
+            Es de la empresa {clientName}: vale para todos sus usuarios del portal. Se aplica en catálogo, fichas, búsqueda, SOUNDTEC AI, comparar, favoritos y listas compartidas.
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">Vale para todos los usuarios del portal de la empresa. Se aplica en catálogo, fichas, búsqueda, Soundtec AI, comparar, favoritos y listas compartidas.</p>
+          <p className="text-xs text-muted-foreground">Vale para todos los usuarios del portal de la empresa. Se aplica en catálogo, fichas, búsqueda, SOUNDTEC AI, comparar, favoritos y listas compartidas.</p>
         )}
         {editing && options ? (
           <div className="space-y-4 border-t border-border pt-4">

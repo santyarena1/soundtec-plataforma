@@ -49,7 +49,7 @@ export function AccountRequestForm({ prefill }: { prefill: Prefill }) {
           <Step n={1} done>
             Nos llegaron los datos de la empresa.
           </Step>
-          <Step n={2}>Los revisa el equipo comercial de Soundtec.</Step>
+          <Step n={2}>Los revisa el equipo comercial de SOUNDTEC.</Step>
           <Step n={3}>
             Cuando la aprobamos, te mandamos a <strong className="[overflow-wrap:anywhere]">{sent.email}</strong> (o por WhatsApp) un link para crear tu contraseña.
           </Step>

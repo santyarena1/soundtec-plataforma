@@ -27,9 +27,9 @@ function resolveMetadataBase(): URL | undefined {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  let appName = "Soundtec";
+  let appName = "SOUNDTEC";
   try {
-    appName = (await getSetting("app.name", "Soundtec")) || "Soundtec";
+    appName = ((await getSetting("app.name", "SOUNDTEC")) || "SOUNDTEC").replace(/\bsoundtec\b/gi, "SOUNDTEC");
   } catch {
     // fallback silencioso si la DB no está disponible
   }
@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // Vista previa al pegar un enlace (WhatsApp, redes): la tarjeta general con la red de puntos,
   // el logo y las marcas. Las páginas con tarjeta propia (producto, marca, lista, formulario) la reemplazan.
   const ogImage = siteCardUrl("home");
-  const ogDescription = "Audio, video, control y automatización para proyectos integrados. Catálogo con ficha técnica de todas nuestras marcas.";
+  const ogDescription = "Equipamiento audiovisual para tus proyectos: audio, video, control y automatización. Catálogo con ficha técnica de todas nuestras marcas.";
   const metadataBase = resolveMetadataBase();
 
   return {
@@ -48,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${appName}`,
     },
     description:
-      "Integración profesional de audio, video, iluminación, videoconferencia, automatización y control inteligente para proyectos corporativos, educativos, culturales y de eventos.",
+      "Equipamiento audiovisual para tus proyectos: audio, video, iluminación, videoconferencia, automatización y control para obras corporativas, educativas, culturales y de eventos.",
     ...(metadataBase ? { metadataBase } : {}),
     icons: {
       icon: [

@@ -13,7 +13,7 @@ describe("cartel comercial del producto", () => {
     const tag = commercialTagFor({ commercialTag: "ULTIMAS_UNIDADES" });
     assert.equal(tag?.label, "Últimas unidades");
     assert.equal(tag?.kind, "chosen");
-    assert.match(tag?.hint ?? "", /Soundtec/);
+    assert.match(tag?.hint ?? "", /SOUNDTEC/);
   });
 
   it("con descuento dice «Descuento 20%» (ya no «Oferta −20%»)", () => {

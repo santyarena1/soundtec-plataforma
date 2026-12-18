@@ -14,7 +14,7 @@ type LinkState = { url: string; title: string; note?: string };
 function ActivationLinkPanel({ link, phone, name, onDone }: { link: LinkState; phone: string; name: string; onDone: () => void }) {
   const number = toWhatsAppNumber(phone);
   const wa = `https://wa.me/${number}?text=${encodeURIComponent(
-    `Hola ${name}, tu cuenta de Soundtec está aprobada. Creá tu contraseña acá: ${link.url}`
+    `Hola ${name}, tu cuenta de SOUNDTEC está aprobada. Creá tu contraseña acá: ${link.url}`
   )}`;
   return (
     <div className="space-y-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs">
@@ -81,7 +81,7 @@ export function RequestActions({ request, phone }: { request: ApproveRequestInfo
             setApproving(false);
             setLink({
               url: r.activationUrl,
-              title: `Aprobada. ${r.mailSent ? "Le enviamos el mail." : "Mandale el link de activación (vence en 72 h):"}`,
+              title: `Aprobada. ${r.mailSent ? "Le enviamos el mail." : "Mandale el link de activación (vence en 96 h):"}`,
               note: [r.linkedExistingClient ? `Se sumó a la empresa ${r.clientName}.` : null, r.accessSummary ? `Qué puede ver y usar: ${r.accessSummary}.` : null].filter(Boolean).join(" ") || undefined,
             });
           }}
@@ -103,7 +103,7 @@ export function RegenerateLinkAction({ id, phone, name }: { id: string; phone: s
       const r = await regenerateActivationLink(id);
       if (!r.ok) return setError(r.error);
       setError(null);
-      setLink({ url: r.activationUrl, title: `Link nuevo (vence en 72 h). ${r.mailSent ? "Se lo mandamos por mail. " : "No salió el mail: pasáselo vos. "}Los anteriores dejan de funcionar.` });
+      setLink({ url: r.activationUrl, title: `Link nuevo (vence en 96 h). ${r.mailSent ? "Se lo mandamos por mail. " : "No salió el mail: pasáselo vos. "}Los anteriores dejan de funcionar.` });
     });
 
   if (link) return <ActivationLinkPanel link={link} phone={phone} name={name} onDone={() => { setLink(null); router.refresh(); }} />;

@@ -25,5 +25,5 @@ describe("activation token", () => {
     assert.notEqual(token, tokenHash);
     assert.ok(token.length >= 40);
   });
-  it("dura 72 horas", () => assert.equal(ACTIVATION_TTL_MS, 72 * 3600 * 1000));
+  it("dura 96 horas", () => assert.equal(ACTIVATION_TTL_MS, 96 * 3600 * 1000));
 });

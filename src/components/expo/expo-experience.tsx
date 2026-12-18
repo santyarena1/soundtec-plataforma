@@ -219,7 +219,7 @@ export function ExpoExperience({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logoUrl}
-            alt="Soundtec"
+            alt="SOUNDTEC"
             width={635}
             height={375}
             className="h-9 w-auto shrink-0 object-contain sm:h-10"
@@ -249,7 +249,7 @@ export function ExpoExperience({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={logoUrl}
-                alt="Soundtec"
+                alt="SOUNDTEC"
                 width={635}
                 height={375}
                 className="ai-pop mx-auto h-16 w-auto max-w-[70vw] object-contain sm:h-20"
@@ -314,7 +314,7 @@ export function ExpoExperience({
       <Modal
         open={contactOpen}
         onClose={() => setContactOpen(false)}
-        title="¿Querés que un asesor experto de Soundtec te contacte al finalizar la Expo?"
+        title="¿Querés que un asesor experto de SOUNDTEC te contacte al finalizar la Expo?"
         description="Si estás evaluando un proyecto o necesitás más información, podés dejarnos tus datos. Todos los campos son opcionales."
         size="md"
       >

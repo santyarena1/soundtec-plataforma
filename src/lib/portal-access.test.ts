@@ -172,7 +172,7 @@ test("resumen legible para el panel", () => {
     categories: scope({ mode: "except", ids: ["cables"], modes: { cables: "hidden" } }),
     features: { ...FULL_PORTAL_ACCESS.features, assistant: false, compare: false },
   });
-  assert.equal(summarizePortalAccess(c, names), "Blaze by Sonance y Atlona: ocultas · Rubro Cables: oculto · sin Soundtec AI ni comparar");
+  assert.equal(summarizePortalAccess(c, names), "Blaze by Sonance y Atlona: ocultas · Rubro Cables: oculto · sin SOUNDTEC AI ni comparar");
   const d = access({ brands: scope({ mode: "only", ids: ["crestron"], rest: "soon" }), categories: scope({ mode: "only", ids: ["sonido"] }) });
   assert.equal(summarizePortalAccess(d, names), "Ve solo Crestron (las demás marcas: próximamente) · Rubros: solo Sonido");
 });

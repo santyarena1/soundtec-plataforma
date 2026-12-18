@@ -22,9 +22,9 @@ export const MAILING_KEYS = {
 } as const;
 
 export const MAILING_DEFAULTS = {
-  from: "Soundtec <noreply@soundtecportal.com.ar>",
-  footerCompany: "Soundtec S.R.L.",
-  footerReason: "Recibís este mail porque sos cliente de Soundtec o nos dejaste tus datos en el catálogo o en un evento.",
+  from: "SOUNDTEC <noreply@soundtecportal.com.ar>",
+  footerCompany: "SOUNDTEC S.R.L.",
+  footerReason: "Recibís este mail porque sos cliente de SOUNDTEC o nos dejaste tus datos en el catálogo o en un evento.",
   /** Dominio nuevo: arrancar bajo y subir de a poco (warm-up). */
   dailyLimit: 300,
   batchSize: 50,

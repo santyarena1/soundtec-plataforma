@@ -7,7 +7,7 @@ import { getShowcaseProducts } from "@/server/expo/showcase";
 import { Showcase, type ShowcaseSlide } from "./showcase";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Soundtec · Escaneá el QR", robots: { index: false } };
+export const metadata = { title: "SOUNDTEC · Escaneá el QR", robots: { index: false } };
 
 /**
  * Qué vista se muestra según la orientación. Con AUTO se renderizan las dos y
@@ -83,7 +83,7 @@ function LandscapeView({ className, svg, total, slides, brands }: ViewProps) {
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
         <section className="flex min-h-0 flex-col items-center justify-center gap-[2.4vh] px-[3vw] py-[3.5vh] text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/logo_soundtec.png" alt="Soundtec" className="h-[9vh] w-auto shrink-0 object-contain" />
+          <img src="/landing/logo_soundtec.png" alt="SOUNDTEC" className="h-[9vh] w-auto shrink-0 object-contain" />
 
           <div className="flex flex-col items-center animate-[fadeUp_900ms_ease-out]">
             <h1 className="whitespace-nowrap text-[3.6vh] font-semibold leading-tight tracking-tight">Todo el catálogo, en tu celular</h1>
@@ -115,7 +115,7 @@ function PortraitView({ className, svg, total, slides, brands }: ViewProps) {
     <div className={`${className} h-full flex-col`}>
       <section className="flex shrink-0 flex-col items-center px-[6vw] pt-[3vh] text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/landing/logo_soundtec.png" alt="Soundtec" className="h-[7vh] w-auto object-contain" />
+        <img src="/landing/logo_soundtec.png" alt="SOUNDTEC" className="h-[7vh] w-auto object-contain" />
 
         <div className="mt-[2vh] flex flex-col items-center animate-[fadeUp_900ms_ease-out]">
           <h1 className="whitespace-nowrap text-[min(2.7vh,5vw)] font-semibold leading-tight tracking-tight">Todo el catálogo, en tu celular</h1>

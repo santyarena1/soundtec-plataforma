@@ -42,7 +42,7 @@ export async function issueRoomProjectRevision(input: { projectId: string; statu
   const parsed = issueSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   try {
-    const list = await issueRevision(parsed.data.projectId, { author: user.name || user.email || "Soundtec", description: parsed.data.description, status: parsed.data.status });
+    const list = await issueRevision(parsed.data.projectId, { author: user.name || user.email || "SOUNDTEC", description: parsed.data.description, status: parsed.data.status });
     return { ok: true, state: { list, inherited: false } };
   } catch (error) {
     console.error(`[room-project-revisions] emitir ${input.projectId}`, error);

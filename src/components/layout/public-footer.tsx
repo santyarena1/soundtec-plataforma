@@ -17,13 +17,13 @@ export function PublicFooter() {
         <div>
           <img
             src="/landing/logo_soundtec.png"
-            alt="Soundtec"
+            alt="SOUNDTEC"
             className="h-16 w-auto"
             loading="lazy"
           />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Integrador audiovisual y distribuidor de marcas líderes. Diseño, provisión, instalación y soporte de
-            sistemas de audio, video, iluminación, videoconferencia y control inteligente.
+            Equipamiento audiovisual para tus proyectos. Distribuidor de marcas líderes de audio, video, iluminación,
+            videoconferencia y control.
           </p>
           <div className="mt-4 flex items-center gap-3">
             <img src="/landing/certificacion_iso9001.png" alt="Certificación ISO 9001" className="h-10 w-auto" loading="lazy" />
@@ -73,7 +73,7 @@ export function PublicFooter() {
       </div>
       <div className="border-t border-border bg-background/60">
         <div className="container-page flex flex-col items-start justify-between gap-2 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Soundtec S.R.L. — Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} SOUNDTEC S.R.L. — Todos los derechos reservados.</p>
           <p>Buenos Aires, Argentina · Plataforma B2B para clientes</p>
         </div>
       </div>

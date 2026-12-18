@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return { title: "Producto" };
   const name = productTitle(product);
   const title = `${name}${product.brand?.name ? ` · ${product.brand.name}` : ""}`;
-  const description = productSubtitle(product) ?? "Ficha técnica en el catálogo de Soundtec.";
+  const description = productSubtitle(product) ?? "Ficha técnica en el catálogo de SOUNDTEC.";
   return {
     title,
     description,

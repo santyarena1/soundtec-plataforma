@@ -398,7 +398,7 @@ export function BundleStagingPanel({ draftItemCount, draftRequestId }: BundlePan
 
         {/* Notas opcionales */}
         <div>
-          <Label htmlFor="bundle-notes">Notas para Soundtec (opcional)</Label>
+          <Label htmlFor="bundle-notes">Notas para SOUNDTEC (opcional)</Label>
           <Textarea
             id="bundle-notes"
             value={notes}
