@@ -3512,4 +3512,18 @@ export const SHIPPED_ADMIN_CHANGELOG: ShippedChangelogEntry[] = [
       { kind: "MEJORA", text: "El mail de contacto que muestra el portal pasa a ser comercial@soundtec.com.ar." },
     ],
   },
+  {
+    id: "ship-2026-12-18-cotizador-link",
+    version: "2.76.0",
+    releasedAt: "2026-12-18T21:00:00.000Z",
+    summary: "Cotizador: link para el cliente rediseñado con fotos en grande y ficha de cada producto, «Validez de la cotización» en lugar de «Vale hasta», y la cotización mandada sale del panel.",
+    items: [
+      { kind: "MEJORA", text: "El link que recibe el cliente se rediseñó: encabezado azul con el número COTR, fecha de emisión, validez y total + IVA; datos del cliente (con CUIT) y del vendedor; tabla de productos con foto, marca, modelo, descripción breve, cantidad, precio unitario y subtotal; condiciones comerciales en un bloque aparte y pie con los datos de SOUNDTEC y Términos y condiciones. Botones «Descargar PDF» y «Escribir al vendedor» (WhatsApp si tiene celular cargado, si no mail); en el celular quedan fijos abajo." },
+      { kind: "NUEVO", text: "Tocando la foto de un producto se abre en grande a pantalla completa, con todas sus fotos: flechas, deslizar con el dedo, miniaturas abajo y contador «2 de 7». Se cierra con la X, Esc o tocando afuera." },
+      { kind: "NUEVO", text: "Cada producto del link tiene «Ver ficha»: descripción, características, especificaciones, documentos para bajar y fotos, sin login. La ficha no muestra precios de lista, costos, stock ni proveedores, y solo se abre para productos de esa cotización." },
+      { kind: "MEJORA", text: "«Vale hasta» pasa a «Validez de la cotización: hasta el 25/12/2026» en el link, el PDF, el mail, el WhatsApp y la pantalla interna. El PDF suma marca, modelo, descripción breve, CUIT del cliente y link a los términos." },
+      { kind: "MEJORA", text: "Cuando la cotización se manda (PDF, link, mail o WhatsApp) sale del panel: aparece «COTR-00XX enviada» con «Nueva cotización» (mismo cliente), «Nueva cotización para otro cliente» y «Seguir con COTR-00XX». Si no se elige nada, el próximo «Agregar a la cotización» arranca una nueva para el mismo cliente. Si se sigue con la enviada y se cambia, queda en el historial y avisa que hay que volver a enviarla." },
+      { kind: "FIX", text: "Al entrar a «Mis cotizaciones» ya no se abre encima el panel flotante de la cotización." },
+    ],
+  },
 ];

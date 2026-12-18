@@ -48,7 +48,8 @@ export function QuoterStrip() {
   const quoter = useQuoter();
   if (!quoter || !quoter.snapshot.on) return null;
   const quote = quoter.snapshot.quote;
-  const client = quote?.client ?? null;
+  // Recién mandada una: los precios siguen siendo de ese cliente hasta que se elija otro.
+  const client = quote?.client ?? quoter.snapshot.sent?.client ?? null;
   return (
     <div className="sticky top-14 z-20 border-b border-border bg-card shadow-sm sm:top-16" data-testid="quoter-strip">
       <div className="bg-secondary/40">

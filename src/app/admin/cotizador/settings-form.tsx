@@ -43,7 +43,7 @@ export function CotizadorSettingsForm({ initial, suggestion }: { initial: { next
         <label className="block space-y-1">
           <span className="text-sm font-medium">Validez por defecto (días)</span>
           <input inputMode="numeric" value={form.validityDays} onChange={(e) => setForm((f) => ({ ...f, validityDays: e.target.value.replace(/\D/g, "") }))} className="h-10 w-full rounded-md border border-input bg-card px-3 text-base shadow-sm" />
-          <span className="block text-xs text-muted-foreground">El «Vale hasta» de cada cotización nueva. El vendedor lo puede cambiar.</span>
+          <span className="block text-xs text-muted-foreground">La «Validez de la cotización» de cada cotización nueva. El vendedor la puede cambiar.</span>
         </label>
       </div>
       <label className="block space-y-1">

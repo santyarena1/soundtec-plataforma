@@ -9,9 +9,11 @@ import {
   quoterSnapshot,
   changeQuantity,
   chooseClient,
+  continueSentQuote,
   removeLine,
   setPanelCollapsed,
   startNewQuote,
+  startNewQuoteSameClient,
   turnQuoterOff,
   turnQuoterOn,
 } from "@/server/actions/cotizador";
@@ -33,6 +35,10 @@ interface QuoterValue {
   remove: (itemId: string) => Promise<void>;
   choose: (choice: ChooseClientInput) => Promise<boolean>;
   newQuote: () => Promise<void>;
+  /** Después de mandar una: nueva para el mismo cliente. */
+  newQuoteSameClient: () => Promise<void>;
+  /** Después de mandar una: seguir con esa misma. */
+  continueSent: (quoteId: string) => Promise<void>;
   /** Para cuando otra acción (alta rápida, «Cotizar» de la ficha) ya trae el estado nuevo. */
   replace: (snapshot: QuoterSnapshot, options?: { refresh?: boolean }) => void;
   quantityOf: (productId: string) => number;
@@ -51,7 +57,7 @@ export function useQuoterOn(): boolean {
 }
 
 function clientKey(s: QuoterSnapshot): string {
-  return `${s.on}:${s.quote?.id ?? ""}:${s.quote?.client?.portalClientId ?? ""}`;
+  return `${s.on}:${s.quote?.id ?? s.sent?.id ?? ""}:${(s.quote?.client ?? s.sent?.client)?.portalClientId ?? ""}`;
 }
 
 export function QuoterProvider({ initial, children }: { initial: QuoterSnapshot; children: React.ReactNode }) {
@@ -175,6 +181,13 @@ export function QuoterProvider({ initial, children }: { initial: QuoterSnapshot;
       newQuote: async () => {
         const ok = await apply(() => startNewQuote());
         if (ok) setPickerOpen(true);
+      },
+      newQuoteSameClient: async () => {
+        await apply(() => startNewQuoteSameClient());
+      },
+      continueSent: async (quoteId) => {
+        const ok = await apply(() => continueSentQuote(quoteId));
+        if (ok) showToast({ type: "success", title: "Seguís con la cotización", description: "Ya se mandó: si la cambiás, acordate de volver a enviarla." });
       },
       replace,
       quantityOf: (productId) => snapshot.quote?.lines.filter((l) => l.productId === productId).reduce((acc, l) => acc + l.quantity, 0) ?? 0,

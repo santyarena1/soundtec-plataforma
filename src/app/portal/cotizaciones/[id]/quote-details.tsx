@@ -35,7 +35,7 @@ export function QuoteDetailsForm({ quoteId, editable, validUntil, notes, terms }
     <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-card">
       <h2 className="text-lg font-semibold">Vencimiento y condiciones</h2>
       <label className="block max-w-xs space-y-1.5">
-        <span className="text-[15px] font-semibold">Vale hasta</span>
+        <span className="text-[15px] font-semibold">Validez de la cotización (hasta el)</span>
         <input
           type="date"
           value={form.validUntil}

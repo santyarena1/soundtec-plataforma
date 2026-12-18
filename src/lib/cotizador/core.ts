@@ -93,7 +93,7 @@ export function approvedPercentFrom(input: { mode: "percent"; percent: number } 
 export type CotizadorStatusKey = "DRAFT" | "SENT" | "VIEWED" | "ACCEPTED" | "NOT_ADVANCED";
 export type EffectiveStatus = CotizadorStatusKey | "EXPIRED";
 
-/** Enviada o vista y pasó el «Vale hasta» sin respuesta: Vencida (se calcula, no se guarda). */
+/** Enviada o vista y pasó la fecha de validez sin respuesta: Vencida (se calcula, no se guarda). */
 export function effectiveStatus(status: CotizadorStatusKey, validUntil: Date | null, now: Date = new Date()): EffectiveStatus {
   if ((status === "SENT" || status === "VIEWED") && validUntil && validUntil.getTime() < startOfDay(now).getTime()) return "EXPIRED";
   return status;
@@ -128,10 +128,33 @@ export const MANUAL_STATUSES = ["ACCEPTED", "NOT_ADVANCED", "SENT"] as const;
 
 export const DEFAULT_VALIDITY_DAYS = 7;
 
-/** «Vale hasta»: el final del día, N días después. */
+/** Validez de la cotización: el final del día, N días después. */
 export function validUntilFrom(from: Date, days: number): Date {
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + Math.max(1, Math.trunc(days)), 23, 59, 0);
   return d;
+}
+
+/** Fecha corta del cliente (dd/mm/aaaa, hora de Buenos Aires). */
+export function quoteDate(d: Date): string {
+  return d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
+}
+
+/** Rótulo único de la validez (link, PDF, mail, WhatsApp y pantalla interna). */
+export const VALIDITY_LABEL = "Validez de la cotización";
+
+/** «Validez de la cotización: hasta el 25/12/2026». */
+export function validityText(validUntil: Date): string {
+  return `${VALIDITY_LABEL}: hasta el ${quoteDate(validUntil)}`;
+}
+
+/** Aviso cuando ya pasó la fecha. */
+export function expiredText(validUntil: Date): string {
+  return `Esta cotización venció el ${quoteDate(validUntil)}. Consultá los precios actualizados con tu vendedor.`;
+}
+
+/** En «Mis cotizaciones» y en la cotización completa el panel flotante sobra: ahí está todo. */
+export function quoterPanelHiddenOn(pathname: string): boolean {
+  return pathname === "/portal/cotizaciones" || pathname.startsWith("/portal/cotizaciones/");
 }
 
 // ─── Clientes: datos de contacto y duplicados ───────────────────────────────
@@ -244,7 +267,7 @@ export function formatUsdPlain(n: number): string {
 /** Texto que se manda por WhatsApp: corto, con el total + IVA y el link. */
 export function whatsappMessage(input: { number: string; contactName?: string | null; totalUsd: number; validUntil: Date | null; url: string; sellerName?: string | null }): string {
   const hello = input.contactName?.trim() ? `Hola ${input.contactName.trim().split(/\s+/)[0]}` : "Hola";
-  const until = input.validUntil ? ` Vale hasta el ${input.validUntil.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}.` : "";
+  const until = input.validUntil ? ` ${validityText(input.validUntil)}.` : "";
   const sign = input.sellerName?.trim() ? `\n\n${input.sellerName.trim()} · SOUNDTEC` : "\n\nSOUNDTEC";
   return `${hello}, te paso la cotización ${input.number} de SOUNDTEC: ${formatUsdPlain(input.totalUsd)} + IVA.${until}\n\nLa ves acá: ${input.url}${sign}`;
 }

@@ -5,12 +5,11 @@
  * para verla online y el link para bajar el PDF.
  */
 import { appUrl } from "@/lib/app-url";
-import { formatUsdPlain } from "@/lib/cotizador/core";
+import { formatUsdPlain, quoteDate as date, VALIDITY_LABEL } from "@/lib/cotizador/core";
 import { renderTransactional, type RenderedMail } from "@/lib/mail/transactional/template";
 import { sendTransactional } from "@/server/mail/transactional";
 import type { ClientQuoteDoc } from "./document";
 
-const date = (d: Date) => d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
 
 export function quoteMail(doc: ClientQuoteDoc, message: string | null): RenderedMail {
   const hello = doc.contactName?.trim() ? `Hola ${doc.contactName.trim().split(/\s+/)[0]}:` : "Hola:";
@@ -39,7 +38,7 @@ export function quoteMail(doc: ClientQuoteDoc, message: string | null): Rendered
       details: [
         ...(doc.totals.discountUsd > 0 ? [{ label: "Descuento especial", value: `− ${formatUsdPlain(doc.totals.discountUsd)}` }] : []),
         { label: "Total", value: `${formatUsdPlain(doc.totals.totalUsd)} + IVA` },
-        ...(doc.validUntil ? [{ label: "Vale hasta", value: date(doc.validUntil) }] : []),
+        ...(doc.validUntil ? [{ label: VALIDITY_LABEL, value: `hasta el ${date(doc.validUntil)}` }] : []),
         { label: "Te atiende", value: [doc.seller.name, doc.seller.email, doc.seller.phone].filter(Boolean).join(" · ") },
         { label: "PDF", value: doc.pdfUrl },
       ],

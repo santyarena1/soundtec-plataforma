@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 import { AUTH_FILES } from "./global-setup";
 import { COTIZADOR_FIXTURES, ensureCotizadorFixtures } from "./cotizador-fixtures";
@@ -11,6 +12,8 @@ import { COTIZADOR_FIXTURES, ensureCotizadorFixtures } from "./cotizador-fixture
 const prisma = new PrismaClient();
 // Cada paso guarda en la base y vuelve a calcular precios: en «next dev» contra Neon tarda.
 const slow = expect.configure({ timeout: 90_000 });
+/** Palabras de datos internos que nunca pueden llegar al link público ni a la ficha. */
+const INTERNAL_WORDS = ["costo", "margen", "basecost", "markup", "historial", "listpriceusd", "conditionlabel", "approveddiscount", "internalsku", "supplier"];
 const CATALOG = `/portal/products?brand=${COTIZADOR_FIXTURES.crestronBrandId}&q=DM-NVX`;
 
 test.describe.configure({ mode: "serial" });
@@ -113,13 +116,88 @@ test.describe("vendedor (después)", () => {
     await slow(pub.getByRole("link", { name: "Descargar PDF" })).toBeVisible();
     // Solo para ver: no hay botón de aceptar.
     await slow(pub.getByRole("button", { name: /aceptar/i })).toHaveCount(0);
+    // Validez con texto profesional (nunca «Vale hasta»).
+    await slow(pub.getByText(/Validez de la cotización:/).first()).toBeVisible();
+    await expect(pub.getByText(/Vale hasta/)).toHaveCount(0);
+    // HTML y datos de la página (payload incluido): nada interno.
     const html = (await pub.content()).toLowerCase();
-    for (const word of ["costo", "margen", "basecost", "markup", "historial"]) expect(html, `el link no tiene que decir «${word}»`).not.toContain(word);
+    for (const word of INTERNAL_WORDS) expect(html, `el link no tiene que decir «${word}»`).not.toContain(word);
+
+    // La foto se abre en grande, con miniaturas y contador; Esc la cierra.
+    await pub.getByTestId("photo-button").first().click();
+    const box = pub.getByTestId("photo-lightbox");
+    await slow(box).toBeVisible();
+    if (await box.getByRole("button", { name: /^Ver foto 2 de/ }).count()) {
+      await expect(box.getByTestId("photo-counter")).toHaveText(/^1 de \d+$/);
+      await box.getByRole("button", { name: "Foto siguiente" }).click();
+      await expect(box.getByTestId("photo-counter")).toHaveText(/^2 de \d+$/);
+    }
+    await pub.keyboard.press("Escape");
+    await expect(box).toHaveCount(0);
+
+    // «Ver ficha»: la ficha completa dentro del link, sin login y sin datos internos.
+    await pub.getByRole("link", { name: "Ver ficha" }).first().click();
+    await pub.waitForURL(/\/cotizacion\/[^/]+\/producto\/[^/]+$/);
+    await slow(pub.getByRole("heading", { level: 1 })).toBeVisible();
+    await slow(pub.getByTestId("sheet-quoted")).toContainText("+ IVA");
+    const sheetHtml = (await pub.content()).toLowerCase();
+    for (const word of INTERNAL_WORDS) expect(sheetHtml, `la ficha no tiene que decir «${word}»`).not.toContain(word);
+    await pub.getByRole("link", { name: /Volver a la cotización/ }).first().click();
+    await slow(pub.getByRole("heading", { level: 1 })).toContainText(/COTR-/);
+    // Un producto que no está en la cotización no tiene ficha en el link.
+    const other = await pub.request.get(`${new URL(publicLink).pathname}/producto/no-esta-en-la-cotizacion`);
+    expect(other.status()).toBe(404);
     await anon.close();
 
     // Abrirlo la deja «Vista».
     await page.reload({ waitUntil: "networkidle" });
     await slow(page.locator("header").filter({ hasText: /COTR-/ })).toContainText("Vista");
+  });
+
+  /** El panel (o la pestaña achicada) con la cotización recién mandada: abre las opciones. */
+  async function openSentOptions(page: Page) {
+    const pill = page.getByTestId("quoter-pill");
+    const sent = page.getByTestId("quoter-sent");
+    await slow(pill.or(sent)).toBeVisible();
+    if (await pill.isVisible()) {
+      await expect(pill).toContainText(`${quoteNumber} enviada`);
+      await pill.click();
+    }
+    await slow(page.getByTestId("quoter-panel")).toContainText(`${quoteNumber} enviada`);
+    return sent;
+  }
+
+  test("mandada, sale del panel: seguir con ella, «Mis cotizaciones» sin panel y nueva para el mismo cliente", async ({ page }) => {
+    // Copiar el link ya la dejó «Enviada»: en el catálogo no es más la cotización en curso.
+    await page.goto(CATALOG, { waitUntil: "networkidle" });
+    const sent = await openSentOptions(page);
+    await expect(sent.getByRole("button", { name: /^Nueva cotización/ }).first()).toBeVisible();
+    await expect(sent.getByRole("button", { name: "Nueva cotización para otro cliente" })).toBeVisible();
+    // El cliente sigue elegido (sus precios) aunque no haya cotización abierta.
+    await slow(page.getByTestId("quoter-strip")).toContainText(COTIZADOR_FIXTURES.ownClient);
+
+    // «Seguir con…»: vuelve al panel con el aviso de que hay que volver a mandarla.
+    await sent.getByRole("button", { name: `Seguir con ${quoteNumber}` }).click();
+    const panel = page.getByTestId("quoter-panel");
+    await slow(panel).toContainText(`${quoteNumber} ya se mandó`);
+
+    // «Mis cotizaciones» desde el panel: la lista se abre sin el panel flotante encima.
+    await panel.getByRole("link", { name: "Mis cotizaciones" }).click();
+    await page.waitForURL(/\/portal\/cotizaciones$/);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByTestId("quoter-panel")).toHaveCount(0);
+    await expect(page.getByTestId("quoter-pill")).toHaveCount(0);
+
+    // Se vuelve a mandar (PDF) → sale del panel otra vez; «Nueva cotización» arranca otra para el mismo cliente.
+    const quoteId = quotePath.split("/").pop()!;
+    expect((await page.request.get(`/api/cotizador/${quoteId}/pdf`)).status()).toBe(200);
+    await page.goto(CATALOG, { waitUntil: "networkidle" });
+    await (await openSentOptions(page)).getByRole("button", { name: /^Nueva cotización\s*Para/ }).click();
+    await slow(page.getByTestId("quoter-panel")).toContainText("Todavía sin productos");
+    await expect(page.getByTestId("quoter-panel")).toContainText(COTIZADOR_FIXTURES.ownClient);
+    await expect(page.getByTestId("quoter-panel")).not.toContainText(quoteNumber);
+    const events = await prisma.cotizadorEvent.findMany({ where: { quoteId }, select: { kind: true } });
+    expect(events.map((e) => e.kind)).toContain("reopened");
   });
 
   test("no ve cotizaciones de otro ni la pantalla de aprobación", async ({ page }) => {

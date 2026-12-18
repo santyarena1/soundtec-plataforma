@@ -6,7 +6,17 @@ import { usePathname } from "next/navigation";
 import { ChevronUp, Download, FileText, ImageOff, Loader2, Minus, Plus, X } from "lucide-react";
 import { optimizedImage } from "@/lib/image-url";
 import { cn, formatUsd } from "@/lib/utils";
+import { quoterPanelHiddenOn } from "@/lib/cotizador/core";
 import { useQuoter } from "./quoter-context";
+import { QuoterSentBody, QuoterSentPill } from "./quoter-sent";
+
+const PANEL_CLASS = cn(
+  "fixed z-50 flex flex-col overflow-hidden border-border bg-card",
+  // Celular/tablet: hoja desde abajo.
+  "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl border shadow-2xl",
+  // Compu: lateral derecho de 400 px debajo del encabezado, encima del catálogo.
+  "lg:inset-x-auto lg:bottom-0 lg:right-0 lg:top-16 lg:z-40 lg:max-h-none lg:w-[25rem] lg:rounded-none lg:border-0 lg:border-l lg:shadow-[-12px_0_32px_-12px_rgba(15,23,42,0.25)]"
+);
 
 /**
  * Panel del Cotizador.
@@ -42,7 +52,7 @@ export function QuoterPanel() {
   const phone = useIsPhone();
   // En el celular y la tablet el panel ocupa la pantalla: arranca achicado y se abre cuando el vendedor quiere.
   const [phoneOpen, setPhoneOpen] = React.useState(false);
-  const hidden = !quoter || !quoter.snapshot.on || pathname.startsWith("/portal/cotizaciones/");
+  const hidden = !quoter || !quoter.snapshot.on || quoterPanelHiddenOn(pathname);
   const collapsed = hidden ? true : phone ? !phoneOpen : quoter.snapshot.collapsed;
   const setCollapsed = React.useCallback(
     (value: boolean) => (phone ? setPhoneOpen(!value) : quoter?.setCollapsed(value)),
@@ -59,12 +69,27 @@ export function QuoterPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, [collapsed, setCollapsed]);
 
-  // En la cotización completa el panel sobra: ahí está todo.
+  // En «Mis cotizaciones» y en la cotización completa el panel sobra (ver quoterPanelHiddenOn).
   if (hidden || !quoter) return null;
   const { snapshot, busy } = quoter;
   const quote = snapshot.quote;
   const count = quote?.lines.length ?? 0;
   const total = quote?.totals.totalUsd ?? 0;
+  // Recién mandada: sale del panel y se elige cómo seguir.
+  const sent = quote ? null : snapshot.sent;
+
+  if (collapsed && sent) return <QuoterSentPill sent={sent} onOpen={() => setCollapsed(false)} />;
+
+  if (sent) {
+    return (
+      <>
+        {phone ? <div aria-hidden onClick={() => setCollapsed(true)} className="fixed inset-0 z-50 bg-black/40" /> : null}
+        <section aria-label="Cotización enviada" data-testid="quoter-panel" className={PANEL_CLASS}>
+          <QuoterSentBody sent={sent} onClose={() => setCollapsed(true)} />
+        </section>
+      </>
+    );
+  }
 
   if (collapsed) {
     return (
@@ -107,13 +132,7 @@ export function QuoterPanel() {
       <section
         aria-label="Cotización en armado"
         data-testid="quoter-panel"
-        className={cn(
-          "fixed z-50 flex flex-col overflow-hidden border-border bg-card",
-          // Celular/tablet: hoja desde abajo.
-          "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl border shadow-2xl",
-          // Compu: lateral derecho de 400 px debajo del encabezado, encima del catálogo.
-          "lg:inset-x-auto lg:bottom-0 lg:right-0 lg:top-16 lg:z-40 lg:max-h-none lg:w-[25rem] lg:rounded-none lg:border-0 lg:border-l lg:shadow-[-12px_0_32px_-12px_rgba(15,23,42,0.25)]"
-        )}
+        className={PANEL_CLASS}
       >
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
@@ -201,6 +220,7 @@ export function QuoterPanel() {
         </div>
 
         <footer className="space-y-2.5 border-t border-border bg-card px-5 py-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+          {quote?.sentBefore ? <p className="rounded-md bg-warning/10 px-3 py-2 text-sm font-medium text-warning">{quote.number} ya se mandó: si la cambiás, volvé a enviarla.</p> : null}
           {quote?.pendingDiscounts ? <p className="rounded-md bg-warning/10 px-3 py-2 text-sm font-medium text-warning">Descuento pedido · esperando aprobación</p> : null}
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[15px] text-muted-foreground">Total</span>

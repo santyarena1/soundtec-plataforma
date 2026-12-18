@@ -42,6 +42,7 @@ export type EventKind =
   | "status"
   | "duplicated"
   | "reopened"
+  | "edited_after_sent"
   | "discount_requested"
   | "discount_approved"
   | "discount_rejected"
@@ -117,6 +118,15 @@ export interface PanelQuote {
   lines: PanelLine[];
   totals: QuoteTotals;
   pendingDiscounts: number;
+  /** Ya se mandó al cliente (el vendedor eligió seguir con ella): si cambia, hay que volver a mandarla. */
+  sentBefore: boolean;
+}
+
+/** La cotización recién mandada: sale del panel y el vendedor elige cómo seguir. */
+export interface SentNotice {
+  id: string;
+  number: string;
+  client: PanelQuote["client"];
 }
 
 export interface QuoterSnapshot {
@@ -125,6 +135,8 @@ export interface QuoterSnapshot {
   on: boolean;
   collapsed: boolean;
   quote: PanelQuote | null;
+  /** Con una cotización recién mandada no hay cotización abierta: el panel ofrece cómo seguir. */
+  sent: SentNotice | null;
 }
 
 export function panelLines(quote: LoadedQuote): PanelLine[] {
@@ -149,38 +161,61 @@ export function panelLines(quote: LoadedQuote): PanelLine[] {
   });
 }
 
-export async function toPanelQuote(quote: LoadedQuote, viewerId: string): Promise<PanelQuote> {
+async function panelClient(quote: LoadedQuote, viewerId: string): Promise<PanelQuote["client"]> {
   const client = quote.client;
-  const owners = await userNames([client?.ownerId]);
+  if (!client) return null;
+  const owners = await userNames([client.ownerId]);
+  return {
+    id: client.id,
+    name: client.name,
+    portalClientId: client.linkedClientId,
+    conditions: client.linkedClientId ? await clientConditionWords(client.linkedClientId) : "Precio de lista",
+    ownerName: client.ownerId ? owners.get(client.ownerId) ?? null : null,
+    otherSeller: Boolean(client.ownerId && client.ownerId !== viewerId),
+  };
+}
+
+export async function toPanelQuote(quote: LoadedQuote, viewerId: string): Promise<PanelQuote> {
   return {
     id: quote.id,
     number: quote.number,
     status: effectiveStatus(quote.status as CotizadorStatusKey, quote.validUntil),
     editable: isEditable(quote.status as CotizadorStatusKey),
-    client: client
-      ? {
-          id: client.id,
-          name: client.name,
-          portalClientId: client.linkedClientId,
-          conditions: client.linkedClientId ? await clientConditionWords(client.linkedClientId) : "Precio de lista",
-          ownerName: client.ownerId ? owners.get(client.ownerId) ?? null : null,
-          otherSeller: Boolean(client.ownerId && client.ownerId !== viewerId),
-        }
-      : null,
+    client: await panelClient(quote, viewerId),
     lines: panelLines(quote),
     totals: totalsOf(quote),
     pendingDiscounts: quote.discountRequests.filter((r) => r.status === "PENDING").length,
+    sentBefore: quote.status !== "DRAFT",
   };
+}
+
+/**
+ * ¿La cotización ya salió del panel? Pasa al mandarla (PDF, link, mail o
+ * WhatsApp) y vuelve solo si el vendedor elige «Seguir con…» (evento
+ * «reopened» posterior al último envío). Una aceptada no vuelve.
+ */
+export async function isParkedAfterSend(quote: Pick<LoadedQuote, "id" | "status">): Promise<boolean> {
+  if (quote.status === "DRAFT") return false;
+  if (!isEditable(quote.status as CotizadorStatusKey)) return true;
+  const last = await prisma.cotizadorEvent.findFirst({
+    where: { quoteId: quote.id, kind: { in: ["sent", "reopened"] } },
+    orderBy: { createdAt: "desc" },
+    select: { kind: true },
+  });
+  return last?.kind !== "reopened";
 }
 
 /** Lo que necesita el portal (franja, panel, botones) para este usuario. */
 export async function loadSnapshot(ctx: QuoterContext): Promise<QuoterSnapshot> {
   const version = Date.now();
   const state = await getQuoterState(ctx.user.id);
-  if (!state.isOn) return { version, on: false, collapsed: state.collapsed, quote: null };
+  if (!state.isOn) return { version, on: false, collapsed: state.collapsed, quote: null, sent: null };
   const quote = state.quoteId ? await loadQuote(state.quoteId) : null;
-  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin }, quote)) return { version, on: true, collapsed: state.collapsed, quote: null };
-  return { version, on: true, collapsed: state.collapsed, quote: await toPanelQuote(quote, ctx.user.id) };
+  if (!quote || !canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin }, quote)) return { version, on: true, collapsed: state.collapsed, quote: null, sent: null };
+  if (await isParkedAfterSend(quote)) {
+    return { version, on: true, collapsed: state.collapsed, quote: null, sent: { id: quote.id, number: quote.number, client: await panelClient(quote, ctx.user.id) } };
+  }
+  return { version, on: true, collapsed: state.collapsed, quote: await toPanelQuote(quote, ctx.user.id), sent: null };
 }
 
 /** Cliente del portal con cuyos precios cotiza el usuario ahora (null = lista o sin Cotizador). */
@@ -198,12 +233,15 @@ function newShareToken(): string {
   return randomBytes(24).toString("base64url");
 }
 
-export async function createQuote(ctx: QuoterContext): Promise<LoadedQuote> {
+/** Cotización nueva y abierta en el panel. Con `client`, arranca para ese cliente (sus precios). */
+export async function createQuote(ctx: QuoterContext, client?: { id: string; ownerId: string | null } | null): Promise<LoadedQuote> {
   const [number, settings] = await Promise.all([allocateCotrNumber(), getCotizadorSettings()]);
   const quote = await prisma.cotizadorQuote.create({
     data: {
       number,
       ownerId: ctx.user.id,
+      clientId: client?.id ?? null,
+      clientOwnerId: client?.ownerId ?? null,
       shareToken: newShareToken(),
       validUntil: validUntilFrom(new Date(), settings.validityDays),
       terms: settings.terms,
@@ -216,17 +254,44 @@ export async function createQuote(ctx: QuoterContext): Promise<LoadedQuote> {
   return (await loadQuote(quote.id))!;
 }
 
-/** La cotización abierta, o una nueva si no hay. */
+/** La cotización del panel (aunque ya se haya mandado), si el usuario la puede ver. */
+async function stateQuote(ctx: QuoterContext): Promise<LoadedQuote | null> {
+  const state = await getQuoterState(ctx.user.id);
+  const quote = state.quoteId ? await loadQuote(state.quoteId) : null;
+  return quote && canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin }, quote) ? quote : null;
+}
+
+const clientOf = (quote: LoadedQuote | null) => (quote?.client ? { id: quote.client.id, ownerId: quote.client.ownerId } : null);
+
+/**
+ * La cotización abierta, o una nueva si no hay. Si la del panel ya se mandó
+ * (y no se eligió seguir con ella), la nueva arranca para el mismo cliente.
+ */
 export async function ensureOpenQuote(ctx: QuoterContext): Promise<LoadedQuote> {
   const state = await getQuoterState(ctx.user.id);
-  if (state.quoteId) {
-    const quote = await loadQuote(state.quoteId);
-    if (quote && canAccessQuote({ id: ctx.user.id, isAdmin: ctx.isAdmin }, quote) && isEditable(quote.status as CotizadorStatusKey)) {
-      if (!state.isOn) await saveQuoterState(ctx.user.id, { isOn: true });
-      return quote;
-    }
+  const quote = await stateQuote(ctx);
+  if (quote && isEditable(quote.status as CotizadorStatusKey) && !(await isParkedAfterSend(quote))) {
+    if (!state.isOn) await saveQuoterState(ctx.user.id, { isOn: true });
+    return quote;
   }
-  return createQuote(ctx);
+  return createQuote(ctx, clientOf(quote));
+}
+
+/** «Nueva cotización» para el mismo cliente de la del panel (la anterior queda guardada). */
+export async function createQuoteSameClient(ctx: QuoterContext): Promise<LoadedQuote> {
+  return createQuote(ctx, clientOf(await stateQuote(ctx)));
+}
+
+/** Cambiar una cotización ya mandada queda en el historial (una vez por envío) con el aviso de volver a mandarla. */
+async function noteEditAfterSent(ctx: QuoterContext, quote: Pick<LoadedQuote, "id" | "status">, what: string): Promise<void> {
+  if (quote.status === "DRAFT") return;
+  const last = await prisma.cotizadorEvent.findFirst({
+    where: { quoteId: quote.id, kind: { in: ["sent", "reopened", "edited_after_sent"] } },
+    orderBy: { createdAt: "desc" },
+    select: { kind: true },
+  });
+  if (last?.kind === "edited_after_sent") return;
+  await addEvent(quote.id, "edited_after_sent", `Cambió la cotización después de mandarla (${what}): hay que volver a enviarla`, ctx.user.id);
 }
 
 function assertEditable(quote: LoadedQuote) {
@@ -280,6 +345,7 @@ export async function setQuoteClient(
 export async function addProduct(ctx: QuoterContext, productId: string): Promise<{ quote: LoadedQuote; name: string; quantity: number }> {
   const quote = await ensureOpenQuote(ctx);
   assertEditable(quote);
+  await noteEditAfterSent(ctx, quote, "agregó productos");
   const product = await prisma.product.findFirst({
     where: { id: productId, isActive: true },
     select: { id: true, normalizedName: true, modelNumber: true, originalName: true, internalSku: true, brand: { select: { name: true } }, images: productCoverImageInclude },
@@ -322,6 +388,7 @@ async function itemForViewer(ctx: QuoterContext, itemId: string) {
   if (!item) throw new QuoterError("Esa línea ya no está.");
   const quote = await quoteForViewer(ctx, item.quoteId);
   assertEditable(quote);
+  await noteEditAfterSent(ctx, quote, `cambió ${item.name}`);
   return { item, quote };
 }
 
@@ -358,7 +425,10 @@ export async function updateQuoteDetails(ctx: QuoterContext, input: { quoteId: s
   if (validUntil?.getTime() !== quote.validUntil?.getTime()) changed.push("el vencimiento");
   if ((input.notes ?? "") !== (quote.notes ?? "")) changed.push("las observaciones");
   if ((input.terms ?? "") !== (quote.terms ?? "")) changed.push("las condiciones");
-  if (changed.length) await addEvent(quote.id, "edited", `Cambió ${changed.join(", ")}`, ctx.user.id);
+  if (changed.length) {
+    await addEvent(quote.id, "edited", `Cambió ${changed.join(", ")}`, ctx.user.id);
+    await noteEditAfterSent(ctx, quote, changed.join(", "));
+  }
 }
 
 // ─── Precios ────────────────────────────────────────────────────────────────
@@ -474,7 +544,7 @@ export async function reopenQuote(ctx: QuoterContext, quoteId: string): Promise<
   assertEditable(quote);
   if (quote.ownerId !== ctx.user.id) throw new QuoterError("Solo quien armó la cotización puede seguir cargándola. Duplicala para armar la tuya.");
   await saveQuoterState(ctx.user.id, { isOn: true, quoteId: quote.id, collapsed: false });
-  await addEvent(quote.id, "reopened", "La volvió a abrir en el Cotizador", ctx.user.id);
+  await addEvent(quote.id, "reopened", quote.status === "DRAFT" ? "La volvió a abrir en el Cotizador" : "Siguió con la cotización después de mandarla: si la cambia, hay que volver a enviarla", ctx.user.id);
 }
 
 // ─── Vistas del link público ────────────────────────────────────────────────

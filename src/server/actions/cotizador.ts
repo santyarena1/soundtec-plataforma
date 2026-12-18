@@ -30,6 +30,7 @@ import {
   addEvent,
   addProduct,
   createQuote,
+  createQuoteSameClient,
   duplicateQuote,
   ensureOpenQuote,
   loadSnapshot,
@@ -111,6 +112,22 @@ export async function setPanelCollapsed(collapsed: boolean): Promise<Result> {
 export async function startNewQuote(): Promise<Result<{ snapshot: QuoterSnapshot }>> {
   return run(async (ctx) => {
     await createQuote(ctx);
+    return snap(ctx);
+  });
+}
+
+/** Después de mandar una: «Nueva cotización» para el mismo cliente. */
+export async function startNewQuoteSameClient(): Promise<Result<{ snapshot: QuoterSnapshot }>> {
+  return run(async (ctx) => {
+    await createQuoteSameClient(ctx);
+    return snap(ctx);
+  });
+}
+
+/** Después de mandar una: «Seguir con COTR-…» (vuelve al panel; si se cambia, hay que volver a mandarla). */
+export async function continueSentQuote(quoteId: string): Promise<Result<{ snapshot: QuoterSnapshot }>> {
+  return run(async (ctx) => {
+    await reopenQuote(ctx, z.string().min(1).max(64).parse(quoteId));
     return snap(ctx);
   });
 }
